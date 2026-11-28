@@ -6,6 +6,7 @@
 // Needs: .session.json (from setup.ts), seller running (src/seller.ts).
 import { fetchWithX402, deserializeSession, signerFromPrivateKey } from "@altananetwork/sdk";
 import fs from "fs";
+import { SESSION_FILE } from "./config.js";
 
 const env: Record<string, string> = Object.fromEntries(
   fs
@@ -20,7 +21,7 @@ const env: Record<string, string> = Object.fromEntries(
 );
 const sessionSigner = signerFromPrivateKey(env.AGENT_SESSION_PRIVATE_KEY as `0x${string}`);
 const session = deserializeSession(
-  JSON.parse(fs.readFileSync(".session.json", "utf8")),
+  JSON.parse(fs.readFileSync(SESSION_FILE, "utf8")),
   sessionSigner,
 );
 const url = process.argv[2] ?? "http://localhost:3000/briefing?city=NYC";

@@ -8,6 +8,7 @@ import { privateKeyToAccount } from "viem/accounts";
 import { celoSepolia } from "viem/chains";
 import { withAttribution } from "@celo/attribution-tags";
 import { encodeErc8004AgentUri } from "@altananetwork/sdk";
+import { IS_MAINNET } from "./config.js";
 import fs from "fs";
 
 function loadEnv(): Record<string, string> {
@@ -47,8 +48,10 @@ const client = createWalletClient({
   transport: http("https://forno.celo-sepolia.celo-testnet.org"),
 }).extend(withAttribution(code));
 
-const agentId = BigInt(JSON.parse(fs.readFileSync("agent-id.json", "utf8")).agentId);
-const file = JSON.parse(fs.readFileSync("agent.json", "utf8"));
+const agentId = BigInt(
+  JSON.parse(fs.readFileSync(IS_MAINNET ? "agent-id-mainnet.json" : "agent-id.json", "utf8")).agentId,
+);
+const file = JSON.parse(fs.readFileSync(IS_MAINNET ? "agent-mainnet.json" : "agent.json", "utf8"));
 const agentUri = encodeErc8004AgentUri(file);
 
 const hash = await client.writeContract({

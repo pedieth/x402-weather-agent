@@ -5,15 +5,14 @@
 // Saves: AGENT_SESSION_PRIVATE_KEY into .env (0600, gitignored), .session.json.
 import {
   createClient,
-  CELO_SEPOLIA,
   signerFromPrivateKey,
   erc8004RegisterPermissions,
   serializeSession,
   approveSignatureChecker,
 } from "@altananetwork/sdk";
-import { getAddress } from "viem";
 import { generatePrivateKey } from "viem/accounts";
 import fs from "fs";
+import { NETWORK_CONFIG, CHAIN_ID, USDC, SESSION_FILE } from "./config.js";
 
 function loadEnv(): Record<string, string> {
   return Object.fromEntries(
@@ -30,8 +29,6 @@ function loadEnv(): Record<string, string> {
 }
 
 const env = loadEnv();
-const CHAIN_ID = 11142220;
-const USDC_SEPOLIA = getAddress("0x01C5C0122039549AD1493B8220cABEdD739BC44E");
 
 // Reuse an existing session key if one is saved, else generate and save one.
 let sessionKey = env.AGENT_SESSION_PRIVATE_KEY as `0x${string}` | undefined;
@@ -42,7 +39,7 @@ if (!sessionKey) {
 }
 const sessionSigner = signerFromPrivateKey(sessionKey as `0x${string}`);
 
-const client = createClient({ chains: [CELO_SEPOLIA] });
+const client = createClient({ chains: [NETWORK_CONFIG] });
 const admin = signerFromPrivateKey(env.AGENT_ADMIN_PRIVATE_KEY as `0x${string}`);
 const wallet = await client.createWallet({ signer: admin });
 
@@ -51,22 +48,22 @@ const session = await client.grantSession({
   signer: admin,
   sessionSigner,
   permissions: {
-    calls: [...erc8004RegisterPermissions(CHAIN_ID), { to: USDC_SEPOLIA }],
+    calls: [...erc8004RegisterPermissions(CHAIN_ID), { to: USDC }],
     spend: [
-      { token: USDC_SEPOLIA, limit: 100000n, period: "day" },
+      { token: USDC, limit: 100000n, period: "day" },
       { limit: 100000000000000000n, period: "day" },
     ],
   },
   expiry: Math.floor(Date.now() / 1000) + 7 * 24 * 60 * 60,
 });
-fs.writeFileSync(".session.json", JSON.stringify(serializeSession(session)), { mode: 0o600 });
+fs.writeFileSync(SESSION_FILE, JSON.stringify(serializeSession(session)), { mode: 0o600 });
 console.log("session granted, expires:", new Date(session.expiry * 1000).toISOString());
 
 const res = await approveSignatureChecker(
   wallet,
   admin,
-  { session, checker: USDC_SEPOLIA },
-  { network: CELO_SEPOLIA },
+  { session, checker: USDC },
+  { network: NETWORK_CONFIG },
 );
 console.log("USDC checker approved, tx:", res.transactionHash);
 console.log("done.");

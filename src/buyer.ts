@@ -7,7 +7,7 @@
 import { x402Client, wrapFetchWithPayment } from "@x402/fetch";
 import { ExactEvmScheme } from "@x402/evm/exact/client";
 import { privateKeyToAccount } from "viem/accounts";
-import { NETWORK, USDC } from "./config.js";
+import { NETWORK, USDC, RPC_URL } from "./config.js";
 
 const account = privateKeyToAccount(process.env.BUYER_PRIVATE_KEY as `0x${string}`);
 
@@ -18,7 +18,7 @@ client.setSpendControls({
 });
 client.register(
   "eip155:*",
-  new ExactEvmScheme(account, { rpcUrl: "https://forno.celo-sepolia.celo-testnet.org" }),
+  new ExactEvmScheme(account, { rpcUrl: RPC_URL }),
 );
 
 const payFetch = wrapFetchWithPayment(fetch, client);

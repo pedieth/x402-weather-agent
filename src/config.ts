@@ -1,6 +1,7 @@
 // Shared config: Celo Sepolia testnet by default, mainnet via X402_NETWORK=mainnet.
 // Loads .env into process.env (tsx does not do this on its own).
 import { getAddress } from "viem";
+import { CELO, CELO_SEPOLIA } from "@altananetwork/sdk";
 import fs from "fs";
 
 try {
@@ -20,6 +21,18 @@ export const NETWORK: `eip155:${string}` =
   process.env.X402_NETWORK === "mainnet" ? "eip155:42220" : "eip155:11142220";
 
 export const IS_MAINNET = NETWORK === "eip155:42220";
+
+export const CHAIN_ID = IS_MAINNET ? 42220 : 11142220;
+
+export const RPC_URL = IS_MAINNET
+  ? "https://forno.celo.org"
+  : "https://forno.celo-sepolia.celo-testnet.org";
+
+// Altana SDK network config for this chain (mainnet: CELO, testnet: CELO_SEPOLIA).
+export const NETWORK_CONFIG = IS_MAINNET ? CELO : CELO_SEPOLIA;
+
+// Session file is per-network so the Sepolia and mainnet sessions coexist.
+export const SESSION_FILE = `.session-${IS_MAINNET ? "mainnet" : "sepolia"}.json`;
 
 export const USDC = getAddress(
   IS_MAINNET
