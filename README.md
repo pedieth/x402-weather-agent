@@ -2,16 +2,28 @@
 
 An agent that pays per request for weather data over [x402](https://x402.org) on Celo — and sells its briefing the same way.
 
-Built for Celo's **Agents Open for Business** hackathon (Nov 20 – Dec 7, 2026), **Altana Smart Agentic Wallets** track.
+Built for Celo's **Agents Open for Business** hackathon (Nov 20 – Dec 7, 2026), **Altana Smart Agentic Wallets** track. **Live on Celo mainnet.**
 
 ## What it does
 
 A real person (pedi) needs a daily weather briefing to trade Polymarket weather markets. This agent does that job end to end, paying its own way:
 
-1. **Buys** forecast data per request over x402, from its own Altana smart wallet — under a session key with a spend cap, an allowlist, and an expiry granted by its owner. No keys, no subscriptions.
-2. **Sells** the finished briefing per request over x402 ($0.01 USDC).
+1. **Buys** forecast data per request over x402, from its own Altana smart wallet — under a session key with a spend cap, a contract allowlist, and an expiry granted by its owner. No keys, no subscriptions.
+2. **Sells** the finished briefing per request over x402 ($0.01 USDC or USDT).
 3. **Registers** itself on ERC-8004 so other agents can discover and rate it.
 4. **Tags** every transaction it sends with an ERC-8021 attribution suffix.
+
+## Live on mainnet
+
+- **Agent wallet (Altana smart wallet):** [`0x604052C4C5E1b179B24F470aC9eBdFcC2E8ADc51`](https://celoscan.io/address/0x604052C4C5E1b179B24F470aC9eBdFcC2E8ADc51)
+- **ERC-8004 agent ID:** 10170 — [registration tx](https://celoscan.io/tx/0x8ea7d2dee86cecae4f861fb7c594e2e78f32e988dc1a04e63bc44573d4fd49d7)
+- **Session:** granted to a saved session key, expires 2026-12-05T13:24:31Z; spend caps $0.10/day USDC + $0.10/day USDT, 0.1 CELO/day gas.
+- **Attribution tag:** `celo_94e8e232cbb1`
+
+### Proven live (both sides, mainnet, Nov 28 2026)
+
+- **Buy:** the agent paid **$0.01 USDT** to [buy](https://usebuy.ai) for Chainstack Celo RPC data via its session — [settlement tx](https://celoscan.io/tx/0xcbfc92f3b31a00fd4a280641402ccf48bcc15ebe963b3cf7cf101b2bd133918b) (block 83971791), real RPC result returned.
+- **Sell:** the seller sold a real NYC briefing for **$0.01 USDT** to a third-party buyer — [settlement tx](https://celoscan.io/tx/0x9a62bc14293a10b8cd84cfd5623feca76534ebc073031f9f944b12223336aa51) (block 83972164).
 
 ## Stack
 
@@ -19,6 +31,22 @@ A real person (pedi) needs a daily weather briefing to trade Polymarket weather 
 - Altana smart wallets (`@altananetwork/sdk` + `viem`)
 - ERC-8004 identity registry · `@celo/attribution-tags`
 
-## Status
+## Run it
 
-Work in progress — testnet first, mainnet before the Dec 7 deadline.
+```bash
+npm install
+# fill in .env (never commit it): AGENT_ADMIN_PRIVATE_KEY, AGENT_SESSION_PRIVATE_KEY,
+# SELLER_PAY_TO, X402_API_KEY, BUYER_PRIVATE_KEY
+# Mainnet setup: register ERC-8004 identity + grant the session
+X402_NETWORK=mainnet npx tsx src/setup.ts
+# Approve the session's signature checkers (USDC + USDT)
+X402_NETWORK=mainnet npx tsx src/approve-checker.ts
+# Sell briefings
+X402_NETWORK=mainnet npx tsx src/seller.ts
+# Buy a briefing as a third-party buyer
+X402_NETWORK=mainnet npx tsx src/buyer.ts http://localhost:3000/briefing?city=NYC
+# Buy a buy route with the agent's session ($0.01 USDT)
+X402_NETWORK=mainnet npx tsx src/buy-usdt.ts
+```
+
+`X402_NETWORK` defaults to testnet (Celo Sepolia); set it to `mainnet` for chain 42220. See [`NOTES.md`](NOTES.md) for the full build log and [`SUBMISSION.md`](SUBMISSION.md) for the hackathon submission values.
