@@ -3,6 +3,24 @@
 Prepared 2026-11-28. Copy these values into the submission form after ENROLL.
 Deadline: Dec 7, 2026, 09:00 GMT. Track: **Altana Smart Agentic Wallets**.
 
+## Form (verified by browser recon 2026-11-28 ~17:13 Tehran)
+
+- URL: https://www.loops.house/agents-open-for-business/playground/submit
+  (hackathon page → ENTER HACKATHON SPACE → SUBMIT in Playground sidebar)
+- **Step 1** (all 4 required, NEXT disabled until complete; no track dropdown):
+  LOGO * (upload), PROJECT NAME *, TAGLINE * (max 250 chars), DESCRIPTION *.
+- **Step 2 / TEAM / REVIEW** tabs are locked until Step 1 is done — fields
+  NOT yet verified. Preview page shows sections: Tagline, Description, Links,
+  Built with, Tracks, Team → Links / Built with / Tracks are likely Step 2.
+- No Demo URL or Walkthrough Video field in Step 1; required/optional status
+  unknown until Step 2 is seen. No wallet field in Step 1; hackathon page says
+  "Add your agent's wallet to your entry" and prizes go to "the payout wallet
+  you register" — wallet fields are somewhere in the later steps.
+- Tracks (hackathon page): Stablecoin Corridors | Textile FX; Online & Onchain
+  Checkout | Agent Vault; Verified Agent Payments | Self Agent ID;
+  **Smart Agentic Wallets | Altana** (ours). "Enter as many tracks as you
+  want; a project can win in up to two tracks."
+
 ## Form fields
 
 - **Project name:** x402-weather-agent
