@@ -21,9 +21,18 @@ export async function buildBriefing(city: string) {
   const url =
     `https://api.open-meteo.com/v1/forecast?latitude=${meta.lat}&longitude=${meta.lon}` +
     `&daily=temperature_2m_max,temperature_2m_min&current=temperature_2m&temperature_unit=fahrenheit&timezone=auto&forecast_days=2`;
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`open-meteo ${res.status}`);
-  const data: any = await res.json();
+  // Open-Meteo rate-limits shared IPs (429); retry a few times before failing.
+  let res: Response | undefined;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    res = await fetch(url);
+    if (res.ok) break;
+    if (res.status !== 429 || attempt === 2) {
+      if (meta.unit === "F") return buildBriefingNWS(city, meta);
+      throw new Error(`open-meteo ${res.status}`);
+    }
+    await new Promise((r) => setTimeout(r, 3000 * (attempt + 1)));
+  }
+  const data: any = await res!.json();
   return {
     city,
     unit: meta.unit,
@@ -33,5 +42,33 @@ export async function buildBriefing(city: string) {
     todayMin: data.daily?.temperature_2m_min?.[0],
     tomorrowMax: data.daily?.temperature_2m_max?.[1],
     note: "Paid briefing from the x402 weather agent. Data: Open-Meteo.",
+  };
+}
+
+// Fallback for US cities when Open-Meteo is rate-limited: NWS (free, no key).
+async function buildBriefingNWS(city: string, meta: { lat: number; lon: number; unit: "F" | "C" }) {
+  const headers = { "User-Agent": "x402-weather-agent/0.1 (hackathon demo)" };
+  const point = await fetch(`https://api.weather.gov/points/${meta.lat},${meta.lon}`, { headers });
+  if (!point.ok) throw new Error(`nws points ${point.status}`);
+  const pointData: any = await point.json();
+  const forecast = await fetch(pointData.properties.forecast, { headers });
+  if (!forecast.ok) throw new Error(`nws forecast ${forecast.status}`);
+  const forecastData: any = await forecast.json();
+  const periods = forecastData.properties.periods as any[];
+  const today = new Date().toISOString().slice(0, 10);
+  const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+  const temps = (day: string) =>
+    periods.filter((p) => p.startTime.startsWith(day)).map((p) => p.temperature);
+  const tToday = temps(today);
+  const tTomorrow = temps(tomorrow);
+  return {
+    city,
+    unit: meta.unit,
+    generatedAt: new Date().toISOString(),
+    currentTemp: periods[0]?.temperature,
+    todayMax: tToday.length ? Math.max(...tToday) : undefined,
+    todayMin: tToday.length ? Math.min(...tToday) : undefined,
+    tomorrowMax: tTomorrow.length ? Math.max(...tTomorrow) : undefined,
+    note: "Paid briefing from the x402 weather agent. Data: US National Weather Service (fallback).",
   };
 }
