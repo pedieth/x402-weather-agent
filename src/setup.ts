@@ -6,7 +6,6 @@ import {
   createClient,
   CELO_SEPOLIA,
   signerFromPrivateKey,
-  createPrivateKeySigner,
   registerErc8004Agent,
   setErc8004AgentUri,
   encodeErc8004AgentUri,
@@ -16,8 +15,8 @@ import {
   serializeSession,
   type Erc8004RegistrationFile,
 } from "@altananetwork/sdk";
-import { codeFromRepo } from "@celo/attribution-tags";
 import { getAddress } from "viem";
+import { generatePrivateKey } from "viem/accounts";
 import fs from "fs";
 
 function loadEnv(): Record<string, string> {
@@ -37,7 +36,7 @@ function loadEnv(): Record<string, string> {
 const env = loadEnv();
 const CHAIN_ID = 11142220;
 const USDC_SEPOLIA = getAddress("0x01C5C0122039549AD1493B8220cABEdD739BC44E");
-const CELO_CODE = codeFromRepo("pedieth/x402-weather-agent");
+const CELO_CODE = "celo_94e8e232cbb1"; // attribution code assigned by loops.house at enrollment (NOT the repo-derived one) — must tag every mainnet tx
 console.log("attribution code:", CELO_CODE);
 
 const client = createClient({
@@ -92,10 +91,17 @@ if (existing?.agentId) {
 }
 
 // --- Session grant: the agent's key, scoped and expiring ---
+// The session key is saved to .env — deserializeSession needs the signer,
+// and a key created inline and never stored is lost forever (happened once).
+let sessionKey = env.AGENT_SESSION_PRIVATE_KEY as `0x${string}` | undefined;
+if (!sessionKey) {
+  sessionKey = generatePrivateKey();
+  fs.appendFileSync(".env", `\nAGENT_SESSION_PRIVATE_KEY=${sessionKey}\n`);
+}
 const session = await client.grantSession({
   wallet,
   signer: admin,
-  sessionSigner: createPrivateKeySigner(),
+  sessionSigner: signerFromPrivateKey(sessionKey as `0x${string}`),
   permissions: {
     calls: [...erc8004RegisterPermissions(CHAIN_ID), { to: USDC_SEPOLIA }],
     spend: [

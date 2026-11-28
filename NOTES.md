@@ -9,7 +9,7 @@
 - ATTRIBUTION: Altana relay transactions do NOT carry the ERC-8021 tag bytes in their outer calldata (verified: no tag bytes in the register tx input; verifyTx returned null). Fix proven: a DIRECT tx via viem withAttribution carries the tag — tagged-ping tx 0x2324098c7ee8ffd35d3c23e1a7ed34fa35c2cea2a27bfb732472d116ab75a49e, block 42583628, verifyTx → {codes: ["celo_38c86e102605"], schemaId: 0}. Attribution code: celo_38c86e102605.
 - SELLER SMOKE TEST (2026-11-28): seller starts, GET / returns service info, GET /briefing returns a correct HTTP 402 with x402 v2 payment requirements ($0.01 USDC, Sepolia, payTo = agent wallet). Works WITHOUT the API key — the 402 challenge needs no settlement. Full payment loop still needs X402_API_KEY from the user.
 - Open-Meteo RATE LIMIT (2026-11-28): this VM's shared IP hit the 10k/day quota (Retry-After ~12h). Fix: buildBriefing now retries 429s with backoff and falls back to NWS for US cities. Verified: NYC briefing builds (current 40.1°F, today max 48.2°F). The Polymarket weather bot is unaffected — it runs on the Altare VPS (different IP).
-- NEXT: x402 seller/buyer loop test on Sepolia — blocked on X402_API_KEY from the user (dashboard: x402.celo.org, connect wallet, Create API key). Then: mainnet faucets (CELO code PM2M4C, USD₮ code QXO4ND), mainnet wallet + session + registration, loops.house registration, live demo, submit before Dec 7, 09:00 GMT.
+- Mainnet faucets (FaucetDrops, checked 2026-11-28): codes PM2M4C (CELO) and QXO4ND (USD₮) accepted, but the faucet has NO manual address field — a wallet connection or social login is required before the drip button activates. Browser task could not claim alone (no wallet in cloud browser, no account created). User must connect a wallet (MetaMask/Rabby) or sign in socially in the browser, then claim; if claimed to their own wallet, forward the small amounts to the agent wallet. Faucets stay Active ~8d 21h from Nov 28.
 
 ## Status
 - 2026-11-28: project scaffolded, deps installed (viem, @x402/fetch, @x402/evm, @x402/core, @altananetwork/sdk, @celo/attribution-tags, tsx).
@@ -35,10 +35,18 @@
 - EVM payout wallet address (prizes paid in CELO to the registered wallet).
 - Repo name confirmation: proposed `x402-weather-agent` under pedieth (public repo required at registration).
 - Follow @Celo and @CeloDevs on X.
-- Later: create the x402 facilitator API key on x402.celo.org (human step: connect wallet, sign, GitHub sign-in for mainnet free credits) — needed for the seller side only.
-- Later: Altana session grant (admin key grants the agent's session key with spend cap).
+- x402 facilitator API key: CREATED by the user 2026-11-28, saved in project .env (never in the repo). Verified working on Sepolia testnet (settlements succeeded).
+- Altana session grant: DONE on Sepolia (see Status 2026-11-28). Mainnet grant comes after the faucet funds arrive.
 
 ## Rules that apply
 - Code written during the hackathon (from Nov 20) — this repo qualifies.
 - Celo mainnet only for the submission; testnet references in the repo are fine.
 - No self-trading: the agent must buy from third-party sellers, not from itself.
+
+## Status — 2026-11-28 (payment loop passed, enrollment recon)
+- PAYMENT LOOP TEST — PASSED (Sepolia): both buyer paths return 200 + briefing with onchain settlement.
+  - Raw buyer (fresh plain EOA, funded 1 testnet USDC) → agent seller: 200, settlement tx 0x48d8b3b5982ddeb0880f37f0e7eec70c6221f1971ce1215cfc519183b2396107, block 42584112.
+  - Session buyer (Altana session key) → seller with a different payTo: 200, settlement tx 0xf1998ce1f05fa03eba6603d59bf961acae4d7a003a4f0e4c6fd4ef84185c9c6e, block 42584139, payer = agent wallet.
+  - Root causes found on the way: (1) raw ECDSA from the delegated admin key fails (invalid_exact_evm_payload_signature) — the wallet is EIP-7702 delegated, so payments MUST be signed via the session (ERC-1271 nested signing). (2) The facilitator refuses payer == payTo (self-payment, no value moved) — the first session attempt hit that; it is a business rule, not a bug. (3) The first session's key was created inline and never stored, so it was lost — re-granted via grant-session.ts with the key saved in .env; USDC checker approved (tx 0xa74d299505e9c9a67b12c316fe64e86643c03215155dfd4b8f7a7af5f6ead527).
+- LOOPS ENROLLMENT (recon 2026-11-28): signed in as pedi (GitHub pedieth). Enrollment is profile-only (display name prefilled pedi; location/age/gender/socials optional) + an info step; ENROLL NOT pressed yet. **Attribution code assigned by loops.house: celo_94e8e232cbb1 — use THIS for mainnet, NOT the repo-derived celo_38c86e102605.** One agent wallet for the event (entered at submission); ERC-8004 on mainnet required before Dec 7, 09:00 GMT; testnet won't count. Altana track: NO direct EOA transactions; session keys + EIP-7702; demo must show the agent spending/receiving from its own wallet. Judging: smart wallet use 40%, technical maturity 30%, economic effectiveness 15%, docs 15%. Prize $1,000 total (track page: 1st $500+700XP, 2nd $300+450XP, 3rd $200+250XP — the main page said $750+25k XP, discrepancy noted).
+- NEXT: user presses ENROLL on loops.house (locks the attribution code); user claims mainnet faucets and forwards funds to the agent wallet; then mainnet ERC-8004 registration + session grant (with the enrollment code) + live demo + submit before Dec 7, 09:00 GMT.

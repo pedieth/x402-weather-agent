@@ -6,7 +6,7 @@
 import { createWalletClient, http, getAddress } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { celoSepolia } from "viem/chains";
-import { withAttribution, codeFromRepo } from "@celo/attribution-tags";
+import { withAttribution } from "@celo/attribution-tags";
 import { encodeErc8004AgentUri } from "@altananetwork/sdk";
 import fs from "fs";
 
@@ -39,7 +39,7 @@ const REGISTRY_ABI = [
   },
 ] as const;
 
-const code = codeFromRepo("pedieth/x402-weather-agent");
+const code = "celo_94e8e232cbb1"; // loops.house enrollment code (see NOTES.md)
 const account = privateKeyToAccount(env.AGENT_ADMIN_PRIVATE_KEY as `0x${string}`);
 const client = createWalletClient({
   account,
