@@ -1,6 +1,6 @@
-// One-time: approve the USDC token as the signature checker for the agent's
-// session key, so the token's EIP-3009 (exact) flow accepts the session's
-// ERC-1271 signatures. Admin-signed intent, run once per session.
+// One-time: approve USDC and USDT as signature checkers for the agent's
+// session key, so each token's EIP-3009 (exact) flow accepts the session's
+// ERC-1271 signatures. Admin-signed intents, run once per session.
 // Run: npx tsx src/approve-checker.ts
 import {
   createClient,
@@ -9,7 +9,7 @@ import {
   deserializeSession,
 } from "@altananetwork/sdk";
 import fs from "fs";
-import { NETWORK_CONFIG, USDC, SESSION_FILE } from "./config.js";
+import { NETWORK_CONFIG, USDC, USDT, SESSION_FILE } from "./config.js";
 
 function loadEnv(): Record<string, string> {
   return Object.fromEntries(
@@ -35,10 +35,15 @@ const session = deserializeSession(
   signerFromPrivateKey(env.AGENT_SESSION_PRIVATE_KEY as `0x${string}`),
 );
 
-const res = await approveSignatureChecker(
-  wallet,
-  admin,
-  { session, checker: USDC },
-  { network: NETWORK_CONFIG },
-);
-console.log("checker approved, tx:", res.transactionHash);
+for (const [name, checker] of [
+  ["USDC", USDC],
+  ["USDT", USDT],
+] as const) {
+  const res = await approveSignatureChecker(
+    wallet,
+    admin,
+    { session, checker },
+    { network: NETWORK_CONFIG },
+  );
+  console.log(`${name} checker approved, tx:`, res.transactionHash);
+}

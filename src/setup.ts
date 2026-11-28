@@ -22,6 +22,7 @@ import {
   NETWORK_CONFIG,
   CHAIN_ID,
   USDC,
+  USDT,
   SESSION_FILE,
   IS_MAINNET,
 } from "./config.js";
@@ -115,9 +116,10 @@ const session = await client.grantSession({
   // own first-action registration (~8.5 CELO) is unavoidable.
   register: false,
   permissions: {
-    calls: [...erc8004RegisterPermissions(CHAIN_ID), { to: USDC }],
+    calls: [...erc8004RegisterPermissions(CHAIN_ID), { to: USDC }, { to: USDT }],
     spend: [
       { token: USDC, limit: 100000n, period: "day" }, // $0.10/day in USDC
+      { token: USDT, limit: 100000n, period: "day" }, // $0.10/day in USDT (the agent holds USDT)
       { limit: 100000000000000000n, period: "day" }, // 0.1 CELO/day native (gas)
     ],
   },

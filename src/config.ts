@@ -40,6 +40,13 @@ export const USDC = getAddress(
     : "0x01C5C0122039549AD1493B8220cABEdD739BC44E",
 );
 
+// Tether USD — the agent holds USDT on mainnet (0.485), and buy accepts it.
+export const USDT = getAddress(
+  IS_MAINNET
+    ? "0x48065fbBE25f71C9282ddf5e1cD6D6A887483D5e"
+    : "0x01C5C0122039549AD1493B8220cABEdD739BC44E", // no USDT on Sepolia; USDC stands in
+);
+
 export const FACILITATOR_URL = IS_MAINNET
   ? "https://api.x402.celo.org"
   : "https://api.x402.sepolia.celo.org";

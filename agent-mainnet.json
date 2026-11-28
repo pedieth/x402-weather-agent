@@ -1,0 +1,18 @@
+{
+  "type": "https://eips.ethereum.org/EIPS/eip-8004#registration-v1",
+  "name": "x402 Weather Agent",
+  "description": "Pays per request for weather data over x402 on Celo and sells daily weather briefings. Built for Celo Agents Open for Business.",
+  "services": [
+    {
+      "name": "briefing",
+      "endpoint": "https://github.com/pedieth/x402-weather-agent",
+      "version": "0.1.0"
+    }
+  ],
+  "registrations": [
+    {
+      "agentId": 10170,
+      "agentRegistry": "eip155:42220:0x8004A169FB4a3325136EB29fA0ceB6D2e539a432"
+    }
+  ]
+}

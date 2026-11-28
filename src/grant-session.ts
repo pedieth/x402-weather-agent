@@ -12,7 +12,7 @@ import {
 } from "@altananetwork/sdk";
 import { generatePrivateKey } from "viem/accounts";
 import fs from "fs";
-import { NETWORK_CONFIG, CHAIN_ID, USDC, SESSION_FILE } from "./config.js";
+import { NETWORK_CONFIG, CHAIN_ID, USDC, USDT, SESSION_FILE } from "./config.js";
 
 function loadEnv(): Record<string, string> {
   return Object.fromEntries(
@@ -52,9 +52,10 @@ const session = await client.grantSession({
   // the key can be registered later with registerSessionKey.
   register: false,
   permissions: {
-    calls: [...erc8004RegisterPermissions(CHAIN_ID), { to: USDC }],
+    calls: [...erc8004RegisterPermissions(CHAIN_ID), { to: USDC }, { to: USDT }],
     spend: [
       { token: USDC, limit: 100000n, period: "day" },
+      { token: USDT, limit: 100000n, period: "day" },
       { limit: 100000000000000000n, period: "day" },
     ],
   },
