@@ -1,5 +1,14 @@
 # x402 Weather Agent — Celo "Agents Open for Business" hackathon
 
+## Status — 2026-11-28 (Sepolia testnet)
+- Repo live: https://github.com/pedieth/x402-weather-agent (public, main). First snapshot pushed (commit d734f767).
+- Agent dev wallet funded: 1 CELO + 20 testnet USDC on Celo Sepolia (verified on-chain).
+- ERC-8004 identity MINTED on Sepolia: **agentId 1212**, owner = agent wallet. Register tx 0xa9a4e0cd75bd161fb9c6ad160e2dba05cbb1d1fb26db3fc2f328107bb2cfd074; setAgentURI tx 0x856a1be95c45d605addb03dd641a8e8dbbf54c48d83dc9fb45c75922b5dd9574. Record verified on-chain via getErc8004Agent (data URI decodes, registration eip155:11142220).
+- Note: the first setup run minted an identity but failed at grantSession ("Keystore: account already has keys" — relay race on first Keystore registration); the re-run succeeded and minted a second identity (1212, the canonical one in agent.json). The wallet therefore holds 2 identities; harmless for the demo.
+- Altana session GRANTED (7 days, expires Dec 5, 2026): calls scoped to ERC-8004 register/setAgentURI selectors + USDC; spend caps $0.10 USDC/day + 0.1 CELO/day. Session key saved locally (.session.json, never commit).
+- ATTRIBUTION: Altana relay transactions do NOT carry the ERC-8021 tag bytes in their outer calldata (verified: no tag bytes in the register tx input; verifyTx returned null). Fix proven: a DIRECT tx via viem withAttribution carries the tag — tagged-ping tx 0x2324098c7ee8ffd35d3c23e1a7ed34fa35c2cea2a27bfb732472d116ab75a49e, block 42583628, verifyTx → {codes: ["celo_38c86e102605"], schemaId: 0}. Attribution code: celo_38c86e102605.
+- NEXT: x402 seller/buyer loop test on Sepolia — blocked on X402_API_KEY from the user (dashboard: x402.celo.org, connect wallet, Create API key). Then: mainnet faucets (CELO code PM2M4C, USD₮ code QXO4ND), mainnet wallet + session + registration, loops.house registration, live demo, submit before Dec 7, 09:00 GMT.
+
 ## Status
 - 2026-11-28: project scaffolded, deps installed (viem, @x402/fetch, @x402/evm, @x402/core, @altananetwork/sdk, @celo/attribution-tags, tsx).
 - Track: **Altana Smart Agentic Wallets** ($1,000 + XP). One project may win in up to 2 tracks; focus on this one.

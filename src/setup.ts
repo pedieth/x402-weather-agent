@@ -1,0 +1,111 @@
+// One-time setup on Celo Sepolia: create the Altana smart wallet, register the
+// ERC-8004 agent identity (two-phase), and grant the agent a scoped session key.
+// Run: npx tsx src/setup.ts   (needs AGENT_ADMIN_PRIVATE_KEY in .env)
+// Outputs: agent.json + agent-id.json (public, commit these), .session.json (secret, never commit).
+import {
+  createClient,
+  CELO_SEPOLIA,
+  signerFromPrivateKey,
+  createPrivateKeySigner,
+  registerErc8004Agent,
+  setErc8004AgentUri,
+  encodeErc8004AgentUri,
+  withErc8004Registration,
+  erc8004AgentCount,
+  erc8004RegisterPermissions,
+  serializeSession,
+  type Erc8004RegistrationFile,
+} from "@altananetwork/sdk";
+import { codeFromRepo } from "@celo/attribution-tags";
+import { getAddress } from "viem";
+import fs from "fs";
+
+function loadEnv(): Record<string, string> {
+  return Object.fromEntries(
+    fs
+      .readFileSync(".env", "utf8")
+      .trim()
+      .split("\n")
+      .filter((l) => l && !l.startsWith("#"))
+      .map((l) => {
+        const i = l.indexOf("=");
+        return [l.slice(0, i), l.slice(i + 1)];
+      }),
+  );
+}
+
+const env = loadEnv();
+const CHAIN_ID = 11142220;
+const USDC_SEPOLIA = getAddress("0x01C5C0122039549AD1493B8220cABEdD739BC44E");
+const CELO_CODE = codeFromRepo("pedieth/x402-weather-agent");
+console.log("attribution code:", CELO_CODE);
+
+const client = createClient({
+  chains: [CELO_SEPOLIA],
+  appCode: CELO_CODE,
+  agentIdentity: false, // we register ERC-8004 ourselves below, with our own record
+});
+const admin = signerFromPrivateKey(env.AGENT_ADMIN_PRIVATE_KEY as `0x${string}`);
+const wallet = await client.createWallet({ signer: admin });
+console.log("wallet:", wallet.address);
+console.log("funded admin:", env.AGENT_ADMIN_ADDRESS);
+
+// --- ERC-8004 identity (two-phase) ---
+let agentId: bigint;
+const existing = fs.existsSync("agent-id.json")
+  ? JSON.parse(fs.readFileSync("agent-id.json", "utf8"))
+  : null;
+const count = await erc8004AgentCount(CELO_SEPOLIA, wallet.address);
+console.log("existing ERC-8004 identities:", count.toString());
+
+if (existing?.agentId) {
+  agentId = BigInt(existing.agentId);
+  console.log("reusing agentId:", agentId.toString());
+} else {
+  const file: Erc8004RegistrationFile = {
+    type: "https://eips.ethereum.org/EIPS/eip-8004#registration-v1",
+    name: "x402 Weather Agent",
+    description:
+      "Pays per request for weather data over x402 on Celo and sells daily weather briefings. Built for Celo Agents Open for Business.",
+    services: [
+      {
+        name: "briefing",
+        endpoint: "https://github.com/pedieth/x402-weather-agent",
+        version: "0.1.0",
+      },
+    ],
+    registrations: [],
+  };
+  const uri1 = encodeErc8004AgentUri(file);
+  const res = await registerErc8004Agent(wallet, admin, { agentUri: uri1 }, { network: CELO_SEPOLIA });
+  agentId = res.agentId;
+  console.log("minted agentId:", agentId.toString(), "tx:", res.transactionHash);
+  const file2 = withErc8004Registration(file, agentId, CHAIN_ID);
+  const uri2 = encodeErc8004AgentUri(file2);
+  const res2 = await setErc8004AgentUri(wallet, admin, { agentId, agentUri: uri2 }, { network: CELO_SEPOLIA });
+  console.log("setAgentURI tx:", res2.transactionHash);
+  fs.writeFileSync("agent.json", JSON.stringify(file2, null, 2) + "\n");
+  fs.writeFileSync(
+    "agent-id.json",
+    JSON.stringify({ chainId: CHAIN_ID, agentId: agentId.toString() }, null, 2) + "\n",
+  );
+}
+
+// --- Session grant: the agent's key, scoped and expiring ---
+const session = await client.grantSession({
+  wallet,
+  signer: admin,
+  sessionSigner: createPrivateKeySigner(),
+  permissions: {
+    calls: [...erc8004RegisterPermissions(CHAIN_ID), { to: USDC_SEPOLIA }],
+    spend: [
+      { token: USDC_SEPOLIA, limit: 100000n, period: "day" }, // $0.10/day in USDC
+      { limit: 100000000000000000n, period: "day" }, // 0.1 CELO/day native (gas)
+    ],
+  },
+  expiry: Math.floor(Date.now() / 1000) + 7 * 24 * 60 * 60, // 7 days
+});
+fs.writeFileSync(".session.json", JSON.stringify(serializeSession(session)), { mode: 0o600 });
+console.log("session granted, expires:", new Date(session.expiry * 1000).toISOString());
+console.log("session public key:", session.publicKey);
+console.log("done. agentId:", agentId.toString());
