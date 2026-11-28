@@ -47,6 +47,10 @@ const session = await client.grantSession({
   wallet,
   signer: admin,
   sessionSigner,
+  // register: false — skip the session key's PUBLIC KeyStore entry (and its
+  // ~8.5 CELO fee). The account-level session authorization is unaffected and
+  // the key can be registered later with registerSessionKey.
+  register: false,
   permissions: {
     calls: [...erc8004RegisterPermissions(CHAIN_ID), { to: USDC }],
     spend: [
