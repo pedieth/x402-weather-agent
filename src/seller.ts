@@ -6,7 +6,7 @@ import { serve } from "@hono/node-server";
 import { paymentMiddleware, x402ResourceServer } from "@x402/hono";
 import { ExactEvmScheme } from "@x402/evm/exact/server";
 import { facilitator } from "./facilitator.js";
-import { NETWORK, USDC, USDC_DOMAIN, BRIEFING_PRICE, SELLER_PAY_TO } from "./config.js";
+import { NETWORK, USDC, USDT, USDC_DOMAIN, USDT_DOMAIN, BRIEFING_PRICE, SELLER_PAY_TO, IS_MAINNET } from "./config.js";
 import { buildBriefing } from "./briefing.js";
 
 const server = new x402ResourceServer(facilitator);
@@ -25,8 +25,23 @@ const routes = {
           extra: { name: USDC_DOMAIN.name, version: USDC_DOMAIN.version },
         },
       },
+      // USDT option on mainnet only (no USDT on Sepolia; the agent holds USDT).
+      ...(IS_MAINNET
+        ? [
+            {
+              scheme: "exact",
+              network: NETWORK,
+              payTo: SELLER_PAY_TO,
+              price: {
+                asset: USDT,
+                amount: BRIEFING_PRICE,
+                extra: { name: USDT_DOMAIN.name, version: USDT_DOMAIN.version },
+              },
+            },
+          ]
+        : []),
     ],
-    description: "Daily weather briefing for one city, $0.01 USDC.",
+    description: "Daily weather briefing for one city, $0.01 USDC or USDT.",
     mimeType: "application/json",
   },
 };

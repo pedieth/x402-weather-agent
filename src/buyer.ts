@@ -7,13 +7,18 @@
 import { x402Client, wrapFetchWithPayment } from "@x402/fetch";
 import { ExactEvmScheme } from "@x402/evm/exact/client";
 import { privateKeyToAccount } from "viem/accounts";
-import { NETWORK, USDC, RPC_URL } from "./config.js";
+import { NETWORK, USDC, USDT, RPC_URL } from "./config.js";
 
 const account = privateKeyToAccount(process.env.BUYER_PRIVATE_KEY as `0x${string}`);
 
-const client = new x402Client();
+const client = new x402Client((_v: number, accepts: any[]) =>
+  accepts.find((a) => a.asset?.toLowerCase() === USDT.toLowerCase()) ?? accepts[0],
+);
 client.setSpendControls({
-  allowedAssets: [{ network: NETWORK, asset: USDC, maxAmountPerPayment: "10000" }],
+  // USDT only for this demo: the throwaway buyer holds USDT, and the client's
+  // default selector takes accepts[0] with no balance check — allowing USDC
+  // too would make it pick USDC first and fail verify with insufficient_funds.
+  allowedAssets: [{ network: NETWORK, asset: USDT, maxAmountPerPayment: "10000" }],
   maxAmountPerPayment: "$0.05",
 });
 client.register(

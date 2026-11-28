@@ -55,7 +55,14 @@ export const FACILITATOR_URL = IS_MAINNET
 export const BRIEFING_PRICE = "10000";
 
 // EIP-712 domain for USDC on both Celo networks (do not read from chain: it reverts).
+// EIP-712 domains for the stablecoins (x402 "exact" scheme signs these).
 export const USDC_DOMAIN = { name: "USDC", version: "2" };
+
+// USDT on Celo mainnet is version "1" (name "Tether USD") — confirmed from
+// buy's live 402. No USDT on Sepolia; the stand-in there is USDC.
+export const USDT_DOMAIN = IS_MAINNET
+  ? { name: "Tether USD", version: "1" }
+  : { name: "USDC", version: "2" };
 
 // The address that receives briefing payments (the agent's wallet).
 export const SELLER_PAY_TO = getAddress(
