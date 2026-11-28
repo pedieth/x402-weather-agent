@@ -1,0 +1,4 @@
+node_modules
+.env
+*.log
+reference-x402-example
