@@ -61,7 +61,7 @@ const client = new x402Client().register("eip155:*", new ExactEvmScheme(account)
 const res = await wrapFetchWithPayment(fetch, client)("https://x402-weather-agent.onrender.com/briefing?city=NYC");
 ```
 
-**Hosting notes:** start command `npm start` (= `tsx src/seller.ts`); the server binds `0.0.0.0` and `process.env.PORT`; health check path `/health`. Env: `X402_NETWORK=mainnet`, `SELLER_PAY_TO`, `X402_API_KEY`.
+**Hosting notes:** start command `npm start` (= `tsx src/seller.ts`); the server binds `0.0.0.0` and `process.env.PORT`; health check path `/health`. Env: `X402_NETWORK=mainnet`, `SELLER_PAY_TO`, `X402_API_KEY`. Behind a proxy the `resource` URL in the 402 response is built from `X-Forwarded-Proto` / `X-Forwarded-Host`; set `PUBLIC_BASE_URL` (for example `https://x402-weather-agent.onrender.com`) if your proxy does not send them.
 
 ## Tests
 

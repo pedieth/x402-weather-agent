@@ -11,6 +11,7 @@ import { ExactEvmScheme } from "@x402/evm/exact/server";
 import type { FacilitatorClient } from "@x402/core/server";
 import { NETWORK, USDC, USDT, USDC_DOMAIN, USDT_DOMAIN, BRIEFING_PRICE, SELLER_PAY_TO, IS_MAINNET } from "./config.js";
 import { buildBriefing, CITIES } from "./briefing.js";
+import { publicUrl } from "./public-url.js";
 
 export function buildRoutes(payTo: string = SELLER_PAY_TO) {
   return {
@@ -77,6 +78,14 @@ export function createApp({ facilitator, payTo = SELLER_PAY_TO, briefing = build
       cities: Object.keys(CITIES),
     }),
   );
+
+  // Report the public URL (https behind Render's proxy) as the x402 `resource`.
+  // Only the paid GET route is rewritten, so no request body is involved.
+  app.use("/briefing", async (c, next) => {
+    const url = publicUrl(c.req.raw);
+    if ((c.req.method === "GET" || c.req.method === "HEAD") && url !== c.req.url) c.req.raw = new Request(url, { method: c.req.method, headers: c.req.raw.headers });
+    await next();
+  });
 
   app.use(paymentMiddleware(buildRoutes(payTo), server));
 
