@@ -1,4 +1,4 @@
-// Seller: the agent sells a weather briefing for $0.01 USDC per request over x402.
+// Seller: the agent sells a weather briefing for $0.01 per request over x402 (USDC, or USDT on mainnet).
 // GET /briefing?city=NYC -> 402 Payment Required, then 200 + briefing after payment.
 // GET / and GET /health are free and answer without payment.
 // Run: npx tsx src/seller.ts   (needs X402_API_KEY and SELLER_PAY_TO in .env)

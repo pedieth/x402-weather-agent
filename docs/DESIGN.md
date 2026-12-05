@@ -1,0 +1,42 @@
+# Design notes
+
+Engineering decisions behind the agent, and the problems that shaped them.
+
+## Wallet and session
+
+- The agent's wallet is an Altana smart wallet (EIP-7702 delegated). The owner's admin key never signs payments. It grants the agent a session key with a contract allowlist, a daily spend cap per token ($0.10 USDC, $0.10 USDT, 0.1 CELO for gas), and an expiry. The grant is recorded onchain and can be revoked in one call.
+- Payments are signed through the session (ERC-1271 nested signing). A raw ECDSA signature from the delegated admin key is rejected by the facilitator (`invalid_exact_evm_payload_signature`), so the session path is the only correct one.
+- USDC and USDT are approved once as signature checkers for the session (`src/approve-checker.ts`), so each token's EIP-3009 flow accepts the session's signatures.
+- `grantSession` is called with `register: false`. Registering the session key in the public KeyStore charges the KeyStore fee a second time and is not needed for the account-level authorization.
+
+## Buying (agent as client)
+
+- The agent holds USDT. The default `@x402/fetch` selector takes the first offer in a 402 without checking balance, which picks USDC on most sellers. `src/buy-usdt.ts` and the buyer client filter offers to USDT first and enforce a per-payment cap before signing.
+- First paid purchase: Chainstack Celo RPC through the buy marketplace for $0.01 USDT ([tx](https://celoscan.io/tx/0xcbfc92f3b31a00fd4a280641402ccf48bcc15ebe963b3cf7cf101b2bd133918b)).
+
+## Selling (agent as server)
+
+- Hono app with `@x402/hono`. The 402 offers USDC and, on mainnet, USDT, both with explicit asset addresses and EIP-712 domains (a bare `"$0.01"` price fails on Celo).
+- The Celo x402 facilitator verifies and settles. It refuses payer equal to payTo, so the agent never buys from itself.
+- `/` and `/health` are registered before the payment middleware and never call the facilitator.
+- Behind a TLS proxy the app reports the public https URL as the x402 `resource`, from `X-Forwarded-Proto` and `X-Forwarded-Host`, with `PUBLIC_BASE_URL` as a fallback.
+- Weather data comes from Open-Meteo, with retry on 429 and a fallback to the US National Weather Service for US cities.
+
+## Identity and attribution
+
+- ERC-8004 identity: agent ID 10170 on Celo mainnet, owned by the agent wallet. Registering is free apart from gas; the one-time cost at setup was the Porto KeyStore first-action fee (about 8.5 CELO).
+- ERC-8021 attribution: Altana relay transactions and x402 settlements do not carry the tag bytes in their outer calldata. To make activity attributable, `src/tagged-ping.ts` sends a direct transaction with the tag appended, and `src/verify-tag.ts` checks it ([tagged tx](https://celoscan.io/tx/0x67cc686eed922428e382e1dcd32a7ef76374f0db062670765b1a0ef9ea59f1a4)).
+
+## Scripts
+
+| Script | Purpose |
+|---|---|
+| `src/setup.ts` | Create the smart wallet, register ERC-8004, grant the session |
+| `src/grant-session.ts` | Grant a new session key and store it locally |
+| `src/approve-checker.ts` | Approve USDC and USDT as session signature checkers |
+| `src/seller.ts` | Run the paid briefing API |
+| `src/buyer.ts` | Pay for a briefing as a third-party buyer |
+| `src/buy-usdt.ts` | Agent buys a data route with its session, in USDT |
+| `src/buyer-session.ts` | Generic session-signed x402 payer |
+| `src/fund-buyer.ts` | Fund a test buyer from the agent wallet (relayed transfer) |
+| `src/tagged-ping.ts`, `src/verify-tag.ts` | Send and verify an ERC-8021 tagged transaction |

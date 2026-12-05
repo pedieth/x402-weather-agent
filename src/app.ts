@@ -43,7 +43,7 @@ export function buildRoutes(payTo: string = SELLER_PAY_TO) {
             ]
           : []),
       ],
-      description: "Daily weather briefing for one city, $0.01 USDC or USDT.",
+      description: IS_MAINNET ? "Daily weather briefing for one city, $0.01 USDC or USDT." : "Daily weather briefing for one city, $0.01 USDC.",
       mimeType: "application/json",
     },
   };
@@ -68,12 +68,12 @@ export function createApp({ facilitator, payTo = SELLER_PAY_TO, briefing = build
     c.json({
       service: "x402-weather-agent",
       network: NETWORK,
-      price: "$0.01 USDC / briefing",
+      price: IS_MAINNET ? "$0.01 USDC or USDT per briefing" : "$0.01 USDC per briefing",
       payTo,
       routes: {
         "GET /": "free - this info",
         "GET /health": "free - liveness",
-        "GET /briefing?city=NYC": "x402 payment required ($0.01 USDC or USDT, scheme exact)",
+        "GET /briefing?city=NYC": IS_MAINNET ? "x402 payment required ($0.01 USDC or USDT, scheme exact)" : "x402 payment required ($0.01 USDC, scheme exact)",
       },
       cities: Object.keys(CITIES),
     }),

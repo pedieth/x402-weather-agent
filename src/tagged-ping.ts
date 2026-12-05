@@ -44,7 +44,7 @@ const REGISTRY_ABI = [
   },
 ] as const;
 
-const code = "celo_94e8e232cbb1"; // loops.house enrollment code (see NOTES.md)
+const code = "celo_94e8e232cbb1"; // attribution code assigned at hackathon enrollment
 const account = privateKeyToAccount(env.AGENT_ADMIN_PRIVATE_KEY as `0x${string}`);
 const client = createWalletClient({
   account,

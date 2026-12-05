@@ -14,7 +14,7 @@ A real person (pedi) needs a daily weather briefing to trade Polymarket weather 
 1. **Buys** forecast data per request over x402, from its own Altana smart wallet - under a session key with a spend cap, a contract allowlist, and an expiry granted by its owner. No keys, no subscriptions.
 2. **Sells** the finished briefing per request over x402 ($0.01 USDC or USDT).
 3. **Registers** itself on ERC-8004 so other agents can discover and rate it.
-4. **Tags** every transaction it sends with an ERC-8021 attribution suffix.
+4. **Tags** its direct transactions with an ERC-8021 attribution suffix ([tagged tx](https://celoscan.io/tx/0x67cc686eed922428e382e1dcd32a7ef76374f0db062670765b1a0ef9ea59f1a4)). Relay transactions and x402 settlements cannot carry the tag yet; see [design notes](docs/DESIGN.md).
 
 ## Live on mainnet
 
@@ -69,13 +69,14 @@ const res = await wrapFetchWithPayment(fetch, client)("https://x402-weather-agen
 ## Tests
 
 ```bash
-npm test        # 13 tests, offline: no secrets, no RPC, facilitator and weather APIs mocked
+npm test        # 15 tests, offline: no secrets, no RPC, facilitator and weather APIs mocked
 npm run build   # tsc --noEmit over src/ and test/
 ```
 
 - `test/x402-payment.test.ts` - full x402 loop in-process: free routes answer without the facilitator, `402` challenge (USDC + USDT), the buyer signs a real EIP-3009 authorization that the mock facilitator recovers with EIP-712, verify -> settle -> `200` + `PAYMENT-RESPONSE`; rejected payments are not served or settled; buyer spend caps refuse over-priced options.
 - `test/agent-briefing.test.ts` - the agent's briefing builder: Open-Meteo parsing, NWS fallback for US cities, error paths.
 - `test/sepolia.test.ts` - default testnet config offers USDC only.
+- `test/public-url.test.ts` - https `resource` URL behind a proxy.
 
 CI (`.github/workflows/ci.yml`) runs build, tests, and `npm audit --omit=dev` on every push and PR.
 
@@ -103,4 +104,8 @@ X402_NETWORK=mainnet npx tsx src/buyer.ts http://localhost:3000/briefing?city=NY
 X402_NETWORK=mainnet npx tsx src/buy-usdt.ts
 ```
 
-`X402_NETWORK` defaults to testnet (Celo Sepolia); set it to `mainnet` for chain 42220. See [`NOTES.md`](NOTES.md) for the full build log and [`SUBMISSION.md`](SUBMISSION.md) for the hackathon submission values.
+`X402_NETWORK` defaults to testnet (Celo Sepolia); set it to `mainnet` for chain 42220. See [`docs/DESIGN.md`](docs/DESIGN.md) for the design decisions and what each script does.
+
+## License
+
+MIT
