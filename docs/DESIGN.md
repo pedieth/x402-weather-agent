@@ -45,6 +45,12 @@ Engineering decisions behind the agent, and the problems that shaped them.
 - Both upstreams get an identifying User-Agent with a contact URL, as MET Norway requires. Results are cached for 10 minutes per city.
 - Only sources whose terms allow commercial resale are used; CI enforces this. `test/data-sources.test.ts` fails if any file under `src/` mentions Open-Meteo or a weather host outside the allowlist.
 
+## MCP server
+
+- `src/mcp.ts` lets an MCP client buy briefings without writing x402 code. It speaks JSON-RPC over stdio directly instead of pulling in an MCP SDK, which keeps the service's dependency tree and audit surface unchanged; it only needs `initialize`, `tools/list` and `tools/call`.
+- It pays from the caller's own key, never the agent's. Before paying it reads the wallet's USDC and USDT balances and picks an offer it can cover, since the default x402 selector takes the first offer without a balance check. A per-call cap (default $0.01) is enforced before signing.
+- It does not import `src/config.ts`, so it needs no seller settings and does not read a `.env` from wherever the client starts it.
+
 ## Identity and attribution
 
 - ERC-8004 identity: agent ID 10170 on Celo mainnet, owned by the agent wallet. Registering is free apart from gas; the one-time cost at setup was the Porto KeyStore first-action fee (about 8.5 CELO).
@@ -63,4 +69,5 @@ Engineering decisions behind the agent, and the problems that shaped them.
 | `src/buyer-session.ts` | Generic session-signed x402 payer |
 | `src/fund-buyer.ts` | Fund a test buyer from the agent wallet (relayed transfer) |
 | `src/smoke.ts` | Check the live deployment without paying |
+| `src/mcp.ts` | MCP server (stdio): free city list, paid briefing from the caller's own wallet |
 | `src/tagged-ping.ts`, `src/verify-tag.ts` | Send and verify an ERC-8021 tagged transaction |
