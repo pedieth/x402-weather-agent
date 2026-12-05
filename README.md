@@ -78,7 +78,7 @@ npm run build   # tsc --noEmit over src/ and test/
 - `test/sepolia.test.ts` - default testnet config offers USDC only.
 - `test/public-url.test.ts` - https `resource` URL behind a proxy.
 
-CI (`.github/workflows/ci.yml`) runs build, tests, and `npm audit --omit=dev` on every push and PR.
+CI (`.github/workflows/ci.yml`) runs build, tests, and `npm audit --omit=dev` on every push and PR, and `main` only accepts changes through a pull request with green CI. `npm run smoke` checks the live deployment without paying (health, service info, the 402 challenge with USDC and USDT, https resource, unknown city 400); `.github/workflows/smoke.yml` runs it daily.
 
 ## Stack
 

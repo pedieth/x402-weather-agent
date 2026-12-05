@@ -39,4 +39,5 @@ Engineering decisions behind the agent, and the problems that shaped them.
 | `src/buy-usdt.ts` | Agent buys a data route with its session, in USDT |
 | `src/buyer-session.ts` | Generic session-signed x402 payer |
 | `src/fund-buyer.ts` | Fund a test buyer from the agent wallet (relayed transfer) |
+| `src/smoke.ts` | Check the live deployment without paying |
 | `src/tagged-ping.ts`, `src/verify-tag.ts` | Send and verify an ERC-8021 tagged transaction |

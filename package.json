@@ -8,7 +8,8 @@
     "typecheck": "tsc --noEmit",
     "start": "tsx src/seller.ts",
     "test": "tsx --test test/*.test.ts",
-    "build": "tsc --noEmit && tsc -p tsconfig.test.json"
+    "build": "tsc --noEmit && tsc -p tsconfig.test.json",
+    "smoke": "tsx src/smoke.ts"
   },
   "keywords": [
     "x402",
