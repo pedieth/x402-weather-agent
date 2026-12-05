@@ -1,7 +1,7 @@
 // Buyer: the agent side that pays for an x402 endpoint automatically.
 // The agent buys its data inputs per request from third-party x402 sellers;
 // this client is the reusable payer (spend controls cap each payment).
-// Demo use: point SELLER_URL at a running seller (e.g. our own, for testing only —
+// Demo use: point SELLER_URL at a running seller (e.g. our own, for testing only -
 // in the real submission the agent buys from third-party sellers, never itself).
 // Run: npx tsx src/buyer.ts   (needs BUYER_PRIVATE_KEY in .env)
 import { privateKeyToAccount } from "viem/accounts";

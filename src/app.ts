@@ -70,8 +70,8 @@ export function createApp({ facilitator, payTo = SELLER_PAY_TO, briefing = build
       price: "$0.01 USDC / briefing",
       payTo,
       routes: {
-        "GET /": "free — this info",
-        "GET /health": "free — liveness",
+        "GET /": "free - this info",
+        "GET /health": "free - liveness",
         "GET /briefing?city=NYC": "x402 payment required ($0.01 USDC or USDT, scheme exact)",
       },
       cities: Object.keys(CITIES),

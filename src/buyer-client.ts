@@ -14,7 +14,7 @@ export function createBuyerFetch(
   );
   client.setSpendControls({
     // USDT only for this demo: the throwaway buyer holds USDT, and the client's
-    // default selector takes accepts[0] with no balance check — allowing USDC
+    // default selector takes accepts[0] with no balance check - allowing USDC
     // too would make it pick USDC first and fail verify with insufficient_funds.
     allowedAssets: [{ network: NETWORK, asset: USDT, maxAmountPerPayment: opts.maxAmountPerPayment ?? "10000" }],
     maxAmountPerPayment: (opts.maxUsdPerPayment ?? "$0.05") as `$${string}`,
