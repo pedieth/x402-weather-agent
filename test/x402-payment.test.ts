@@ -221,3 +221,66 @@ test("GET /terms is free and lists support, refunds and data licences", async ()
   assert.ok(landing.includes('href="/terms"'));
   assert.match(landing, /MET Norway/);
 });
+
+test("GET /.well-known/x402 is free and lists /briefing with the same accepts as the 402", async () => {
+  const { facilitator, calls } = mockFacilitator("eip155:42220");
+  const app = createApp({ facilitator, briefing: fakeBriefing });
+  const res = await app.request("/.well-known/x402");
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get("payment-required"), null);
+  const manifest = await res.json();
+  assert.equal(manifest.x402Version, 2);
+  assert.equal(manifest.resources.length, 1);
+  const [r] = manifest.resources;
+  assert.equal(r.resource, "http://localhost/briefing");
+  assert.equal(r.method, "GET");
+  assert.ok(r.description.length > 0 && r.description.length < 500);
+  for (const city of ["NYC", "London", "Toronto"]) assert.ok(r.description.includes(city));
+
+  const challenge = await app.request("/briefing");
+  assert.equal(challenge.status, 402);
+  assert.deepEqual(r.accepts, decodeHeader(challenge.headers.get("payment-required")).accepts);
+  assert.deepEqual(r.accepts.map((a: any) => getAddress(a.asset)), [USDC, USDT]);
+  for (const a of r.accepts) {
+    assert.equal(a.network, "eip155:42220");
+    assert.equal(a.amount, "10000");
+    assert.equal(getAddress(a.payTo), TEST_PAY_TO);
+    assert.ok(a.maxTimeoutSeconds > 0);
+    assert.ok(a.extra?.name);
+  }
+  assert.equal(calls.verify.length, 0);
+  assert.equal(calls.settle.length, 0);
+});
+
+test("the manifest uses the public https origin behind a proxy", async () => {
+  const { facilitator } = mockFacilitator("eip155:42220");
+  const app = createApp({ facilitator, briefing: fakeBriefing });
+  const res = await app.request("/.well-known/x402", {
+    headers: { "x-forwarded-proto": "https", "x-forwarded-host": "agent.example.com" },
+  });
+  assert.equal(res.status, 200);
+  assert.equal((await res.json()).resources[0].resource, "https://agent.example.com/briefing");
+});
+
+test("bare GET /briefing (no city) returns 402 with a readable price; unknown city is 400 before payment", async () => {
+  const { facilitator, calls } = mockFacilitator("eip155:42220");
+  const app = createApp({ facilitator, briefing: fakeBriefing });
+  const bare = await app.request("/briefing");
+  assert.equal(bare.status, 402);
+  const req = decodeHeader(bare.headers.get("payment-required"));
+  assert.equal(req.accepts[0].amount, "10000");
+  assert.ok(req.extensions?.bazaar, "bazaar discovery extension is declared on the 402");
+  assert.equal(req.extensions.bazaar.info.input.queryParams.city, "London");
+
+  const unknown = await app.request("/briefing?city=Atlantis");
+  assert.equal(unknown.status, 400);
+  assert.equal(unknown.headers.get("payment-required"), null);
+  assert.equal(calls.verify.length, 0);
+});
+
+test("GET / lists the discovery manifest route", async () => {
+  const { facilitator } = mockFacilitator("eip155:42220");
+  const app = createApp({ facilitator, briefing: fakeBriefing });
+  const info = await (await app.request("/")).json();
+  assert.ok(info.routes["GET /.well-known/x402"].includes("free"));
+});

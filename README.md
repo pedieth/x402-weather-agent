@@ -41,7 +41,8 @@ Base URL: **https://x402-weather-agent.onrender.com** (Celo mainnet, `eip155:422
 | `GET /health` | free | `{"ok":true,...}` liveness probe, no upstream calls |
 | `GET /terms` | free | Terms of service, support and refunds (HTML) |
 | `GET /status` | free | Wallet balances, ERC-8004 identity, session limits and the last daily job, read from Celo (cached 60 s) |
-| `GET /briefing?city=NYC` | **x402, $0.01** (USDC `0xcebA9300f2b948710d2653dD7B07f33A8B32118C` or USDT `0x48065fbBE25f71C9282ddf5e1cD6D6A887483D5e`, scheme `exact`, EIP-3009) | JSON weather briefing for one city: current temperature, today's and tomorrow's high and low, chance of rain. Unknown cities get a free `400` before any payment is asked |
+| `GET /.well-known/x402` | free | x402 discovery manifest for crawlers and indexes: the `/briefing` resource with the same `accepts` its 402 returns |
+| `GET /briefing?city=NYC` | **x402, $0.01** (USDC `0xcebA9300f2b948710d2653dD7B07f33A8B32118C` or USDT `0x48065fbBE25f71C9282ddf5e1cD6D6A887483D5e`, scheme `exact`, EIP-3009) | JSON weather briefing for one city: current temperature, today's and tomorrow's high and low, chance of rain. Unknown cities get a free `400` before any payment is asked; a bare `/briefing` with no city returns the normal `402`, so crawlers can read the price. The 402 also carries the x402 Bazaar discovery extension (input and output schema) |
 
 Cities (case-insensitive): `NYC, Chicago, Miami, Houston, LA, Boston, SF, Denver, Seattle, Atlanta, London, Toronto`. US cities are in Fahrenheit, London and Toronto in Celsius. Forecasts are cached for 10 minutes.
 
@@ -80,7 +81,7 @@ npm test        # 34 tests, offline: no secrets, no RPC, facilitator and weather
 npm run build   # tsc --noEmit over src/ and test/
 ```
 
-- `test/x402-payment.test.ts` - full x402 loop in-process: free routes answer without the facilitator, `402` challenge (USDC + USDT), the buyer signs a real EIP-3009 authorization that the mock facilitator recovers with EIP-712, verify -> settle -> `200` + `PAYMENT-RESPONSE`; rejected payments are not served or settled; unknown cities get a 400 before any 402; an upstream failure returns 502 and is not settled; `/` serves HTML to browsers and JSON to agents; `/terms` is free; buyer spend caps refuse over-priced options.
+- `test/x402-payment.test.ts` - full x402 loop in-process: free routes answer without the facilitator, `402` challenge (USDC + USDT), the buyer signs a real EIP-3009 authorization that the mock facilitator recovers with EIP-712, verify -> settle -> `200` + `PAYMENT-RESPONSE`; rejected payments are not served or settled; unknown cities get a 400 before any 402; a bare `/briefing` returns 402 with the Bazaar extension; `/.well-known/x402` is free and its accepts match the 402; an upstream failure returns 502 and is not settled; `/` serves HTML to browsers and JSON to agents; `/terms` is free; buyer spend caps refuse over-priced options.
 - `test/agent-briefing.test.ts` - the agent's briefing builder: NWS for US cities with chance of rain and days grouped by the city's local date, MET Norway in Celsius for London and Toronto with attribution, MET Norway fallback for US cities converted to Fahrenheit, identifying User-Agent, cache, error paths.
 - `test/data-sources.test.ts` - regression guard: fails if any file under `src/` uses Open-Meteo or a weather host outside the allowlist (`api.weather.gov`, `api.met.no`).
 - `test/sepolia.test.ts` - default testnet config offers USDC only.
