@@ -131,6 +131,14 @@ export async function ensureAgentUri(session: Session): Promise<string | null> {
   return res.transactionHash ?? null;
 }
 
+function withTimeout<T>(p: Promise<T>, ms: number, message: string): Promise<T> {
+  let timer: NodeJS.Timeout | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(message)), ms);
+  });
+  return Promise.race([p, timeout]).finally(() => clearTimeout(timer));
+}
+
 export async function runDailyJob(session: Session): Promise<JobReport> {
   const date = utcDay();
   try {
@@ -150,7 +158,7 @@ export async function runDailyJob(session: Session): Promise<JobReport> {
     console.error(`daily job ${date} failed: ${last.error}`);
   }
   try {
-    const uriTx = await ensureAgentUri(session);
+    const uriTx = await withTimeout(ensureAgentUri(session), 120_000, "ERC-8004 update timed out after 120s");
     if (uriTx) console.log(`ERC-8004 record updated to ${PUBLIC_URL}: ${uriTx}`);
   } catch (e: any) {
     console.error(`ERC-8004 update failed: ${String(e?.message ?? e).slice(0, 200)}`);
