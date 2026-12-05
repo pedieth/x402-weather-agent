@@ -4,6 +4,9 @@ An agent that pays per request for weather data over [x402](https://x402.org) on
 
 Built for Celo's **Agents Open for Business** hackathon (Nov 20 - Dec 7, 2026), **Altana Smart Agentic Wallets** track. **Live on Celo mainnet.**
 
+**Demo video:** https://youtu.be/CAu6qM8U3js  
+**Live demo:** https://x402-weather-agent.onrender.com
+
 ## What it does
 
 A real person (pedi) needs a daily weather briefing to trade Polymarket weather markets. This agent does that job end to end, paying its own way:

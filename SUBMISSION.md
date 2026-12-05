@@ -30,8 +30,8 @@ Deadline: Dec 7, 2026, 09:00 GMT. Track: **Altana Smart Agentic Wallets**.
   with a session key its owner granted — spend-capped, contract allowlist,
   expiring — and delivers a daily Polymarket weather briefing to its user.
 - **Repository URL:** https://github.com/pedieth/x402-weather-agent
-- **Demo URL:** TBD — seller needs a public host (currently localhost-only for tests).
-- **Walkthrough Video URL:** TBD — not produced yet.
+- **Demo URL:** https://x402-weather-agent.onrender.com
+- **Walkthrough Video URL:** https://youtu.be/CAu6qM8U3js
 - **X / founder:** @Pedi_eth (pedi)
 - **Team:** pedi (solo)
 - **ERC-8004 Agent ID (mainnet):** 10170
