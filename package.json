@@ -1,7 +1,7 @@
 {
   "name": "celo-x402-weather-agent",
   "version": "1.0.0",
-  "description": "",
+  "description": "Celo x402 agent: buys data and sells a weather briefing per request over x402, from an Altana smart wallet, registered on ERC-8004.",
   "main": "index.js",
   "scripts": {
     "seller": "tsx src/seller.ts",
@@ -10,7 +10,7 @@
     "typecheck": "tsc --noEmit",
     "start": "tsx src/seller.ts",
     "test": "tsx --test test/*.test.ts",
-    "build": "tsc --noEmit"
+    "build": "tsc --noEmit && tsc -p tsconfig.test.json"
   },
   "keywords": [],
   "author": "",
@@ -31,5 +31,8 @@
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"
   },
-  "type": "module"
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  }
 }

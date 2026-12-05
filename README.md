@@ -67,7 +67,7 @@ const res = await wrapFetchWithPayment(fetch, client)("https://x402-weather-agen
 
 ```bash
 npm test        # 13 tests, offline: no secrets, no RPC, facilitator and weather APIs mocked
-npm run build   # tsc --noEmit
+npm run build   # tsc --noEmit over src/ and test/
 ```
 
 - `test/x402-payment.test.ts` — full x402 loop in-process: free routes answer without the facilitator, `402` challenge (USDC + USDT), the buyer signs a real EIP-3009 authorization that the mock facilitator recovers with EIP-712, verify → settle → `200` + `PAYMENT-RESPONSE`; rejected payments are not served or settled; buyer spend caps refuse over-priced options.
