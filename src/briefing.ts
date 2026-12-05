@@ -15,12 +15,40 @@ export const CITIES: Record<string, { lat: number; lon: number; unit: "F" | "C" 
   Toronto: { lat: 43.68, lon: -79.63, unit: "C" },
 };
 
-export async function buildBriefing(city: string) {
+// Case-insensitive lookup: "nyc", "Nyc" and "NYC" all resolve to "NYC".
+export function resolveCity(name: string | undefined | null): string | undefined {
+  if (!name) return undefined;
+  const key = name.trim().toLowerCase();
+  return Object.keys(CITIES).find((c) => c.toLowerCase() === key);
+}
+
+// Short in-memory cache so repeat buyers get a fast answer and the free
+// upstream APIs are not hammered. Forecasts change slowly; 10 minutes is safe.
+const CACHE_MS = 10 * 60 * 1000;
+const cache = new Map<string, { at: number; value: Briefing }>();
+export function clearBriefingCache() {
+  cache.clear();
+}
+
+export type Briefing = Awaited<ReturnType<typeof fetchBriefing>>;
+
+export async function buildBriefing(name: string) {
+  const city = resolveCity(name);
+  if (!city) throw new Error(`unknown city: ${name}`);
+  const hit = cache.get(city);
+  if (hit && Date.now() - hit.at < CACHE_MS) return hit.value;
+  const value = await fetchBriefing(city);
+  cache.set(city, { at: Date.now(), value });
+  return value;
+}
+
+async function fetchBriefing(city: string) {
   const meta = CITIES[city];
-  if (!meta) throw new Error(`unknown city: ${city}`);
+  const unitParam = meta.unit === "C" ? "celsius" : "fahrenheit";
   const url =
     `https://api.open-meteo.com/v1/forecast?latitude=${meta.lat}&longitude=${meta.lon}` +
-    `&daily=temperature_2m_max,temperature_2m_min&current=temperature_2m&temperature_unit=fahrenheit&timezone=auto&forecast_days=2`;
+    `&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max` +
+    `&current=temperature_2m&temperature_unit=${unitParam}&timezone=auto&forecast_days=2`;
   // Open-Meteo rate-limits shared IPs (429); retry a few times before failing.
   let res: Response | undefined;
   for (let attempt = 0; attempt < 3; attempt++) {
@@ -41,6 +69,10 @@ export async function buildBriefing(city: string) {
     todayMax: data.daily?.temperature_2m_max?.[0],
     todayMin: data.daily?.temperature_2m_min?.[0],
     tomorrowMax: data.daily?.temperature_2m_max?.[1],
+    tomorrowMin: data.daily?.temperature_2m_min?.[1],
+    precipChanceToday: data.daily?.precipitation_probability_max?.[0] as number | undefined,
+    precipChanceTomorrow: data.daily?.precipitation_probability_max?.[1] as number | undefined,
+    source: "Open-Meteo",
     note: "Paid briefing from the x402 weather agent. Data: Open-Meteo.",
   };
 }
@@ -69,6 +101,10 @@ async function buildBriefingNWS(city: string, meta: { lat: number; lon: number; 
     todayMax: tToday.length ? Math.max(...tToday) : undefined,
     todayMin: tToday.length ? Math.min(...tToday) : undefined,
     tomorrowMax: tTomorrow.length ? Math.max(...tTomorrow) : undefined,
+    tomorrowMin: tTomorrow.length ? Math.min(...tTomorrow) : undefined,
+    precipChanceToday: undefined as number | undefined,
+    precipChanceTomorrow: undefined as number | undefined,
+    source: "US National Weather Service",
     note: "Paid briefing from the x402 weather agent. Data: US National Weather Service (fallback).",
   };
 }
