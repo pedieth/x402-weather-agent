@@ -30,6 +30,33 @@ A real person (pedi) needs a daily weather briefing to trade Polymarket weather 
 - **Buy:** the agent paid **$0.01 USDT** to [buy](https://usebuy.ai) for Chainstack Celo RPC data via its session - [settlement tx](https://celoscan.io/tx/0xcbfc92f3b31a00fd4a280641402ccf48bcc15ebe963b3cf7cf101b2bd133918b) (block 83971791), real RPC result returned.
 - **Sell:** the seller sold a real NYC briefing for **$0.01 USDT** to a third-party buyer - [settlement tx](https://celoscan.io/tx/0x9a62bc14293a10b8cd84cfd5623feca76534ebc073031f9f944b12223336aa51) (block 83972164).
 
+## Use it from an MCP client
+
+`src/mcp.ts` is a small MCP server (stdio) for Claude Desktop, Cursor or any MCP client. It has two tools:
+
+- `list_cities` - free: cities, price, network and pay-to address.
+- `get_weather_briefing` - buys one briefing for $0.01 over x402 from the live service and returns it with the settlement tx. It pays from your own wallet (`BUYER_PRIVATE_KEY`, holding USDC or USDT on Celo), picks the token the wallet can cover, and refuses any price above `MAX_PAYMENT_USD` (default 0.01). The key only signs the payment locally.
+
+```bash
+git clone https://github.com/pedieth/x402-weather-agent && cd x402-weather-agent && npm install
+```
+
+Claude Desktop (`claude_desktop_config.json`), with the path to your clone:
+
+```json
+{
+  "mcpServers": {
+    "x402-weather": {
+      "command": "/path/to/x402-weather-agent/node_modules/.bin/tsx",
+      "args": ["/path/to/x402-weather-agent/src/mcp.ts"],
+      "env": { "BUYER_PRIVATE_KEY": "0x..." }
+    }
+  }
+}
+```
+
+Use a separate wallet with a small balance for this. Without `BUYER_PRIVATE_KEY` the server still starts and `list_cities` works. `WEATHER_AGENT_URL` points it at another deployment.
+
 ## Where agents can find it
 
 - [agent402.tools](https://agent402.tools/celo): listed on the Celo x402 index, crawled from `/.well-known/x402`.
@@ -85,7 +112,7 @@ const res = await wrapFetchWithPayment(fetch, client)("https://x402-weather-agen
 ## Tests
 
 ```bash
-npm test        # 44 tests, offline: no secrets, no RPC, facilitator and weather APIs mocked
+npm test        # 50 tests, offline: no secrets, no RPC, facilitator and weather APIs mocked
 npm run build   # tsc --noEmit over src/ and test/
 ```
 
@@ -95,6 +122,7 @@ npm run build   # tsc --noEmit over src/ and test/
 - `test/sepolia.test.ts` - default testnet config offers USDC only.
 - `test/public-url.test.ts` - https `resource` URL behind a proxy.
 - `test/agent-status.test.ts` - session rebuilt from env, status page and `/status`, a slow chain read never blocks the page.
+- `test/mcp.test.ts` - MCP handshake and tools, a paid call settles in the token the wallet holds, no wallet, unknown city or a price above the cap signs nothing, the stdio server keeps logs off stdout.
 - `test/ledger.test.ts` - only x402 settlements count as sales or purchases (relay fees, funding and self-transfers are left out), totals and net, Blockscout paging and cache, `/ledger` is free, a slow source never blocks the page, ERC-8004 reputation summary.
 
 CI (`.github/workflows/ci.yml`) runs build, tests, and `npm audit --omit=dev` on every push and PR, and `main` only accepts changes through a pull request with green CI. `npm run smoke` checks the live deployment without paying (health, service info, the 402 challenge with USDC and USDT, https resource, unknown city 400); `.github/workflows/smoke.yml` runs it daily.

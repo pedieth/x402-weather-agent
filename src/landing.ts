@@ -167,6 +167,7 @@ curl -si "${base}/briefing?city=NYC" | grep -i payment-required
 
 # service info as JSON
 curl -s ${base}/</pre>
+<p>From Claude Desktop or any MCP client: <code>src/mcp.ts</code> adds a free <code>list_cities</code> tool and a paid <code>get_weather_briefing</code> tool that pays from your own wallet. <a href="https://github.com/pedieth/x402-weather-agent#use-it-from-an-mcp-client" rel="noopener">Setup</a>.</p>
 <p>Shape of a paid response (illustrative values). London and Toronto come from MET Norway in Celsius, with <code>precipMmToday</code> and <code>precipMmTomorrow</code> in place of the chance of rain and an <code>attribution</code> field.</p>
 <pre>{
   "city": "NYC", "unit": "F",
