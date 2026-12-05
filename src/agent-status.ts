@@ -1,7 +1,7 @@
 // Live, read-only view of the agent: wallet balances and ERC-8004 identity read
 // from Celo, the session grant's limits, and the result of the last daily job.
 // Reads are cached for a minute so the landing page stays fast.
-import { createPublicClient, http, erc20Abi, formatUnits, formatEther, type Address } from "viem";
+import { createPublicClient, http, erc20Abi, formatUnits, formatEther, parseAbi, type Address } from "viem";
 import { celo, celoSepolia } from "viem/chains";
 import { getErc8004Agent, decodeErc8004AgentUri } from "@altananetwork/sdk";
 import { IS_MAINNET, RPC_URL, NETWORK_CONFIG, USDC, USDT, SELLER_PAY_TO } from "./config.js";
@@ -10,11 +10,29 @@ import { lastJob, type JobReport } from "./agent-job.js";
 
 export const AGENT_ID = IS_MAINNET ? 10170n : 1212n;
 
+// ERC-8004 Reputation Registry, same address on every mainnet and on every testnet
+// (github.com/erc-8004/erc-8004-contracts). Read only: the agent does not rate itself.
+export const REPUTATION_REGISTRY: Address = IS_MAINNET
+  ? "0x8004BAa17C55a88189AE136b182e5fdA19dE9b63"
+  : "0x8004B663056A597Dffe9eCcC1965A193B7388713";
+const reputationAbi = parseAbi([
+  "function getClients(uint256 agentId) view returns (address[])",
+  "function getSummary(uint256 agentId, address[] clientAddresses, string tag1, string tag2) view returns (uint64 count, int128 summaryValue, uint8 summaryValueDecimals)",
+]);
+
+export interface Reputation {
+  registry: Address;
+  clients: number;
+  feedback: number;
+  average: string | null; // mean feedback value across all clients, null when there is none
+}
+
 export interface AgentStatus {
   checkedAt: string;
   wallet: Address;
   balances: { CELO: string; USDT: string; USDC: string } | null;
   identity: { agentId: string; owner: Address; ownedByWallet: boolean; endpoint?: string } | null;
+  reputation: Reputation | null;
   session: SessionInfo | null;
   lastJob: JobReport | null;
 }
@@ -43,12 +61,25 @@ async function readIdentity(wallet: Address) {
   return { agentId: AGENT_ID.toString(), owner, ownedByWallet: owner.toLowerCase() === wallet.toLowerCase(), endpoint };
 }
 
+export async function readReputation(read = client.readContract.bind(client) as (args: any) => Promise<any>): Promise<Reputation> {
+  const clients = (await read({ address: REPUTATION_REGISTRY, abi: reputationAbi, functionName: "getClients", args: [AGENT_ID] })) as Address[];
+  if (!clients.length) return { registry: REPUTATION_REGISTRY, clients: 0, feedback: 0, average: null };
+  const [count, value, decimals] = (await read({ address: REPUTATION_REGISTRY, abi: reputationAbi, functionName: "getSummary", args: [AGENT_ID, clients, "", ""] })) as [bigint, bigint, number];
+  return {
+    registry: REPUTATION_REGISTRY,
+    clients: clients.length,
+    feedback: Number(count),
+    average: Number(count) > 0 ? formatUnits(value, decimals) : null,
+  };
+}
+
 export async function getAgentStatus(): Promise<AgentStatus> {
   if (cached && Date.now() - cached.at < TTL_MS) return { ...cached.value, lastJob: lastJob() };
   const wallet = SELLER_PAY_TO;
-  const [balances, identity] = await Promise.all([
+  const [balances, identity, reputation] = await Promise.all([
     readBalances(wallet).catch(() => null),
     readIdentity(wallet).catch(() => null),
+    readReputation().catch(() => null),
   ]);
   const expiry = Number(process.env.AGENT_SESSION_EXPIRY);
   const value: AgentStatus = {
@@ -56,6 +87,7 @@ export async function getAgentStatus(): Promise<AgentStatus> {
     wallet,
     balances,
     identity,
+    reputation,
     session: Number.isFinite(expiry) && expiry > 0 ? sessionInfo(expiry) : null,
     lastJob: lastJob(),
   };

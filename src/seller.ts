@@ -8,8 +8,9 @@ import { NETWORK, SELLER_PAY_TO } from "./config.js";
 import { createApp } from "./app.js";
 import { getAgentStatus } from "./agent-status.js";
 import { startDailyJob } from "./agent-job.js";
+import { getLedger } from "./ledger.js";
 
-const app = createApp({ facilitator, status: getAgentStatus });
+const app = createApp({ facilitator, status: getAgentStatus, ledger: () => getLedger() });
 
 // Hosts like Render inject PORT and route to 0.0.0.0; bind there explicitly.
 const port = Number(process.env.PORT ?? 3000);
@@ -17,6 +18,10 @@ const hostname = process.env.BIND_HOST ?? "0.0.0.0";
 serve({ fetch: app.fetch, port, hostname }, (info) => {
   console.log(`seller on http://${hostname}:${info.port} (network ${NETWORK}, payTo ${SELLER_PAY_TO})`);
 });
+
+// Warm the status and ledger caches so the first page view after a cold start has them.
+getAgentStatus().catch(() => {});
+getLedger().catch(() => {});
 
 // The agent's own daily job (one x402 purchase a day). Off unless a session is configured.
 startDailyJob();
