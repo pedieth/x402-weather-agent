@@ -2,6 +2,8 @@
 // Agents and curl keep getting the JSON service info from the same route.
 // Self-contained: inline CSS, no external fonts, scripts or images.
 
+import type { AgentStatus } from "./agent-status.js";
+
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
 const CELOSCAN = "https://celoscan.io";
@@ -12,8 +14,35 @@ const PROOF = [
   { label: "ERC-8021 attribution", detail: "Direct transaction carrying the attribution tag", tx: "0x67cc686eed922428e382e1dcd32a7ef76374f0db062670765b1a0ef9ea59f1a4" },
 ];
 
-export function landingHtml(opts: { network: string; payTo: string; cities: string[]; mainnet: boolean; baseUrl: string }) {
-  const { network, payTo, cities, mainnet, baseUrl } = opts;
+function statusSection(st: AgentStatus | null | undefined, mainnet: boolean) {
+  if (!st) return "";
+  const rows: string[] = [];
+  if (st.balances) rows.push(`<tr><td>Wallet balance</td><td>${esc(st.balances.CELO)} CELO, ${esc(st.balances.USDT)} USDT, ${esc(st.balances.USDC)} USDC</td></tr>`);
+  if (st.identity)
+    rows.push(
+      `<tr><td>ERC-8004 identity</td><td>Agent #${esc(st.identity.agentId)}, owned by the agent wallet: ${st.identity.ownedByWallet ? "yes" : "no"}${st.identity.endpoint ? `<br><span class="mono">${esc(st.identity.endpoint)}</span>` : ""}</td></tr>`,
+    );
+  if (st.session) {
+    const exp = new Date(st.session.expiry * 1000).toISOString().replace("T", " ").slice(0, 16) + " UTC";
+    rows.push(`<tr><td>Session key</td><td>${st.session.expired ? "Expired" : "Active"} until ${esc(exp)}. Spend caps per day: ${st.session.caps.map((c) => `${esc(c.perDay)} ${esc(c.asset)}`).join(", ")}. Enforced onchain by the account.</td></tr>`);
+  }
+  const j = st.lastJob;
+  if (j) {
+    const link = j.tx && mainnet ? ` <a href="${CELOSCAN}/tx/${esc(j.tx)}" rel="noopener">${esc(j.tx.slice(0, 10))}...</a>` : "";
+    const text =
+      j.status === "failed"
+        ? `Last run ${esc(j.date)} did not complete; it retries later today.`
+        : `${esc(j.date)}: paid ${esc(j.amount ?? "")} to ${esc(j.seller ?? "")}${j.block ? ` for block ${j.block}` : ""}${j.cities ? `, built ${j.cities} city briefings` : ""}.${link}`;
+    rows.push(`<tr><td>Daily job</td><td>${text}</td></tr>`);
+  }
+  if (!rows.length) return "";
+  return `<h2>Live agent status</h2>
+<p>Read from Celo when this page loads. Also available as JSON at <code>/status</code>.</p>
+<table>${rows.join("")}</table>`;
+}
+
+export function landingHtml(opts: { network: string; payTo: string; cities: string[]; mainnet: boolean; baseUrl: string; status?: AgentStatus | null }) {
+  const { network, payTo, cities, mainnet, baseUrl, status } = opts;
   const tokens = mainnet ? "USDC or USDT" : "USDC";
   const base = esc(baseUrl.replace(/\/$/, ""));
   const proofRows = mainnet
@@ -84,14 +113,17 @@ ${mainnet ? '<span class="badge">ERC-8004 agent #10170</span>' : ""}
 <div class="card"><div class="step">3. IDENTITY</div><h3>Discoverable and accountable</h3><p>Registered on ERC-8004 so other agents can find and rate it. Direct transactions carry an ERC-8021 attribution tag.</p></div>
 </div>
 
+${statusSection(status, mainnet)}
+
 <h2>Who it is for</h2>
-<p>Built for a real daily job: a trader who needs a fast, consistent temperature briefing for the twelve cities used by Polymarket weather markets. Today's high and low, tomorrow's range and the chance of rain, in one paid call.</p>
+<p>Built for a real daily job: a trader who needs a fast, consistent temperature briefing for the twelve cities used by Polymarket weather markets. Today's high and low, tomorrow's range and the chance of rain, in one paid call. Once a day the agent also runs that job for its own user: it pays a third-party x402 seller for fresh Celo chain data from its own wallet, then builds the twelve briefings.</p>
 
 <h2>Endpoints</h2>
 <table>
 <tr><th>Route</th><th>Payment</th><th>Returns</th></tr>
 <tr><td><code>GET /</code></td><td>free</td><td>This page in a browser, service info as JSON for agents</td></tr>
 <tr><td><code>GET /health</code></td><td>free</td><td>Liveness probe</td></tr>
+<tr><td><code>GET /status</code></td><td>free</td><td>Wallet balances, identity, session limits and the last daily job, read from Celo</td></tr>
 <tr><td><code>GET /briefing?city=NYC</code></td><td>x402, $0.01 ${tokens}</td><td>JSON briefing for one city</td></tr>
 </table>
 <p style="margin-top:12px">Cities: ${cities.map((c) => `<code>${esc(c)}</code>`).join(", ")}. Network <code>${esc(network)}</code>. Payments go to <span class="mono">${esc(payTo)}</span>.</p>

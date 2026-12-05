@@ -12,6 +12,7 @@ import type { FacilitatorClient } from "@x402/core/server";
 import { NETWORK, USDC, USDT, USDC_DOMAIN, USDT_DOMAIN, BRIEFING_PRICE, SELLER_PAY_TO, IS_MAINNET } from "./config.js";
 import { buildBriefing, CITIES, resolveCity } from "./briefing.js";
 import { landingHtml } from "./landing.js";
+import type { AgentStatus } from "./agent-status.js";
 import { publicUrl } from "./public-url.js";
 
 export function buildRoutes(payTo: string = SELLER_PAY_TO) {
@@ -54,9 +55,12 @@ export interface AppOptions {
   facilitator: FacilitatorClient;
   payTo?: string;
   briefing?: (city: string) => Promise<unknown>;
+  // Live agent status (balances, identity, session, last daily job). Optional so
+  // tests stay offline; the hosted seller passes getAgentStatus.
+  status?: () => Promise<AgentStatus | null>;
 }
 
-export function createApp({ facilitator, payTo = SELLER_PAY_TO, briefing = buildBriefing }: AppOptions) {
+export function createApp({ facilitator, payTo = SELLER_PAY_TO, briefing = buildBriefing, status }: AppOptions) {
   const server = new x402ResourceServer(facilitator);
   server.register("eip155:*", new ExactEvmScheme());
 
@@ -73,6 +77,7 @@ export function createApp({ facilitator, payTo = SELLER_PAY_TO, briefing = build
     routes: {
       "GET /": "free - this info (HTML in a browser, JSON otherwise)",
       "GET /health": "free - liveness",
+      "GET /status": "free - wallet balances, ERC-8004 identity, session limits and the last daily job, read from Celo",
       "GET /briefing?city=NYC": IS_MAINNET ? "x402 payment required ($0.01 USDC or USDT, scheme exact)" : "x402 payment required ($0.01 USDC, scheme exact)",
     },
     cities: Object.keys(CITIES),
@@ -80,11 +85,26 @@ export function createApp({ facilitator, payTo = SELLER_PAY_TO, briefing = build
   });
 
   // Browsers get a readable page; agents and curl (no text/html in Accept) get JSON.
-  app.get("/", (c) => {
+  // Status never blocks a page for long: a slow RPC just leaves the section out.
+  const readStatus = async (): Promise<AgentStatus | null> => {
+    if (!status) return null;
+    try {
+      return await Promise.race([status(), new Promise<null>((r) => setTimeout(() => r(null), 4000))]);
+    } catch {
+      return null;
+    }
+  };
+
+  app.get("/status", async (c) => {
+    const s = await readStatus();
+    return s ? c.json(s) : c.json({ error: "status unavailable" }, 503);
+  });
+
+  app.get("/", async (c) => {
     const wantsHtml = (c.req.header("accept") ?? "").includes("text/html") && c.req.query("format") !== "json";
     if (!wantsHtml) return c.json(info());
     const origin = new URL(publicUrl(c.req.raw)).origin;
-    return c.html(landingHtml({ network: NETWORK, payTo, cities: Object.keys(CITIES), mainnet: IS_MAINNET, baseUrl: origin }));
+    return c.html(landingHtml({ network: NETWORK, payTo, cities: Object.keys(CITIES), mainnet: IS_MAINNET, baseUrl: origin, status: await readStatus() }));
   });
 
   // Reject unknown cities BEFORE the payment step, so nobody is asked to pay

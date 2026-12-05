@@ -14,6 +14,14 @@ Engineering decisions behind the agent, and the problems that shaped them.
 - The agent holds USDT. The default `@x402/fetch` selector takes the first offer in a 402 without checking balance, which picks USDC on most sellers. `src/buy-usdt.ts` and the buyer client filter offers to USDT first and enforce a per-payment cap before signing.
 - First paid purchase: Chainstack Celo RPC through the buy marketplace for $0.01 USDT ([tx](https://celoscan.io/tx/0xcbfc92f3b31a00fd4a280641402ccf48bcc15ebe963b3cf7cf101b2bd133918b)).
 
+## Daily job (agent working for its user)
+
+- `src/agent-job.ts` runs inside the hosted service. Once per UTC day, after `AGENT_JOB_HOUR`, the agent pays $0.01 USDT over x402 to Chainstack Celo RPC on the buy marketplace for the current block, then builds the briefing for all twelve cities.
+- Before paying it scans the day's USDT transfers from its wallet to that seller (in 5,000-block windows, the public RPC limit). If one exists it records it and does not pay again, so a restart or redeploy cannot double-spend. It refuses any price above $0.02, and the session's onchain cap of $0.10 a day bounds the worst case.
+- The server holds only the session key, which can do nothing outside the grant. The session's stored half (wallet, public key, permissions, expiry) contains no secret, so it is rebuilt from `AGENT_SESSION_PRIVATE_KEY` and `AGENT_SESSION_EXPIRY` (`src/agent-session.ts`).
+- The same job keeps the ERC-8004 record's service endpoint on the live URL, through the session's ERC-8004 permission. It reads the record first and writes only when it differs.
+- `GET /status` and the landing page show wallet balances and the identity owner read from Celo, the session's limits and expiry, and the last run.
+
 ## Selling (agent as server)
 
 - Hono app with `@x402/hono`. The 402 offers USDC and, on mainnet, USDT, both with explicit asset addresses and EIP-712 domains (a bare `"$0.01"` price fails on Celo).

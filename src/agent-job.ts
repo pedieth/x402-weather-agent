@@ -1,0 +1,184 @@
+// The agent's daily job, run by the hosted service itself.
+//
+// Once a day the agent:
+//   1. pays $0.01 USDT over x402, from its own smart wallet under its session
+//      key, to a third-party seller (Chainstack Celo RPC on the buy marketplace)
+//      for the current Celo block, which anchors the day's briefing;
+//   2. builds the briefing for all 12 cities its user trades;
+//   3. keeps its ERC-8004 record pointing at the live service.
+//
+// Safety: one purchase per UTC day. Before paying it checks the chain for a
+// payment already made today (so a restart never pays twice), and the session's
+// onchain spend cap ($0.10 a day) bounds the worst case regardless.
+import { createPublicClient, http, parseAbiItem, type Address } from "viem";
+import { celo } from "viem/chains";
+import {
+  selectX402Requirement,
+  signX402Payment,
+  normalizeResource,
+  setErc8004AgentUri,
+  getErc8004Agent,
+  encodeErc8004AgentUri,
+  decodeErc8004AgentUri,
+  withErc8004Registration,
+  type Session,
+} from "@altananetwork/sdk";
+import { IS_MAINNET, RPC_URL, NETWORK_CONFIG, CHAIN_ID, USDT } from "./config.js";
+import { loadAgentSession } from "./agent-session.js";
+import { buildBriefing, CITIES } from "./briefing.js";
+
+export const DATA_SELLER_URL = "https://gateway.usebuy.ai/chainstack/celo";
+export const DATA_SELLER_PAY_TO: Address = "0x20faAca5F980E29639A0FCC6dcA6988E18ed333B";
+export const PUBLIC_URL = process.env.PUBLIC_BASE_URL ?? "https://x402-weather-agent.onrender.com";
+const AGENT_ID = 10170n;
+
+export interface JobReport {
+  date: string; // UTC day, YYYY-MM-DD
+  status: "paid" | "already-paid" | "failed";
+  at: string;
+  tx?: string;
+  amount?: string;
+  seller?: string;
+  block?: number;
+  cities?: number;
+  error?: string;
+}
+
+let last: JobReport | null = null;
+export const lastJob = () => last;
+
+const utcDay = (d = new Date()) => d.toISOString().slice(0, 10);
+const client = createPublicClient({ chain: celo, transport: http(RPC_URL, { timeout: 10_000 }) });
+
+// Was a USDT payment to the data seller already made today (UTC)? Scans the
+// day's blocks in 5,000-block windows (the public RPC's getLogs limit).
+export async function paidToday(wallet: Address): Promise<{ tx: string; block: number } | null> {
+  const latest = await client.getBlockNumber();
+  const head = await client.getBlock({ blockNumber: latest });
+  const secondsToday = Number(head.timestamp) % 86400;
+  const from = latest - BigInt(secondsToday + 60); // Celo produces about one block a second
+  const transfer = parseAbiItem("event Transfer(address indexed from, address indexed to, uint256 value)");
+  for (let end = latest; end > from; end -= 5000n) {
+    const start = end - 4999n > from ? end - 4999n : from;
+    const logs = await client.getLogs({ address: USDT, event: transfer, args: { from: wallet, to: DATA_SELLER_PAY_TO }, fromBlock: start, toBlock: end });
+    if (logs.length) {
+      const l = logs[logs.length - 1];
+      return { tx: l.transactionHash!, block: Number(l.blockNumber) };
+    }
+  }
+  return null;
+}
+
+// Pay the data seller in USDT with the session (same flow as src/buy-usdt.ts).
+async function buyBlockNumber(session: Session) {
+  const init: RequestInit = {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ jsonrpc: "2.0", method: "eth_blockNumber", params: [], id: 1 }),
+  };
+  const challenge = await fetch(DATA_SELLER_URL, { ...init, signal: AbortSignal.timeout(30_000) });
+  if (challenge.status !== 402) throw new Error(`data seller answered ${challenge.status}, expected 402`);
+  const body: any = await challenge.json();
+  const resource = normalizeResource(body?.resource, DATA_SELLER_URL);
+  const options = (body.accepts ?? [])
+    .filter((o: any) => String(o.asset).toLowerCase() === USDT.toLowerCase())
+    .map((o: any) => ({
+      x402Version: o.x402Version ?? body?.x402Version,
+      ...(resource ? { resource } : {}),
+      ...(typeof body?.mimeType === "string" ? { mimeType: body.mimeType } : {}),
+      ...o,
+    }));
+  const req = selectX402Requirement(options, { preferRail: "eip3009" });
+  if (!req) throw new Error("data seller offered no USDT option");
+  if (BigInt(req.maxAmountRequired ?? req.amount ?? 0) > 20000n) throw new Error("data seller price above $0.02, refusing");
+  const { header } = await signX402Payment(session, req);
+  const headers = new Headers(init.headers as Record<string, string>);
+  headers.set("X-PAYMENT", header);
+  headers.set("PAYMENT-SIGNATURE", header);
+  const paid = await fetch(DATA_SELLER_URL, { ...init, headers, signal: AbortSignal.timeout(60_000) });
+  if (paid.status !== 200) throw new Error(`paid request answered ${paid.status}`);
+  const settlement = paid.headers.get("payment-response") ?? paid.headers.get("x-payment-response");
+  let tx: string | undefined;
+  try {
+    tx = JSON.parse(Buffer.from(settlement ?? "", "base64").toString("utf8")).transaction;
+  } catch {}
+  const result: any = await paid.json();
+  return { tx, block: parseInt(result?.result, 16) };
+}
+
+// Keep the ERC-8004 record's service endpoint on the live URL. Reads first and
+// writes only when it differs, so this is a no-op on every day but the first.
+export async function ensureAgentUri(session: Session): Promise<string | null> {
+  const { agentUri } = await getErc8004Agent(NETWORK_CONFIG, AGENT_ID);
+  const file: any = decodeErc8004AgentUri(agentUri);
+  if (file?.services?.[0]?.endpoint === PUBLIC_URL) return null;
+  const next = withErc8004Registration(
+    {
+      type: "https://eips.ethereum.org/EIPS/eip-8004#registration-v1",
+      name: "x402 Weather Agent",
+      description:
+        "Buys data and sells weather briefings per request over x402 on Celo, paying from an Altana smart wallet. Built for Celo Agents Open for Business.",
+      services: [
+        { name: "briefing", endpoint: PUBLIC_URL, version: "1.0.0" },
+        { name: "source", endpoint: "https://github.com/pedieth/x402-weather-agent", version: "1.0.0" },
+      ],
+      registrations: [],
+    },
+    AGENT_ID,
+    CHAIN_ID,
+  );
+  const res = await setErc8004AgentUri(session, { agentId: AGENT_ID, agentUri: encodeErc8004AgentUri(next) }, { network: NETWORK_CONFIG });
+  return res.transactionHash ?? null;
+}
+
+export async function runDailyJob(session: Session): Promise<JobReport> {
+  const date = utcDay();
+  try {
+    if (session.expiry * 1000 <= Date.now()) throw new Error("session expired");
+    const existing = await paidToday(session.walletAddress);
+    if (existing) {
+      last = { date, status: "already-paid", at: new Date().toISOString(), tx: existing.tx, block: existing.block, amount: "0.01 USDT", seller: "Chainstack Celo RPC via buy" };
+      return last;
+    }
+    const { tx, block } = await buyBlockNumber(session);
+    const briefings = await Promise.allSettled(Object.keys(CITIES).map((c) => buildBriefing(c)));
+    const cities = briefings.filter((b) => b.status === "fulfilled").length;
+    last = { date, status: "paid", at: new Date().toISOString(), tx, block, amount: "0.01 USDT", seller: "Chainstack Celo RPC via buy", cities };
+    console.log(`daily job ${date}: paid ${tx ?? "(no tx in response)"} at block ${block}, ${cities} briefings built`);
+  } catch (e: any) {
+    last = { date, status: "failed", at: new Date().toISOString(), error: String(e?.message ?? e).slice(0, 200) };
+    console.error(`daily job ${date} failed: ${last.error}`);
+  }
+  try {
+    const uriTx = await ensureAgentUri(session);
+    if (uriTx) console.log(`ERC-8004 record updated to ${PUBLIC_URL}: ${uriTx}`);
+  } catch (e: any) {
+    console.error(`ERC-8004 update failed: ${String(e?.message ?? e).slice(0, 200)}`);
+  }
+  return last!;
+}
+
+// Checks every 15 minutes and runs once per UTC day, at or after AGENT_JOB_HOUR (UTC, default 6).
+export function startDailyJob() {
+  const session = IS_MAINNET && process.env.AGENT_JOB !== "off" ? loadAgentSession() : null;
+  if (!session) {
+    console.log("daily job: off (no session configured)");
+    return;
+  }
+  const hour = Number(process.env.AGENT_JOB_HOUR ?? 6);
+  let running = false;
+  const tick = async () => {
+    const now = new Date();
+    if (running || now.getUTCHours() < hour || last?.date === utcDay(now) && last.status !== "failed") return;
+    if (last?.date === utcDay(now) && last.status === "failed" && Date.now() - Date.parse(last.at) < 3 * 3600_000) return;
+    running = true;
+    try {
+      await runDailyJob(session);
+    } finally {
+      running = false;
+    }
+  };
+  console.log(`daily job: on, runs once a day after ${hour}:00 UTC`);
+  setTimeout(tick, 30_000);
+  setInterval(tick, 15 * 60_000).unref?.();
+}
