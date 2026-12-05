@@ -23,6 +23,7 @@ A real person (pedi) needs a daily weather briefing to trade Polymarket weather 
 - **ERC-8004 agent ID:** 10170 - [registration tx](https://celoscan.io/tx/0x8ea7d2dee86cecae4f861fb7c594e2e78f32e988dc1a04e63bc44573d4fd49d7)
 - **Session:** granted to a saved session key, expires 2026-12-12T13:37:57Z (renewed 2026-12-05); spend caps $0.10/day USDC + $0.10/day USDT, 0.1 CELO/day gas.
 - **Attribution tag:** `celo_94e8e232cbb1`
+- **Ledger:** the landing page and [`/ledger`](https://x402-weather-agent.onrender.com/ledger) list every x402 payment in and out of the wallet, with totals.
 
 ### Proven live (both sides, mainnet, Nov 28 2026)
 
@@ -46,7 +47,8 @@ Base URL: **https://x402-weather-agent.onrender.com** (Celo mainnet, `eip155:422
 | `GET /` | free | Landing page in a browser; JSON service info (network, price, `payTo`, routes, cities) for agents and curl. `?format=json` forces JSON |
 | `GET /health` | free | `{"ok":true,...}` liveness probe, no upstream calls |
 | `GET /terms` | free | Terms of service, support and refunds (HTML) |
-| `GET /status` | free | Wallet balances, ERC-8004 identity, session limits and the last daily job, read from Celo (cached 60 s) |
+| `GET /status` | free | Wallet balances, ERC-8004 identity and reputation, session limits and the last daily job, read from Celo (cached 60 s) |
+| `GET /ledger` | free | Every x402 sale and purchase the agent has made, with Celoscan tx hashes and totals earned, spent and net, read from Celo token transfers (cached 5 min) |
 | `GET /.well-known/x402` | free | x402 discovery manifest for crawlers and indexes: the `/briefing` resource with the same `accepts` its 402 returns |
 | `GET /briefing?city=NYC` | **x402, $0.01** (USDC `0xcebA9300f2b948710d2653dD7B07f33A8B32118C` or USDT `0x48065fbBE25f71C9282ddf5e1cD6D6A887483D5e`, scheme `exact`, EIP-3009) | JSON weather briefing for one city: current temperature, today's and tomorrow's high and low, chance of rain. Unknown cities get a free `400` before any payment is asked; a bare `/briefing` with no city returns the normal `402`, so crawlers can read the price. The 402 also carries the x402 Bazaar discovery extension (input and output schema) |
 
@@ -83,7 +85,7 @@ const res = await wrapFetchWithPayment(fetch, client)("https://x402-weather-agen
 ## Tests
 
 ```bash
-npm test        # 34 tests, offline: no secrets, no RPC, facilitator and weather APIs mocked
+npm test        # 44 tests, offline: no secrets, no RPC, facilitator and weather APIs mocked
 npm run build   # tsc --noEmit over src/ and test/
 ```
 
@@ -93,6 +95,7 @@ npm run build   # tsc --noEmit over src/ and test/
 - `test/sepolia.test.ts` - default testnet config offers USDC only.
 - `test/public-url.test.ts` - https `resource` URL behind a proxy.
 - `test/agent-status.test.ts` - session rebuilt from env, status page and `/status`, a slow chain read never blocks the page.
+- `test/ledger.test.ts` - only x402 settlements count as sales or purchases (relay fees, funding and self-transfers are left out), totals and net, Blockscout paging and cache, `/ledger` is free, a slow source never blocks the page, ERC-8004 reputation summary.
 
 CI (`.github/workflows/ci.yml`) runs build, tests, and `npm audit --omit=dev` on every push and PR, and `main` only accepts changes through a pull request with green CI. `npm run smoke` checks the live deployment without paying (health, service info, the 402 challenge with USDC and USDT, https resource, unknown city 400); `.github/workflows/smoke.yml` runs it daily.
 

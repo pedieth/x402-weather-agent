@@ -3,6 +3,7 @@
 // Self-contained: inline CSS, no external fonts, scripts or images.
 
 import type { AgentStatus } from "./agent-status.js";
+import type { Ledger } from "./ledger.js";
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
@@ -52,6 +53,12 @@ function statusSection(st: AgentStatus | null | undefined, mainnet: boolean) {
     rows.push(
       `<tr><td>ERC-8004 identity</td><td>Agent #${esc(st.identity.agentId)}, owned by the agent wallet: ${st.identity.ownedByWallet ? "yes" : "no"}${st.identity.endpoint ? `<br><span class="mono">${esc(st.identity.endpoint)}</span>` : ""}</td></tr>`,
     );
+  if (st.reputation) {
+    const r = st.reputation;
+    const summary = r.feedback > 0 ? `${r.feedback} feedback from ${r.clients} client${r.clients === 1 ? "" : "s"}, average ${esc(Number(r.average).toFixed(2))}` : "No feedback yet";
+    const link = mainnet ? ` <a href="${CELOSCAN}/address/${esc(r.registry)}" rel="noopener">Reputation Registry</a>` : "";
+    rows.push(`<tr><td>ERC-8004 reputation</td><td>${summary}.${link}</td></tr>`);
+  }
   if (st.session) {
     const exp = new Date(st.session.expiry * 1000).toISOString().replace("T", " ").slice(0, 16) + " UTC";
     rows.push(`<tr><td>Session key</td><td>${st.session.expired ? "Expired" : "Active"} until ${esc(exp)}. Spend caps per day: ${st.session.caps.map((c) => `${esc(c.perDay)} ${esc(c.asset)}`).join(", ")}. Enforced onchain by the account.</td></tr>`);
@@ -71,8 +78,27 @@ function statusSection(st: AgentStatus | null | undefined, mainnet: boolean) {
 <table>${rows.join("")}</table>`;
 }
 
-export function landingHtml(opts: { network: string; payTo: string; cities: string[]; mainnet: boolean; baseUrl: string; status?: AgentStatus | null }) {
-  const { network, payTo, cities, mainnet, baseUrl, status } = opts;
+const usd = (v: string) => (v.startsWith("-") ? `-$${v.slice(1)}` : `$${v}`);
+const short = (a: string) => `${a.slice(0, 6)}...${a.slice(-4)}`;
+
+function ledgerSection(l: Ledger | null | undefined, mainnet: boolean) {
+  if (!l) return "";
+  const t = l.totals;
+  const rows = l.entries
+    .map((e) => {
+      const who = e.label ? esc(e.label) : `<span class="mono">${esc(short(e.counterparty))}</span>`;
+      const tx = mainnet ? `<a href="${CELOSCAN}/tx/${esc(e.tx)}" rel="noopener">${esc(short(e.tx))}</a>` : `<span class="mono">${esc(short(e.tx))}</span>`;
+      const sign = e.kind === "sale" ? "+" : "-";
+      return `<tr><td>${esc(e.at.slice(0, 10))}</td><td>${e.kind === "sale" ? "Sold a briefing to" : "Bought data from"} ${who}</td><td>${sign}${esc(e.amount)} ${esc(e.token)}</td><td>${tx}</td></tr>`;
+    })
+    .join("");
+  return `<h2>Ledger</h2>
+<p>Every x402 payment the agent has received or made, read from Celo token transfers. Earned <b>${esc(usd(t.earned))}</b> from ${t.sales} sale${t.sales === 1 ? "" : "s"}, spent <b>${esc(usd(t.spent))}</b> on ${t.purchases} purchase${t.purchases === 1 ? "" : "s"}, net <b>${esc(usd(t.net))}</b>. ${esc(l.note)} JSON at <code>/ledger</code>.</p>
+${rows ? `<table><tr><th>Date (UTC)</th><th>What</th><th>Amount</th><th>Transaction</th></tr>${rows}</table>` : "<p>No x402 payments yet.</p>"}`;
+}
+
+export function landingHtml(opts: { network: string; payTo: string; cities: string[]; mainnet: boolean; baseUrl: string; status?: AgentStatus | null; ledger?: Ledger | null }) {
+  const { network, payTo, cities, mainnet, baseUrl, status, ledger } = opts;
   const tokens = mainnet ? "USDC or USDT" : "USDC";
   const base = esc(baseUrl.replace(/\/$/, ""));
   const proofRows = mainnet
@@ -118,6 +144,8 @@ ${mainnet ? '<span class="badge">ERC-8004 agent #10170</span>' : ""}
 
 ${statusSection(status, mainnet)}
 
+${ledgerSection(ledger, mainnet)}
+
 <h2>Who it is for</h2>
 <p>Built for a real daily job: a trader who needs a fast, consistent temperature briefing for the twelve cities used by Polymarket weather markets. Today's high and low, tomorrow's range and the chance of rain, in one paid call. Once a day the agent also runs that job for its own user: it pays a third-party x402 seller for fresh Celo chain data from its own wallet, then builds the twelve briefings.</p>
 
@@ -126,7 +154,8 @@ ${statusSection(status, mainnet)}
 <tr><th>Route</th><th>Payment</th><th>Returns</th></tr>
 <tr><td><code>GET /</code></td><td>free</td><td>This page in a browser, service info as JSON for agents</td></tr>
 <tr><td><code>GET /health</code></td><td>free</td><td>Liveness probe</td></tr>
-<tr><td><code>GET /status</code></td><td>free</td><td>Wallet balances, identity, session limits and the last daily job, read from Celo</td></tr>
+<tr><td><code>GET /status</code></td><td>free</td><td>Wallet balances, identity and reputation, session limits and the last daily job, read from Celo</td></tr>
+<tr><td><code>GET /ledger</code></td><td>free</td><td>x402 sales and purchases with totals, read from Celo</td></tr>
 <tr><td><code>GET /terms</code></td><td>free</td><td>Terms of service, support and refunds</td></tr>
 <tr><td><code>GET /briefing?city=NYC</code></td><td>x402, $0.01 ${tokens}</td><td>JSON briefing for one city</td></tr>
 </table>

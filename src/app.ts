@@ -6,6 +6,8 @@
 //   GET /health          -> free, liveness probe (no payment, no network calls)
 //   GET /terms           -> free, terms of service, support and refunds (HTML)
 //   GET /.well-known/x402 -> free, x402 discovery manifest for crawlers and indexes
+//   GET /status          -> free, live agent status read from Celo
+//   GET /ledger          -> free, x402 sales and purchases read from Celo
 //   GET /briefing?city=  -> x402-paid, $0.01 USDC or USDT on Celo
 import { Hono } from "hono";
 import { paymentMiddleware, x402ResourceServer } from "@x402/hono";
@@ -17,6 +19,7 @@ import { buildBriefing, CITIES, resolveCity } from "./briefing.js";
 import { landingHtml } from "./landing.js";
 import { termsHtml } from "./terms.js";
 import type { AgentStatus } from "./agent-status.js";
+import type { Ledger } from "./ledger.js";
 import { publicUrl } from "./public-url.js";
 
 // One description for the 402 challenge, the bazaar listing and the discovery manifest.
@@ -92,9 +95,11 @@ export interface AppOptions {
   // Live agent status (balances, identity, session, last daily job). Optional so
   // tests stay offline; the hosted seller passes getAgentStatus.
   status?: () => Promise<AgentStatus | null>;
+  // x402 sales and purchases read from Celo. Optional for the same reason.
+  ledger?: () => Promise<Ledger | null>;
 }
 
-export function createApp({ facilitator, payTo = SELLER_PAY_TO, briefing = buildBriefing, status }: AppOptions) {
+export function createApp({ facilitator, payTo = SELLER_PAY_TO, briefing = buildBriefing, status, ledger }: AppOptions) {
   const server = new x402ResourceServer(facilitator);
   server.register("eip155:*", new ExactEvmScheme());
   server.registerExtension(bazaarResourceServerExtension);
@@ -115,7 +120,8 @@ export function createApp({ facilitator, payTo = SELLER_PAY_TO, briefing = build
       "GET /health": "free - liveness",
       "GET /terms": "free - terms of service, support and refunds",
       "GET /.well-known/x402": "free - x402 discovery manifest (resources and payment requirements)",
-      "GET /status": "free - wallet balances, ERC-8004 identity, session limits and the last daily job, read from Celo",
+      "GET /status": "free - wallet balances, ERC-8004 identity and reputation, session limits and the last daily job, read from Celo",
+      "GET /ledger": "free - x402 sales and purchases with totals, read from Celo",
       "GET /briefing?city=NYC": IS_MAINNET ? "x402 payment required ($0.01 USDC or USDT, scheme exact)" : "x402 payment required ($0.01 USDC, scheme exact)",
     },
     cities: Object.keys(CITIES),
@@ -126,25 +132,36 @@ export function createApp({ facilitator, payTo = SELLER_PAY_TO, briefing = build
 
   // Browsers get a readable page; agents and curl (no text/html in Accept) get JSON.
   // Status never blocks a page for long: a slow RPC just leaves the section out.
-  const readStatus = async (): Promise<AgentStatus | null> => {
-    if (!status) return null;
+  const withDeadline = async <T>(source: (() => Promise<T | null>) | undefined): Promise<T | null> => {
+    if (!source) return null;
+    let timer: ReturnType<typeof setTimeout> | undefined;
     try {
-      return await Promise.race([status(), new Promise<null>((r) => setTimeout(() => r(null), 4000))]);
+      return await Promise.race([source(), new Promise<null>((r) => (timer = setTimeout(() => r(null), 4000)))]);
     } catch {
       return null;
+    } finally {
+      clearTimeout(timer);
     }
   };
+  const readStatus = () => withDeadline(status);
+  const readLedger = () => withDeadline(ledger);
 
   app.get("/status", async (c) => {
     const s = await readStatus();
     return s ? c.json(s) : c.json({ error: "status unavailable" }, 503);
   });
 
+  app.get("/ledger", async (c) => {
+    const l = await readLedger();
+    return l ? c.json(l) : c.json({ error: "ledger unavailable" }, 503);
+  });
+
   app.get("/", async (c) => {
     const wantsHtml = (c.req.header("accept") ?? "").includes("text/html") && c.req.query("format") !== "json";
     if (!wantsHtml) return c.json(info());
     const origin = new URL(publicUrl(c.req.raw)).origin;
-    return c.html(landingHtml({ network: NETWORK, payTo, cities: Object.keys(CITIES), mainnet: IS_MAINNET, baseUrl: origin, status: await readStatus() }));
+    const [st, led] = await Promise.all([readStatus(), readLedger()]);
+    return c.html(landingHtml({ network: NETWORK, payTo, cities: Object.keys(CITIES), mainnet: IS_MAINNET, baseUrl: origin, status: st, ledger: led }));
   });
 
   // Reject unknown cities BEFORE the payment step, so nobody is asked to pay

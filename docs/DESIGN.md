@@ -22,6 +22,13 @@ Engineering decisions behind the agent, and the problems that shaped them.
 - The same job keeps the ERC-8004 record's service endpoint on the live URL, through the session's ERC-8004 permission. It reads the record first and writes only when it differs.
 - `GET /status` and the landing page show wallet balances and the identity owner read from Celo, the session's limits and expiry, and the last run.
 
+## Ledger and reputation
+
+- `GET /ledger` and the landing page show what the agent has earned and spent. x402 "exact" payments settle as EIP-3009 `transferWithAuthorization` calls, so a sale is a USDC or USDT transfer into the wallet made by that method and a purchase is one out of it. Relay fees, funding a test buyer and transfers to itself are not trade and are left out.
+- The transfers come from the Celo Blockscout API, which returns the wallet's whole history in one request. Scanning logs over the public RPC would take hundreds of 5,000-block `getLogs` calls, too slow for a page view, and Render's disk does not survive a restart, so a local log would lose history. The result is cached for five minutes, a failed read serves the last good copy, and the page gives it four seconds before rendering without it.
+- The status section reads the agent's summary from the official ERC-8004 Reputation Registry on Celo (`0x8004BAa17C55a88189AE136b182e5fdA19dE9b63`, from erc-8004/erc-8004-contracts).
+- The agent does not write feedback after its daily purchase. Its seller (the buy gateway's pay-to address) has no ERC-8004 identity, so there is no agent id to rate, and the session's call allowlist does not include the Reputation Registry. Widening it would mean a new grant from the owner's admin key for a write that has no target today.
+
 ## Selling (agent as server)
 
 - Hono app with `@x402/hono`. The 402 offers USDC and, on mainnet, USDT, both with explicit asset addresses and EIP-712 domains (a bare `"$0.01"` price fails on Celo).
