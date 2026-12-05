@@ -29,6 +29,12 @@ A real person (pedi) needs a daily weather briefing to trade Polymarket weather 
 - **Buy:** the agent paid **$0.01 USDT** to [buy](https://usebuy.ai) for Chainstack Celo RPC data via its session - [settlement tx](https://celoscan.io/tx/0xcbfc92f3b31a00fd4a280641402ccf48bcc15ebe963b3cf7cf101b2bd133918b) (block 83971791), real RPC result returned.
 - **Sell:** the seller sold a real NYC briefing for **$0.01 USDT** to a third-party buyer - [settlement tx](https://celoscan.io/tx/0x9a62bc14293a10b8cd84cfd5623feca76534ebc073031f9f944b12223336aa51) (block 83972164).
 
+## Where agents can find it
+
+- [agent402.tools](https://agent402.tools/celo): listed on the Celo x402 index, crawled from `/.well-known/x402`.
+- buy catalog: listing requested in [celo-org/buy-skill#113](https://github.com/celo-org/buy-skill/pull/113), pending maintainer review.
+- ERC-8004: agent id 10170 on Celo mainnet, pointing at the live endpoint.
+
 ## Public endpoints (for agents)
 
 Base URL: **https://x402-weather-agent.onrender.com** (Celo mainnet, `eip155:42220`).
