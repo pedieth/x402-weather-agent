@@ -4,6 +4,7 @@
 // Public routes:
 //   GET /                -> free, landing page (browsers) or service info JSON (agents)
 //   GET /health          -> free, liveness probe (no payment, no network calls)
+//   GET /terms           -> free, terms of service, support and refunds (HTML)
 //   GET /briefing?city=  -> x402-paid, $0.01 USDC or USDT on Celo
 import { Hono } from "hono";
 import { paymentMiddleware, x402ResourceServer } from "@x402/hono";
@@ -12,6 +13,7 @@ import type { FacilitatorClient } from "@x402/core/server";
 import { NETWORK, USDC, USDT, USDC_DOMAIN, USDT_DOMAIN, BRIEFING_PRICE, SELLER_PAY_TO, IS_MAINNET } from "./config.js";
 import { buildBriefing, CITIES, resolveCity } from "./briefing.js";
 import { landingHtml } from "./landing.js";
+import { termsHtml } from "./terms.js";
 import type { AgentStatus } from "./agent-status.js";
 import { publicUrl } from "./public-url.js";
 
@@ -68,6 +70,7 @@ export function createApp({ facilitator, payTo = SELLER_PAY_TO, briefing = build
 
   // Free routes are registered before the payment middleware and never touch
   // the facilitator, so they answer instantly (Render health checks, judges, agents).
+  app.get("/terms", (c) => c.html(termsHtml()));
   app.get("/health", (c) => c.json({ ok: true, service: "x402-weather-agent", network: NETWORK }));
   const info = () => ({
     service: "x402-weather-agent",
@@ -77,11 +80,14 @@ export function createApp({ facilitator, payTo = SELLER_PAY_TO, briefing = build
     routes: {
       "GET /": "free - this info (HTML in a browser, JSON otherwise)",
       "GET /health": "free - liveness",
+      "GET /terms": "free - terms of service, support and refunds",
       "GET /status": "free - wallet balances, ERC-8004 identity, session limits and the last daily job, read from Celo",
       "GET /briefing?city=NYC": IS_MAINNET ? "x402 payment required ($0.01 USDC or USDT, scheme exact)" : "x402 payment required ($0.01 USDC, scheme exact)",
     },
     cities: Object.keys(CITIES),
     docs: "https://github.com/pedieth/x402-weather-agent",
+    terms: "/terms",
+    dataSources: ["US National Weather Service (public domain)", "MET Norway (CC BY 4.0)"],
   });
 
   // Browsers get a readable page; agents and curl (no text/html in Accept) get JSON.

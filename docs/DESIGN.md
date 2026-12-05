@@ -28,7 +28,15 @@ Engineering decisions behind the agent, and the problems that shaped them.
 - The Celo x402 facilitator verifies and settles. It refuses payer equal to payTo, so the agent never buys from itself.
 - `/` and `/health` are registered before the payment middleware and never call the facilitator.
 - Behind a TLS proxy the app reports the public https URL as the x402 `resource`, from `X-Forwarded-Proto` and `X-Forwarded-Host`, with `PUBLIC_BASE_URL` as a fallback.
-- Weather data comes from Open-Meteo, with retry on 429 and a fallback to the US National Weather Service for US cities.
+- `/terms` (terms of service, support and refunds) is free as well, with the same text in `docs/TERMS.md`.
+
+## Data sources
+
+- The briefing is sold, so upstream terms must allow commercial resale. The Open-Meteo free API is non-commercial, so it was replaced.
+- US cities: US National Weather Service (`api.weather.gov`, public domain), points then forecast. Highs, lows and the chance of rain are taken per day from the forecast periods, grouped by the local date in each period's `startTime`; the current temperature comes from the hourly forecast when it is available.
+- London and Toronto, and the fallback for US cities when NWS fails: MET Norway Locationforecast 2.0 compact (`api.met.no`), NLOD 2.0 and CC BY 4.0. Hourly air temperatures are grouped by the city's local date using its IANA time zone, and converted to Fahrenheit for US cities. The compact product has no precipitation probability, so these briefings carry precipitation amounts in mm instead, plus the required attribution.
+- Both upstreams get an identifying User-Agent with a contact URL, as MET Norway requires. Results are cached for 10 minutes per city.
+- Only sources whose terms allow commercial resale are used; CI enforces this. `test/data-sources.test.ts` fails if any file under `src/` mentions Open-Meteo or a weather host outside the allowlist.
 
 ## Identity and attribution
 
