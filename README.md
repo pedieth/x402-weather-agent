@@ -25,6 +25,57 @@ A real person (pedi) needs a daily weather briefing to trade Polymarket weather 
 - **Buy:** the agent paid **$0.01 USDT** to [buy](https://usebuy.ai) for Chainstack Celo RPC data via its session — [settlement tx](https://celoscan.io/tx/0xcbfc92f3b31a00fd4a280641402ccf48bcc15ebe963b3cf7cf101b2bd133918b) (block 83971791), real RPC result returned.
 - **Sell:** the seller sold a real NYC briefing for **$0.01 USDT** to a third-party buyer — [settlement tx](https://celoscan.io/tx/0x9a62bc14293a10b8cd84cfd5623feca76534ebc073031f9f944b12223336aa51) (block 83972164).
 
+## Public endpoints (for agents)
+
+Base URL: **https://x402-weather-agent.onrender.com** (Celo mainnet, `eip155:42220`).
+
+> Hosted on Render's free tier: after ~15 min idle the instance sleeps and the **first request takes ~30–60 s** while it wakes (measured 32.8 s on 2026-12-05). Use a client timeout of at least 90 s for the first call; after that responses take well under a second.
+
+| Route | Payment | What it returns |
+|---|---|---|
+| `GET /` | free | Service info: network, price, `payTo`, route list, supported cities |
+| `GET /health` | free | `{"ok":true,...}` liveness probe, no upstream calls |
+| `GET /briefing?city=NYC` | **x402, $0.01** (USDC `0xcebA9300f2b948710d2653dD7B07f33A8B32118C` or USDT `0x48065fbBE25f71C9282ddf5e1cD6D6A887483D5e`, scheme `exact`, EIP-3009) | JSON weather briefing for one city |
+
+Cities: `NYC, Chicago, Miami, Houston, LA, Boston, SF, Denver, Seattle, Atlanta, London, Toronto`. Payments go to the agent wallet `0x604052C4C5E1b179B24F470aC9eBdFcC2E8ADc51`; the Celo x402 facilitator (`https://api.x402.celo.org`) verifies and settles.
+
+**How an agent buys a briefing**
+
+1. `GET /briefing?city=NYC` → `402 Payment Required`. The base64 JSON in the `PAYMENT-REQUIRED` header lists the `accepts` options (network, asset, `amount: "10000"` = $0.01 at 6 decimals, `payTo`, EIP-712 domain in `extra`).
+2. Sign an EIP-3009 `TransferWithAuthorization` for one option and retry the same URL with the `PAYMENT-SIGNATURE` header (any x402 v2 client does this for you).
+3. → `200` with the briefing JSON and a base64 `PAYMENT-RESPONSE` header carrying the settlement tx hash.
+
+```bash
+# free
+curl --max-time 90 https://x402-weather-agent.onrender.com/health
+# see the payment requirements
+curl -si --max-time 90 "https://x402-weather-agent.onrender.com/briefing?city=NYC" | grep -i payment-required
+# pay and fetch with the bundled x402 client (needs a funded BUYER_PRIVATE_KEY in .env)
+X402_NETWORK=mainnet npx tsx src/buyer.ts "https://x402-weather-agent.onrender.com/briefing?city=NYC"
+```
+
+```ts
+import { x402Client, wrapFetchWithPayment } from "@x402/fetch";
+import { ExactEvmScheme } from "@x402/evm/exact/client";
+const client = new x402Client().register("eip155:*", new ExactEvmScheme(account));
+const res = await wrapFetchWithPayment(fetch, client)("https://x402-weather-agent.onrender.com/briefing?city=NYC");
+```
+
+**Hosting notes:** start command `npm start` (= `tsx src/seller.ts`); the server binds `0.0.0.0` and `process.env.PORT`; health check path `/health`. Env: `X402_NETWORK=mainnet`, `SELLER_PAY_TO`, `X402_API_KEY`.
+
+## Tests
+
+```bash
+npm test        # 13 tests, offline: no secrets, no RPC, facilitator and weather APIs mocked
+npm run build   # tsc --noEmit
+```
+
+- `test/x402-payment.test.ts` — full x402 loop in-process: free routes answer without the facilitator, `402` challenge (USDC + USDT), the buyer signs a real EIP-3009 authorization that the mock facilitator recovers with EIP-712, verify → settle → `200` + `PAYMENT-RESPONSE`; rejected payments are not served or settled; buyer spend caps refuse over-priced options.
+- `test/agent-briefing.test.ts` — the agent's briefing builder: Open-Meteo parsing, NWS fallback for US cities, error paths.
+- `test/sepolia.test.ts` — default testnet config offers USDC only.
+
+CI (`.github/workflows/ci.yml`) runs build, tests, and `npm audit --omit=dev` on every push and PR.
+
 ## Stack
 
 - Celo mainnet (Sepolia testnet first) · x402 v2 (`@x402/hono`, `@x402/fetch`, `@x402/evm`)
@@ -41,8 +92,8 @@ npm install
 X402_NETWORK=mainnet npx tsx src/setup.ts
 # Approve the session's signature checkers (USDC + USDT)
 X402_NETWORK=mainnet npx tsx src/approve-checker.ts
-# Sell briefings
-X402_NETWORK=mainnet npx tsx src/seller.ts
+# Sell briefings (binds 0.0.0.0:$PORT, default 3000)
+X402_NETWORK=mainnet npm start
 # Buy a briefing as a third-party buyer
 X402_NETWORK=mainnet npx tsx src/buyer.ts http://localhost:3000/briefing?city=NYC
 # Buy a buy route with the agent's session ($0.01 USDT)

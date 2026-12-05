@@ -1,0 +1,158 @@
+// x402 payment flow, end to end in-process: 402 challenge -> client signs an
+// EIP-3009 authorization -> facilitator verify/settle (mocked) -> 200 + briefing.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
+import { recoverTypedDataAddress, getAddress } from "viem";
+import { setTestEnv, mockFacilitator, decodeHeader, appFetch, TEST_PAY_TO } from "./helpers.js";
+
+setTestEnv("mainnet");
+const { createApp } = await import("../src/app.js");
+const { createBuyerFetch } = await import("../src/buyer-client.js");
+const { USDC, USDT, USDT_DOMAIN } = await import("../src/config.js");
+
+const fakeBriefing = async (city: string) => {
+  if (city === "Nowhere") throw new Error(`unknown city: ${city}`);
+  return { city, unit: "F", currentTemp: 70, todayMax: 75, todayMin: 60, tomorrowMax: 74, note: "test" };
+};
+
+// Stop any accidental real network call (RPC, facilitator, weather APIs).
+const realFetch = globalThis.fetch;
+globalThis.fetch = (async (u: any) => {
+  throw new Error(`unexpected network call in test: ${String(u)}`);
+}) as typeof fetch;
+process.on("exit", () => (globalThis.fetch = realFetch));
+
+test("GET / and GET /health are free and answer even if the facilitator hangs", async () => {
+  let paidCalls = 0;
+  const hanging = {
+    getSupported: () => new Promise<never>(() => {}), // facilitator unreachable
+    verify: async () => { paidCalls++; throw new Error("should not verify"); },
+    settle: async () => { paidCalls++; throw new Error("should not settle"); },
+  } as any;
+  const app = createApp({ facilitator: hanging, briefing: fakeBriefing });
+  const root = await app.request("/");
+  assert.equal(root.status, 200);
+  const info = await root.json();
+  assert.equal(info.service, "x402-weather-agent");
+  assert.equal(info.network, "eip155:42220");
+  assert.equal(info.payTo, TEST_PAY_TO);
+  assert.ok(info.routes["GET /briefing?city=NYC"].includes("x402"));
+  const health = await app.request("/health");
+  assert.equal(health.status, 200);
+  assert.equal((await health.json()).ok, true);
+  assert.equal(paidCalls, 0);
+});
+
+test("GET /briefing without payment returns 402 with USDC + USDT requirements", async () => {
+  const { facilitator } = mockFacilitator("eip155:42220");
+  const app = createApp({ facilitator, briefing: fakeBriefing });
+  const res = await app.request("/briefing?city=NYC");
+  assert.equal(res.status, 402);
+  const req = decodeHeader(res.headers.get("payment-required"));
+  assert.equal(req.x402Version, 2);
+  const assets = req.accepts.map((a: any) => getAddress(a.asset));
+  assert.deepEqual(assets, [USDC, USDT]);
+  for (const a of req.accepts) {
+    assert.equal(a.scheme, "exact");
+    assert.equal(a.network, "eip155:42220");
+    assert.equal(a.amount, "10000");
+    assert.equal(getAddress(a.payTo), TEST_PAY_TO);
+  }
+});
+
+test("buyer pays the 402 with a valid EIP-3009 signature and gets the briefing", async () => {
+  const account = privateKeyToAccount(generatePrivateKey());
+  let recovered: string | undefined;
+  const { facilitator, calls } = mockFacilitator("eip155:42220", async (payload, req) => {
+    // Do what a real facilitator does off-chain: recover the EIP-712 signer.
+    const auth = payload.payload.authorization;
+    recovered = await recoverTypedDataAddress({
+      domain: { name: req.extra.name, version: req.extra.version, chainId: 42220, verifyingContract: getAddress(req.asset) },
+      types: {
+        TransferWithAuthorization: [
+          { name: "from", type: "address" },
+          { name: "to", type: "address" },
+          { name: "value", type: "uint256" },
+          { name: "validAfter", type: "uint256" },
+          { name: "validBefore", type: "uint256" },
+          { name: "nonce", type: "bytes32" },
+        ],
+      },
+      primaryType: "TransferWithAuthorization",
+      message: {
+        from: auth.from,
+        to: auth.to,
+        value: BigInt(auth.value),
+        validAfter: BigInt(auth.validAfter),
+        validBefore: BigInt(auth.validBefore),
+        nonce: auth.nonce,
+      },
+      signature: payload.payload.signature,
+    });
+    return { isValid: getAddress(recovered) === account.address, payer: auth.from };
+  });
+  const app = createApp({ facilitator, briefing: fakeBriefing });
+  const payFetch = createBuyerFetch(account, { fetch: appFetch(app) });
+
+  const res = await payFetch("http://localhost/briefing?city=Miami");
+  assert.equal(res.status, 200, await res.clone().text());
+  const body = await res.json();
+  assert.equal(body.city, "Miami");
+
+  assert.equal(calls.verify.length, 1);
+  assert.equal(calls.settle.length, 1);
+  const { payload, req } = calls.verify[0];
+  // Buyer prefers USDT (the asset the agent holds) and pays exactly the price to payTo.
+  assert.equal(getAddress(req.asset), USDT);
+  assert.equal(req.extra.name, USDT_DOMAIN.name);
+  assert.equal(getAddress(payload.payload.authorization.to), TEST_PAY_TO);
+  assert.equal(payload.payload.authorization.value, "10000");
+  assert.equal(getAddress(recovered!), account.address);
+
+  const settlement = decodeHeader(res.headers.get("payment-response"));
+  assert.equal(settlement.success, true);
+  assert.match(settlement.transaction, /^0x[0-9a-f]{64}$/);
+});
+
+test("a payment the facilitator rejects is not served and not settled", async () => {
+  const account = privateKeyToAccount(generatePrivateKey());
+  let served = 0;
+  const { facilitator, calls } = mockFacilitator("eip155:42220", async () => ({ isValid: false, invalidReason: "insufficient_funds" }));
+  const app = createApp({ facilitator, briefing: async (c) => (served++, fakeBriefing(c)) });
+  const payFetch = createBuyerFetch(account, { fetch: appFetch(app) });
+  const res = await payFetch("http://localhost/briefing?city=NYC");
+  assert.equal(res.status, 402);
+  assert.equal(served, 0);
+  assert.equal(calls.settle.length, 0);
+});
+
+test("buyer falls back to USDC (a default asset under the $0.05 cap) when the USDT cap is below the price", async () => {
+  const account = privateKeyToAccount(generatePrivateKey());
+  const { facilitator, calls } = mockFacilitator("eip155:42220");
+  const app = createApp({ facilitator, briefing: fakeBriefing });
+  const payFetch = createBuyerFetch(account, { fetch: appFetch(app), maxAmountPerPayment: "5000" });
+  const res = await payFetch("http://localhost/briefing?city=NYC");
+  assert.equal(res.status, 200);
+  assert.equal(getAddress(calls.verify[0].req.asset), USDC);
+});
+
+test("buyer spend controls refuse to sign when every option exceeds its caps", async () => {
+  const account = privateKeyToAccount(generatePrivateKey());
+  const { facilitator, calls } = mockFacilitator("eip155:42220");
+  const app = createApp({ facilitator, briefing: fakeBriefing });
+  const payFetch = createBuyerFetch(account, { fetch: appFetch(app), maxAmountPerPayment: "5000", maxUsdPerPayment: "$0.005" });
+  await assert.rejects(() => payFetch("http://localhost/briefing?city=NYC"));
+  assert.equal(calls.verify.length, 0);
+  assert.equal(calls.settle.length, 0);
+});
+
+test("seller returns 502 (after payment) when the briefing source fails", async () => {
+  const account = privateKeyToAccount(generatePrivateKey());
+  const { facilitator } = mockFacilitator("eip155:42220");
+  const app = createApp({ facilitator, briefing: fakeBriefing });
+  const payFetch = createBuyerFetch(account, { fetch: appFetch(app) });
+  const res = await payFetch("http://localhost/briefing?city=Nowhere");
+  assert.equal(res.status, 502);
+  assert.match((await res.json()).error, /unknown city/);
+});

@@ -1,0 +1,23 @@
+name: ci
+
+on:
+  push:
+    branches: [main, askbots-fixes]
+  pull_request:
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Build (typecheck)
+        run: npm run build
+      - name: Test (offline, mocked facilitator + weather APIs, no secrets)
+        run: npm test
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=high
