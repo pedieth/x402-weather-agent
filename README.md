@@ -36,11 +36,11 @@ Base URL: **https://x402-weather-agent.onrender.com** (Celo mainnet, `eip155:422
 
 | Route | Payment | What it returns |
 |---|---|---|
-| `GET /` | free | Service info: network, price, `payTo`, route list, supported cities |
+| `GET /` | free | Landing page in a browser; JSON service info (network, price, `payTo`, routes, cities) for agents and curl. `?format=json` forces JSON |
 | `GET /health` | free | `{"ok":true,...}` liveness probe, no upstream calls |
-| `GET /briefing?city=NYC` | **x402, $0.01** (USDC `0xcebA9300f2b948710d2653dD7B07f33A8B32118C` or USDT `0x48065fbBE25f71C9282ddf5e1cD6D6A887483D5e`, scheme `exact`, EIP-3009) | JSON weather briefing for one city |
+| `GET /briefing?city=NYC` | **x402, $0.01** (USDC `0xcebA9300f2b948710d2653dD7B07f33A8B32118C` or USDT `0x48065fbBE25f71C9282ddf5e1cD6D6A887483D5e`, scheme `exact`, EIP-3009) | JSON weather briefing for one city: current temperature, today's and tomorrow's high and low, chance of rain. Unknown cities get a free `400` before any payment is asked |
 
-Cities: `NYC, Chicago, Miami, Houston, LA, Boston, SF, Denver, Seattle, Atlanta, London, Toronto`. Payments go to the agent wallet `0x604052C4C5E1b179B24F470aC9eBdFcC2E8ADc51`; the Celo x402 facilitator (`https://api.x402.celo.org`) verifies and settles.
+Cities (case-insensitive): `NYC, Chicago, Miami, Houston, LA, Boston, SF, Denver, Seattle, Atlanta, London, Toronto`. US cities are in Fahrenheit, London and Toronto in Celsius. Forecasts are cached for 10 minutes. Payments go to the agent wallet `0x604052C4C5E1b179B24F470aC9eBdFcC2E8ADc51`; the Celo x402 facilitator (`https://api.x402.celo.org`) verifies and settles.
 
 **How an agent buys a briefing**
 
@@ -69,12 +69,12 @@ const res = await wrapFetchWithPayment(fetch, client)("https://x402-weather-agen
 ## Tests
 
 ```bash
-npm test        # 15 tests, offline: no secrets, no RPC, facilitator and weather APIs mocked
+npm test        # 20 tests, offline: no secrets, no RPC, facilitator and weather APIs mocked
 npm run build   # tsc --noEmit over src/ and test/
 ```
 
-- `test/x402-payment.test.ts` - full x402 loop in-process: free routes answer without the facilitator, `402` challenge (USDC + USDT), the buyer signs a real EIP-3009 authorization that the mock facilitator recovers with EIP-712, verify -> settle -> `200` + `PAYMENT-RESPONSE`; rejected payments are not served or settled; buyer spend caps refuse over-priced options.
-- `test/agent-briefing.test.ts` - the agent's briefing builder: Open-Meteo parsing, NWS fallback for US cities, error paths.
+- `test/x402-payment.test.ts` - full x402 loop in-process: free routes answer without the facilitator, `402` challenge (USDC + USDT), the buyer signs a real EIP-3009 authorization that the mock facilitator recovers with EIP-712, verify -> settle -> `200` + `PAYMENT-RESPONSE`; rejected payments are not served or settled; unknown cities get a 400 before any 402; an upstream failure returns 502 and is not settled; `/` serves HTML to browsers and JSON to agents; buyer spend caps refuse over-priced options.
+- `test/agent-briefing.test.ts` - the agent's briefing builder: Open-Meteo parsing, Celsius for London and Toronto, NWS fallback for US cities, cache, error paths.
 - `test/sepolia.test.ts` - default testnet config offers USDC only.
 - `test/public-url.test.ts` - https `resource` URL behind a proxy.
 

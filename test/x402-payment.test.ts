@@ -147,12 +147,52 @@ test("buyer spend controls refuse to sign when every option exceeds its caps", a
   assert.equal(calls.settle.length, 0);
 });
 
-test("seller returns 502 (after payment) when the briefing source fails", async () => {
+test("unknown city is rejected with 400 before any payment is requested", async () => {
+  const { facilitator, calls } = mockFacilitator("eip155:42220");
+  const app = createApp({ facilitator, briefing: fakeBriefing });
+  const res = await app.request("/briefing?city=Nowhere");
+  assert.equal(res.status, 400);
+  assert.equal(res.headers.get("payment-required"), null);
+  const body = await res.json();
+  assert.match(body.error, /unknown city/);
+  assert.ok(body.cities.includes("NYC"));
+  assert.equal(calls.verify.length, 0);
+  assert.equal(calls.settle.length, 0);
+});
+
+test("city names are case-insensitive", async () => {
   const account = privateKeyToAccount(generatePrivateKey());
   const { facilitator } = mockFacilitator("eip155:42220");
   const app = createApp({ facilitator, briefing: fakeBriefing });
   const payFetch = createBuyerFetch(account, { fetch: appFetch(app) });
-  const res = await payFetch("http://localhost/briefing?city=Nowhere");
+  const res = await payFetch("http://localhost/briefing?city=nyc");
+  assert.equal(res.status, 200);
+  assert.equal((await res.json()).city, "NYC");
+});
+
+test("upstream failure returns 502 and the payment is NOT settled", async () => {
+  const account = privateKeyToAccount(generatePrivateKey());
+  const { facilitator, calls } = mockFacilitator("eip155:42220");
+  const failing = async () => { throw new Error("upstream down"); };
+  const app = createApp({ facilitator, briefing: failing });
+  const payFetch = createBuyerFetch(account, { fetch: appFetch(app) });
+  const res = await payFetch("http://localhost/briefing?city=NYC");
   assert.equal(res.status, 502);
-  assert.match((await res.json()).error, /unknown city/);
+  assert.match((await res.json()).error, /upstream down/);
+  assert.equal(calls.settle.length, 0);
+});
+
+test("GET / serves an HTML landing page to browsers and JSON to agents", async () => {
+  const { facilitator } = mockFacilitator("eip155:42220");
+  const app = createApp({ facilitator, briefing: fakeBriefing });
+  const html = await app.request("/", { headers: { accept: "text/html,application/xhtml+xml" } });
+  assert.equal(html.status, 200);
+  assert.match(html.headers.get("content-type") ?? "", /text\/html/);
+  const page = await html.text();
+  assert.match(page, /x402 Weather Agent/);
+  assert.ok(page.includes(TEST_PAY_TO));
+  const forced = await app.request("/?format=json", { headers: { accept: "text/html" } });
+  assert.equal((await forced.json()).service, "x402-weather-agent");
+  const agent = await app.request("/", { headers: { accept: "*/*" } });
+  assert.equal((await agent.json()).service, "x402-weather-agent");
 });

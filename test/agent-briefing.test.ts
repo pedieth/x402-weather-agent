@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { setTestEnv } from "./helpers.js";
 
 setTestEnv("mainnet");
-const { buildBriefing, CITIES } = await import("../src/briefing.js");
+const { buildBriefing, CITIES, clearBriefingCache } = await import("../src/briefing.js");
 
 type Route = (url: string) => Response | undefined;
 let routes: Route[] = [];
@@ -22,6 +22,7 @@ globalThis.fetch = (async (input: any) => {
 beforeEach(() => {
   routes = [];
   seen = [];
+  clearBriefingCache();
 });
 
 const json = (o: unknown, status = 200) => new Response(JSON.stringify(o), { status, headers: { "content-type": "application/json" } });
@@ -79,4 +80,18 @@ test("non-US city surfaces the Open-Meteo error instead of using NWS", async () 
 test("unknown city is rejected without any network call", async () => {
   await assert.rejects(() => buildBriefing("Atlantis"), /unknown city/);
   assert.equal(seen.length, 0);
+});
+
+test("Celsius cities request Celsius from Open-Meteo", async () => {
+  routes.push((u) => (u.includes("api.open-meteo.com") ? json(openMeteo) : undefined));
+  const b = await buildBriefing("London");
+  assert.equal(b.unit, "C");
+  assert.ok(seen[0].includes("temperature_unit=celsius"));
+});
+
+test("serves repeat requests from a short cache", async () => {
+  routes.push((u) => (u.includes("api.open-meteo.com") ? json(openMeteo) : undefined));
+  await buildBriefing("NYC");
+  await buildBriefing("nyc");
+  assert.equal(seen.length, 1);
 });
