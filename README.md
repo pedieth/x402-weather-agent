@@ -17,7 +17,7 @@ A real person (pedi) needs a daily weather briefing to trade Polymarket weather 
 
 - **Agent wallet (Altana smart wallet):** [`0x604052C4C5E1b179B24F470aC9eBdFcC2E8ADc51`](https://celoscan.io/address/0x604052C4C5E1b179B24F470aC9eBdFcC2E8ADc51)
 - **ERC-8004 agent ID:** 10170 - [registration tx](https://celoscan.io/tx/0x8ea7d2dee86cecae4f861fb7c594e2e78f32e988dc1a04e63bc44573d4fd49d7)
-- **Session:** granted to a saved session key, expires 2026-12-05T13:24:31Z; spend caps $0.10/day USDC + $0.10/day USDT, 0.1 CELO/day gas.
+- **Session:** granted to a saved session key, expires 2026-12-12T13:37:57Z (renewed 2026-12-05); spend caps $0.10/day USDC + $0.10/day USDT, 0.1 CELO/day gas.
 - **Attribution tag:** `celo_94e8e232cbb1`
 
 ### Proven live (both sides, mainnet, Nov 28 2026)
