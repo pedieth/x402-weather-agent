@@ -6,6 +6,36 @@ import type { AgentStatus } from "./agent-status.js";
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
+export const PAGE_CSS = `:root{--bg:#0f1115;--card:#171a21;--line:#262b35;--text:#e8eaed;--muted:#9aa3b2;--accent:#35d07f;--accent2:#fcff52}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+main{max-width:920px;margin:0 auto;padding:48px 20px 64px}
+h1{font-size:34px;line-height:1.2;margin:0 0 12px}
+h2{font-size:20px;margin:40px 0 14px}
+p{margin:0 0 12px;color:var(--muted)}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+.badges{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 26px}
+.badge{border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:13px;color:var(--text);background:var(--card)}
+.badge b{color:var(--accent)}
+.cta{display:flex;flex-wrap:wrap;gap:10px}
+.btn{display:inline-block;padding:10px 16px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--text);font-weight:600}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#0b0d10}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
+.card h3{margin:0 0 6px;font-size:16px}
+.card p{margin:0;font-size:14px}
+.step{color:var(--accent2);font-size:13px;font-weight:700;letter-spacing:.04em}
+table{width:100%;border-collapse:collapse;font-size:14px;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:600}
+tr:last-child td{border-bottom:0}
+code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px}
+pre{background:#0b0d10;border:1px solid var(--line);border-radius:10px;padding:14px;overflow-x:auto;margin:0 0 12px;color:#cfd6e0}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;word-break:break-all}
+footer{margin-top:48px;color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:18px}
+`;
+
 const CELOSCAN = "https://celoscan.io";
 const PROOF = [
   { label: "Agent buys data", detail: "Paid $0.01 USDT for Chainstack Celo RPC via its session key", tx: "0xcbfc92f3b31a00fd4a280641402ccf48bcc15ebe963b3cf7cf101b2bd133918b" },
@@ -59,35 +89,7 @@ export function landingHtml(opts: { network: string; payTo: string; cities: stri
 <title>x402 Weather Agent on Celo</title>
 <meta name="description" content="An agent that buys data and sells weather briefings per request over x402 on Celo, paying from an Altana smart wallet.">
 <style>
-:root{--bg:#0f1115;--card:#171a21;--line:#262b35;--text:#e8eaed;--muted:#9aa3b2;--accent:#35d07f;--accent2:#fcff52}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
-main{max-width:920px;margin:0 auto;padding:48px 20px 64px}
-h1{font-size:34px;line-height:1.2;margin:0 0 12px}
-h2{font-size:20px;margin:40px 0 14px}
-p{margin:0 0 12px;color:var(--muted)}
-a{color:var(--accent);text-decoration:none}
-a:hover{text-decoration:underline}
-.badges{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 26px}
-.badge{border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:13px;color:var(--text);background:var(--card)}
-.badge b{color:var(--accent)}
-.cta{display:flex;flex-wrap:wrap;gap:10px}
-.btn{display:inline-block;padding:10px 16px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--text);font-weight:600}
-.btn.primary{background:var(--accent);border-color:var(--accent);color:#0b0d10}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
-.card h3{margin:0 0 6px;font-size:16px}
-.card p{margin:0;font-size:14px}
-.step{color:var(--accent2);font-size:13px;font-weight:700;letter-spacing:.04em}
-table{width:100%;border-collapse:collapse;font-size:14px;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
-th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
-th{color:var(--muted);font-weight:600}
-tr:last-child td{border-bottom:0}
-code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px}
-pre{background:#0b0d10;border:1px solid var(--line);border-radius:10px;padding:14px;overflow-x:auto;margin:0 0 12px;color:#cfd6e0}
-.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;word-break:break-all}
-footer{margin-top:48px;color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:18px}
-</style>
+${PAGE_CSS}</style>
 </head>
 <body>
 <main>
@@ -104,6 +106,7 @@ ${mainnet ? '<span class="badge">ERC-8004 agent #10170</span>' : ""}
 <a class="btn primary" href="https://youtu.be/CAu6qM8U3js" rel="noopener">Watch the demo</a>
 <a class="btn" href="https://github.com/pedieth/x402-weather-agent" rel="noopener">Source code</a>
 <a class="btn" href="https://github.com/pedieth/x402-weather-agent/blob/main/docs/DESIGN.md" rel="noopener">Design notes</a>
+<a class="btn" href="/terms">Terms and support</a>
 </div>
 
 <h2>How it works</h2>
@@ -124,6 +127,7 @@ ${statusSection(status, mainnet)}
 <tr><td><code>GET /</code></td><td>free</td><td>This page in a browser, service info as JSON for agents</td></tr>
 <tr><td><code>GET /health</code></td><td>free</td><td>Liveness probe</td></tr>
 <tr><td><code>GET /status</code></td><td>free</td><td>Wallet balances, identity, session limits and the last daily job, read from Celo</td></tr>
+<tr><td><code>GET /terms</code></td><td>free</td><td>Terms of service, support and refunds</td></tr>
 <tr><td><code>GET /briefing?city=NYC</code></td><td>x402, $0.01 ${tokens}</td><td>JSON briefing for one city</td></tr>
 </table>
 <p style="margin-top:12px">Cities: ${cities.map((c) => `<code>${esc(c)}</code>`).join(", ")}. Network <code>${esc(network)}</code>. Payments go to <span class="mono">${esc(payTo)}</span>.</p>
@@ -134,13 +138,13 @@ curl -si "${base}/briefing?city=NYC" | grep -i payment-required
 
 # service info as JSON
 curl -s ${base}/</pre>
-<p>Shape of a paid response (illustrative values):</p>
+<p>Shape of a paid response (illustrative values). London and Toronto come from MET Norway in Celsius, with <code>precipMmToday</code> and <code>precipMmTomorrow</code> in place of the chance of rain and an <code>attribution</code> field.</p>
 <pre>{
   "city": "NYC", "unit": "F",
   "currentTemp": 41.2, "todayMax": 47.8, "todayMin": 36.1,
   "tomorrowMax": 50.3, "tomorrowMin": 38.4,
   "precipChanceToday": 10, "precipChanceTomorrow": 35,
-  "source": "Open-Meteo"
+  "source": "US National Weather Service"
 }</pre>
 
 ${
@@ -154,7 +158,10 @@ ${proofRows}
     : ""
 }
 
-<footer>Built by <a href="https://github.com/pedieth" rel="noopener">pedi</a> for Celo Agents Open for Business, Altana Smart Agentic Wallets track. MIT licensed.</footer>
+<footer>
+<p>Weather data: US National Weather Service (public domain) for US cities. Data from MET Norway, licensed under <a href="https://api.met.no/doc/License" rel="noopener">CC BY 4.0</a>, for London and Toronto and as a fallback for US cities.</p>
+<p>Built by <a href="https://github.com/pedieth" rel="noopener">pedi</a> for Celo Agents Open for Business, Altana Smart Agentic Wallets track. MIT licensed. <a href="/terms">Terms and support</a>.</p>
+</footer>
 </main>
 </body>
 </html>`;

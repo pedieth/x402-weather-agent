@@ -196,3 +196,28 @@ test("GET / serves an HTML landing page to browsers and JSON to agents", async (
   const agent = await app.request("/", { headers: { accept: "*/*" } });
   assert.equal((await agent.json()).service, "x402-weather-agent");
 });
+
+test("GET /terms is free and lists support, refunds and data licences", async () => {
+  let paidCalls = 0;
+  const facilitator = {
+    getSupported: () => new Promise<never>(() => {}),
+    verify: async () => { paidCalls++; throw new Error("should not verify"); },
+    settle: async () => { paidCalls++; throw new Error("should not settle"); },
+  } as any;
+  const app = createApp({ facilitator, briefing: fakeBriefing });
+  const res = await app.request("/terms");
+  assert.equal(res.status, 200);
+  assert.match(res.headers.get("content-type") ?? "", /text\/html/);
+  assert.equal(res.headers.get("payment-required"), null);
+  const page = await res.text();
+  assert.match(page, /github\.com\/pedieth\/x402-weather-agent\/issues/);
+  assert.match(page, /refunded manually/);
+  assert.match(page, /CC BY 4\.0/);
+  assert.match(page, /National Weather Service/);
+  assert.equal(paidCalls, 0);
+  const info = await (await app.request("/", { headers: { accept: "*/*" } })).json();
+  assert.ok(info.routes["GET /terms"].startsWith("free"));
+  const landing = await (await app.request("/", { headers: { accept: "text/html" } })).text();
+  assert.ok(landing.includes('href="/terms"'));
+  assert.match(landing, /MET Norway/);
+});
