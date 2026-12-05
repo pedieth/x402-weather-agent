@@ -5,17 +5,48 @@
 //   GET /                -> free, landing page (browsers) or service info JSON (agents)
 //   GET /health          -> free, liveness probe (no payment, no network calls)
 //   GET /terms           -> free, terms of service, support and refunds (HTML)
+//   GET /.well-known/x402 -> free, x402 discovery manifest for crawlers and indexes
 //   GET /briefing?city=  -> x402-paid, $0.01 USDC or USDT on Celo
 import { Hono } from "hono";
 import { paymentMiddleware, x402ResourceServer } from "@x402/hono";
 import { ExactEvmScheme } from "@x402/evm/exact/server";
 import type { FacilitatorClient } from "@x402/core/server";
+import { bazaarResourceServerExtension, declareDiscoveryExtension } from "@x402/extensions/bazaar";
 import { NETWORK, USDC, USDT, USDC_DOMAIN, USDT_DOMAIN, BRIEFING_PRICE, SELLER_PAY_TO, IS_MAINNET } from "./config.js";
 import { buildBriefing, CITIES, resolveCity } from "./briefing.js";
 import { landingHtml } from "./landing.js";
 import { termsHtml } from "./terms.js";
 import type { AgentStatus } from "./agent-status.js";
 import { publicUrl } from "./public-url.js";
+
+// One description for the 402 challenge, the bazaar listing and the discovery manifest.
+export const BRIEFING_DESCRIPTION = `Two-day weather briefing for one of 12 cities (${Object.keys(CITIES).join(", ")}), chosen with ?city=. Returns the current temperature, today's and tomorrow's high and low, and the chance of rain (US cities) or expected rain in mm. Data from the US National Weather Service and MET Norway.`;
+
+// Bazaar discovery metadata: how to call /briefing and what it returns.
+const BRIEFING_DISCOVERY = declareDiscoveryExtension({
+  input: { city: "London" },
+  inputSchema: {
+    properties: { city: { type: "string", enum: Object.keys(CITIES), description: "City name, case-insensitive" } },
+    required: ["city"],
+  },
+  output: {
+    example: {
+      city: "London",
+      unit: "C",
+      generatedAt: "2026-12-05T12:00:00.000Z",
+      currentTemp: 8,
+      todayMax: 10,
+      todayMin: 5,
+      tomorrowMax: 9,
+      tomorrowMin: 4,
+      precipMmToday: 1.2,
+      precipMmTomorrow: 0.4,
+      source: "MET Norway (CC BY 4.0)",
+      note: "Paid briefing from the x402 weather agent. Data: MET Norway.",
+      attribution: "Data from MET Norway, licensed under CC BY 4.0",
+    },
+  },
+});
 
 export function buildRoutes(payTo: string = SELLER_PAY_TO) {
   return {
@@ -47,8 +78,9 @@ export function buildRoutes(payTo: string = SELLER_PAY_TO) {
             ]
           : []),
       ],
-      description: IS_MAINNET ? "Daily weather briefing for one city, $0.01 USDC or USDT." : "Daily weather briefing for one city, $0.01 USDC.",
+      description: BRIEFING_DESCRIPTION,
       mimeType: "application/json",
+      extensions: BRIEFING_DISCOVERY,
     },
   };
 }
@@ -65,6 +97,7 @@ export interface AppOptions {
 export function createApp({ facilitator, payTo = SELLER_PAY_TO, briefing = buildBriefing, status }: AppOptions) {
   const server = new x402ResourceServer(facilitator);
   server.register("eip155:*", new ExactEvmScheme());
+  server.registerExtension(bazaarResourceServerExtension);
 
   const app = new Hono();
 
@@ -81,6 +114,7 @@ export function createApp({ facilitator, payTo = SELLER_PAY_TO, briefing = build
       "GET /": "free - this info (HTML in a browser, JSON otherwise)",
       "GET /health": "free - liveness",
       "GET /terms": "free - terms of service, support and refunds",
+      "GET /.well-known/x402": "free - x402 discovery manifest (resources and payment requirements)",
       "GET /status": "free - wallet balances, ERC-8004 identity, session limits and the last daily job, read from Celo",
       "GET /briefing?city=NYC": IS_MAINNET ? "x402 payment required ($0.01 USDC or USDT, scheme exact)" : "x402 payment required ($0.01 USDC, scheme exact)",
     },
@@ -132,6 +166,37 @@ export function createApp({ facilitator, payTo = SELLER_PAY_TO, briefing = build
   });
 
   app.use(paymentMiddleware(buildRoutes(payTo), server));
+
+  // x402 discovery manifest. The accepts are read from the 402 challenge that
+  // /briefing itself returns (same middleware, same config), so the manifest
+  // can never drift from what a buyer is actually asked to pay. Free: it only
+  // probes the paid route without a payment header, nothing is verified or settled.
+  app.get("/.well-known/x402", async (c) => {
+    const origin = new URL(publicUrl(c.req.raw)).origin;
+    const probe = new Request(`${origin}/briefing`, { headers: { accept: "application/json" } });
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const challenge = await Promise.race([
+      Promise.resolve(app.fetch(probe)),
+      new Promise<null>((r) => (timer = setTimeout(() => r(null), 8000))),
+    ])
+      .catch(() => null)
+      .finally(() => clearTimeout(timer));
+    const header = challenge?.status === 402 ? challenge.headers.get("payment-required") : null;
+    if (!header) return c.json({ error: "payment requirements unavailable, try again shortly" }, 503);
+    const required = JSON.parse(Buffer.from(header, "base64").toString("utf8"));
+    return c.json({
+      x402Version: 2,
+      resources: [
+        {
+          resource: `${origin}/briefing`,
+          method: "GET",
+          description: BRIEFING_DESCRIPTION,
+          mimeType: "application/json",
+          accepts: required.accepts,
+        },
+      ],
+    });
+  });
 
   app.get("/briefing", async (c) => {
     const city = resolveCity(c.req.query("city") ?? "NYC") ?? "NYC";
