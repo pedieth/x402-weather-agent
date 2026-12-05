@@ -1,12 +1,17 @@
 {
   "type": "https://eips.ethereum.org/EIPS/eip-8004#registration-v1",
   "name": "x402 Weather Agent",
-  "description": "Pays per request for weather data over x402 on Celo and sells daily weather briefings. Built for Celo Agents Open for Business.",
+  "description": "Buys data and sells weather briefings per request over x402 on Celo, paying from an Altana smart wallet. Built for Celo Agents Open for Business.",
   "services": [
     {
       "name": "briefing",
+      "endpoint": "https://x402-weather-agent.onrender.com",
+      "version": "1.0.0"
+    },
+    {
+      "name": "source",
       "endpoint": "https://github.com/pedieth/x402-weather-agent",
-      "version": "0.1.0"
+      "version": "1.0.0"
     }
   ],
   "registrations": [
