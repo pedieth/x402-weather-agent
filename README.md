@@ -24,6 +24,7 @@ A real person (pedi) needs a daily weather briefing to trade Polymarket weather 
 - **Session:** granted to a saved session key, expires 2026-12-12T13:37:57Z (renewed 2026-12-05); spend caps $0.10/day USDC + $0.10/day USDT, 0.1 CELO/day gas.
 - **Attribution tag:** `celo_94e8e232cbb1`
 - **Ledger:** the landing page and [`/ledger`](https://x402-weather-agent.onrender.com/ledger) list every x402 and MiniPay payment in and out of the wallet, with totals.
+- **Delivery checks:** after each x402 purchase the agent checks what it got back before using it: the daily block number must be a valid JSON-RPC answer for a block that exists on Celo and is less than 3 hours old. The result shows on each purchase in `/ledger` (`delivery: ok`, `failed` with a reason, or `unchecked`) and as counts on `/status`. Results are kept in memory, so purchases from before a restart show as `unchecked`. There is no escrow or automatic refund; this only records whether the seller delivered.
 
 ### Proven live (both sides, mainnet, Nov 28 2026)
 
@@ -35,7 +36,7 @@ A real person (pedi) needs a daily weather briefing to trade Polymarket weather 
 `src/mcp.ts` is a small MCP server (stdio) for Claude Desktop, Cursor or any MCP client. It has two tools:
 
 - `list_cities` - free: cities, price, network and pay-to address.
-- `get_weather_briefing` - buys one briefing for $0.01 over x402 from the live service and returns it with the settlement tx. It pays from your own wallet (`BUYER_PRIVATE_KEY`, holding USDC or USDT on Celo), picks the token the wallet can cover, and refuses any price above `MAX_PAYMENT_USD` (default 0.01). The key only signs the payment locally.
+- `get_weather_briefing` - buys one briefing for $0.01 over x402 from the live service and returns it with the settlement tx. It pays from your own wallet (`BUYER_PRIVATE_KEY`, holding USDC or USDT on Celo), picks the token the wallet can cover, and refuses any price above `MAX_PAYMENT_USD` (default 0.01). The key only signs the payment locally. After paying, the tool checks the briefing (expected fields, the city asked for, generated in the last 3 hours) and returns the result as `delivery`; a failed check is returned as a tool error with the payment details, so the model does not rely on it.
 
 ```bash
 git clone https://github.com/pedieth/x402-weather-agent && cd x402-weather-agent && npm install

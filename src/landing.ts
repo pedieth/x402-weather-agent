@@ -69,13 +69,26 @@ function statusSection(st: AgentStatus | null | undefined, mainnet: boolean) {
     const text =
       j.status === "failed"
         ? `Last run ${esc(j.date)} did not complete; it retries later today.`
-        : `${esc(j.date)}: paid ${esc(j.amount ?? "")} to ${esc(j.seller ?? "")}${j.block ? ` for block ${j.block}` : ""}${j.cities ? `, built ${j.cities} city briefings` : ""}.${link}`;
+        : `${esc(j.date)}: paid ${esc(j.amount ?? "")} to ${esc(j.seller ?? "")}${j.block ? ` for block ${j.block}` : ""}${j.cities ? `, built ${j.cities} city briefings` : ""}.${j.delivery ? ` Delivery check: ${deliveryText(j.delivery)}.` : ""}${link}`;
     rows.push(`<tr><td>Daily job</td><td>${text}</td></tr>`);
+  }
+  const d = st.deliveries;
+  if (d) {
+    const text = d.checked || d.unchecked
+      ? `${d.ok} of ${d.checked + d.unchecked} purchase${d.checked + d.unchecked === 1 ? "" : "s"} delivered what was paid for${d.failed ? `, ${d.failed} failed the check` : ""}${d.unchecked ? `, ${d.unchecked} could not be checked` : ""}, since the last restart.`
+      : "No purchases checked since the last restart.";
+    rows.push(`<tr><td>Delivery checks</td><td>${text} Each purchase's answer is checked for the expected format and fresh data before it is used.</td></tr>`);
   }
   if (!rows.length) return "";
   return `<h2>Live agent status</h2>
 <p>Read from Celo when this page loads. Also available as JSON at <code>/status</code>.</p>
 <table>${rows.join("")}</table>`;
+}
+
+function deliveryText(d: { status: string; reason?: string }) {
+  if (d.status === "ok") return "ok";
+  if (d.status === "failed") return `failed${d.reason ? ` (${esc(d.reason)})` : ""}`;
+  return "not checked";
 }
 
 const usd = (v: string) => (v.startsWith("-") ? `-$${v.slice(1)}` : `$${v}`);
@@ -89,7 +102,7 @@ function ledgerSection(l: Ledger | null | undefined, mainnet: boolean) {
       const who = e.label ? esc(e.label) : `<span class="mono">${esc(short(e.counterparty))}</span>`;
       const tx = mainnet ? `<a href="${CELOSCAN}/tx/${esc(e.tx)}" rel="noopener">${esc(short(e.tx))}</a>` : `<span class="mono">${esc(short(e.tx))}</span>`;
       const sign = e.kind === "sale" ? "+" : "-";
-      const what = e.kind === "purchase" ? `Bought data from ${who}` : e.via === "minipay" ? `Sold a briefing by MiniPay transfer from <span class="mono">${esc(short(e.counterparty))}</span>` : `Sold a briefing to ${who}`;
+      const what = e.kind === "purchase" ? `Bought data from ${who}${e.delivery && e.delivery.status !== "unchecked" ? `<br>Delivery: ${deliveryText(e.delivery)}` : ""}` : e.via === "minipay" ? `Sold a briefing by MiniPay transfer from <span class="mono">${esc(short(e.counterparty))}</span>` : `Sold a briefing to ${who}`;
       return `<tr><td>${esc(e.at.slice(0, 10))}</td><td>${what}</td><td>${sign}${esc(e.amount)} ${esc(e.token)}</td><td>${tx}</td></tr>`;
     })
     .join("");

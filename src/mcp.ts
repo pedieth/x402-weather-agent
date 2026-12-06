@@ -23,6 +23,7 @@ import { ExactEvmScheme } from "@x402/evm/exact/client";
 import { createPublicClient, http, erc20Abi, type LocalAccount, type Address } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { CITIES } from "./briefing.js";
+import { checkBriefing } from "./delivery.js";
 
 export const DEFAULT_URL = "https://x402-weather-agent.onrender.com";
 const RPC_URL = "https://forno.celo.org";
@@ -59,6 +60,7 @@ export interface McpOptions {
   maxUsd?: string;
   // Stablecoin balances of the payer, in base units, used to pick which token to pay with.
   balances?: (owner: Address) => Promise<Record<string, bigint>>;
+  now?: () => number;
 }
 
 async function readBalances(owner: Address): Promise<Record<string, bigint>> {
@@ -117,7 +119,12 @@ export function createMcpServer(opts: McpOptions = {}) {
       const s = JSON.parse(Buffer.from(res.headers.get("payment-response") ?? "", "base64").toString("utf8"));
       payment = { transaction: s.transaction, network: s.network, explorer: s.transaction ? `https://celoscan.io/tx/${s.transaction}` : undefined };
     } catch {}
-    return text({ briefing: body, payment });
+    // Paid already; check what came back before handing it to the model.
+    const delivery = checkBriefing(body, known, { now: (opts.now ?? Date.now)() });
+    if (delivery.status !== "ok") {
+      return text({ warning: `Paid, but the briefing failed the delivery check: ${delivery.reason}. Do not rely on it. Support and refunds: ${base}/terms`, delivery, briefing: body, payment }, true);
+    }
+    return text({ briefing: body, payment, delivery });
   }
 
   // Handles one JSON-RPC message. Returns the response, or null for notifications.
