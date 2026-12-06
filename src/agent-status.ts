@@ -7,6 +7,7 @@ import { getErc8004Agent, decodeErc8004AgentUri } from "@altananetwork/sdk";
 import { IS_MAINNET, RPC_URL, NETWORK_CONFIG, USDC, USDT, SELLER_PAY_TO } from "./config.js";
 import { sessionInfo, type SessionInfo } from "./agent-session.js";
 import { lastJob, type JobReport } from "./agent-job.js";
+import { deliveryCounts } from "./delivery.js";
 
 export const AGENT_ID = IS_MAINNET ? 10170n : 1212n;
 
@@ -35,6 +36,8 @@ export interface AgentStatus {
   reputation: Reputation | null;
   session: SessionInfo | null;
   lastJob: JobReport | null;
+  // Buyer-side delivery checks on the agent's own purchases since the last restart.
+  deliveries: ReturnType<typeof deliveryCounts>;
 }
 
 const client = createPublicClient({ chain: IS_MAINNET ? celo : celoSepolia, transport: http(RPC_URL, { timeout: 8000 }) });
@@ -74,7 +77,7 @@ export async function readReputation(read = client.readContract.bind(client) as 
 }
 
 export async function getAgentStatus(): Promise<AgentStatus> {
-  if (cached && Date.now() - cached.at < TTL_MS) return { ...cached.value, lastJob: lastJob() };
+  if (cached && Date.now() - cached.at < TTL_MS) return { ...cached.value, lastJob: lastJob(), deliveries: deliveryCounts() };
   const wallet = SELLER_PAY_TO;
   const [balances, identity, reputation] = await Promise.all([
     readBalances(wallet).catch(() => null),
@@ -90,6 +93,7 @@ export async function getAgentStatus(): Promise<AgentStatus> {
     reputation,
     session: Number.isFinite(expiry) && expiry > 0 ? sessionInfo(expiry) : null,
     lastJob: lastJob(),
+    deliveries: deliveryCounts(),
   };
   cached = { at: Date.now(), value };
   return value;

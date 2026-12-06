@@ -26,6 +26,7 @@ import {
 import { IS_MAINNET, RPC_URL, NETWORK_CONFIG, CHAIN_ID, USDT } from "./config.js";
 import { loadAgentSession } from "./agent-session.js";
 import { buildBriefing, CITIES } from "./briefing.js";
+import { checkBlockNumberResponse, recordDelivery, type DeliveryCheck } from "./delivery.js";
 
 export const DATA_SELLER_URL = "https://gateway.usebuy.ai/chainstack/celo";
 export const DATA_SELLER_PAY_TO: Address = "0x20faAca5F980E29639A0FCC6dcA6988E18ed333B";
@@ -42,6 +43,8 @@ export interface JobReport {
   block?: number;
   cities?: number;
   error?: string;
+  // What the seller delivered for the payment (see src/delivery.ts).
+  delivery?: DeliveryCheck;
 }
 
 let last: JobReport | null = null;
@@ -102,8 +105,27 @@ async function buyBlockNumber(session: Session) {
   try {
     tx = JSON.parse(Buffer.from(settlement ?? "", "base64").toString("utf8")).transaction;
   } catch {}
-  const result: any = await paid.json();
-  return { tx, block: parseInt(result?.result, 16) };
+  // Paid at this point, so a bad answer is recorded as a failed delivery
+  // instead of thrown.
+  const text = await paid.text().catch(() => "");
+  let result: any = null;
+  try {
+    result = JSON.parse(text);
+  } catch {}
+  const delivery = await checkDelivery(result);
+  const block = typeof result?.result === "string" ? parseInt(result.result, 16) : NaN;
+  return { tx, block: Number.isFinite(block) ? block : undefined, delivery };
+}
+
+// Check the purchased block number against Celo: the block must exist and be
+// from the last few hours. Never throws.
+export async function checkDelivery(result: unknown, blockTime: (n: bigint) => Promise<number | null> = async (n: bigint) => Number((await client.getBlock({ blockNumber: n })).timestamp)): Promise<DeliveryCheck> {
+  try {
+    const { block: _b, ...check } = await checkBlockNumberResponse(result, { blockTime });
+    return check;
+  } catch {
+    return { status: "unchecked", reason: "delivery check could not run", checkedAt: new Date().toISOString() };
+  }
 }
 
 // Keep the ERC-8004 record's service endpoint on the live URL. Reads first and
@@ -148,11 +170,12 @@ export async function runDailyJob(session: Session): Promise<JobReport> {
       last = { date, status: "already-paid", at: new Date().toISOString(), tx: existing.tx, block: existing.block, amount: "0.01 USDT", seller: "Chainstack Celo RPC via buy" };
       return last;
     }
-    const { tx, block } = await buyBlockNumber(session);
+    const { tx, block, delivery } = await buyBlockNumber(session);
+    if (tx) recordDelivery(tx, delivery);
     const briefings = await Promise.allSettled(Object.keys(CITIES).map((c) => buildBriefing(c)));
     const cities = briefings.filter((b) => b.status === "fulfilled").length;
-    last = { date, status: "paid", at: new Date().toISOString(), tx, block, amount: "0.01 USDT", seller: "Chainstack Celo RPC via buy", cities };
-    console.log(`daily job ${date}: paid ${tx ?? "(no tx in response)"} at block ${block}, ${cities} briefings built`);
+    last = { date, status: "paid", at: new Date().toISOString(), tx, block, amount: "0.01 USDT", seller: "Chainstack Celo RPC via buy", cities, delivery };
+    console.log(`daily job ${date}: paid ${tx ?? "(no tx in response)"} at block ${block}, ${cities} briefings built, delivery ${delivery.status}${delivery.reason ? ` (${delivery.reason})` : ""}`);
   } catch (e: any) {
     last = { date, status: "failed", at: new Date().toISOString(), error: String(e?.message ?? e).slice(0, 200) };
     console.error(`daily job ${date} failed: ${last.error}`);

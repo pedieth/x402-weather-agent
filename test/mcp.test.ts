@@ -19,11 +19,11 @@ globalThis.fetch = (async (u: any) => {
 }) as typeof fetch;
 process.on("exit", () => (globalThis.fetch = realFetch));
 
-const fakeBriefing = async (city: string) => ({ city, unit: "F", currentTemp: 70, todayMax: 75, todayMin: 60 });
+const fakeBriefing = async (city: string) => ({ city, unit: "F", generatedAt: new Date().toISOString(), currentTemp: 70, todayMax: 75, todayMin: 60 });
 
-function setup(opts: { balances?: Record<string, bigint>; withKey?: boolean; maxUsd?: string } = {}) {
+function setup(opts: { balances?: Record<string, bigint>; withKey?: boolean; maxUsd?: string; briefing?: (city: string) => Promise<any> } = {}) {
   const { facilitator, calls } = mockFacilitator("eip155:42220");
-  const app = createApp({ facilitator, briefing: fakeBriefing });
+  const app = createApp({ facilitator, briefing: opts.briefing ?? fakeBriefing });
   const account = opts.withKey === false ? null : privateKeyToAccount(generatePrivateKey());
   const server = createMcpServer({
     baseUrl: "http://localhost",
@@ -70,6 +70,7 @@ test("get_weather_briefing pays with the stablecoin the wallet holds and returns
     assert.equal(res.result.isError, undefined, res.result.content[0].text);
     const out = JSON.parse(res.result.content[0].text);
     assert.equal(out.briefing.city, "Miami");
+    assert.equal(out.delivery.status, "ok");
     assert.match(out.payment.transaction, /^0x[0-9a-f]{64}$/);
     assert.match(out.payment.explorer, /^https:\/\/celoscan\.io\/tx\//);
     assert.equal(calls.settle.length, 1);
@@ -110,4 +111,22 @@ test("stdio: the server answers line-delimited JSON-RPC and keeps logs off stdou
   assert.equal(lines.length, 2);
   assert.equal(lines[0].result.serverInfo.name, "x402-weather-agent");
   assert.equal(lines[1].result.tools.length, 2);
+});
+
+test("get_weather_briefing checks the delivery: wrong city or stale data is flagged, the payment is still reported", async () => {
+  const cases: [string, (city: string) => Promise<any>, RegExp][] = [
+    ["wrong city", async () => ({ ...(await fakeBriefing("Boston")) }), /asked for NYC, got Boston/],
+    ["stale", async (city) => ({ ...(await fakeBriefing(city)), generatedAt: new Date(Date.now() - 4 * 3600_000).toISOString() }), /older than 3 hours/],
+    ["no timestamp", async (city) => ({ city, unit: "F", currentTemp: 70 }), /no generatedAt/],
+  ];
+  for (const [name, briefing, why] of cases) {
+    const { call, calls } = setup({ balances: { [USDT.toLowerCase()]: 50_000n }, briefing });
+    const res = await call("get_weather_briefing", { city: "NYC" });
+    assert.equal(res.result.isError, true, name);
+    const out = JSON.parse(res.result.content[0].text);
+    assert.equal(out.delivery.status, "failed", name);
+    assert.match(out.delivery.reason, why, name);
+    assert.match(out.payment.transaction, /^0x[0-9a-f]{64}$/, name);
+    assert.equal(calls.settle.length, 1, name);
+  }
 });

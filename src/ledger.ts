@@ -23,6 +23,7 @@
 import { getAddress, formatUnits, type Address } from "viem";
 import { USDC, USDT, SELLER_PAY_TO, BRIEFING_PRICE } from "./config.js";
 import { DATA_SELLER_PAY_TO } from "./agent-job.js";
+import { deliveryFor, type DeliveryCheck } from "./delivery.js";
 
 export const BLOCKSCOUT_API = "https://celo.blockscout.com/api/v2";
 
@@ -36,6 +37,10 @@ export interface LedgerEntry {
   tx: string;
   block: number;
   at: string; // ISO timestamp from the block
+  // Purchases only: whether the seller delivered what was paid for, from the
+  // buyer-side check in src/delivery.ts. "unchecked" when this process has no
+  // record of it (bought before a restart, or before the check existed).
+  delivery?: Pick<DeliveryCheck, "status" | "reason">;
 }
 
 export interface Ledger {
@@ -141,7 +146,25 @@ export function resetLedgerCache() {
   inflight = null;
 }
 
+// Adds the delivery result to each purchase at read time, so the 5-minute cache
+// never hides a check made after it was filled.
+export function withDeliveries(l: Ledger | null, lookup = deliveryFor): Ledger | null {
+  if (!l) return l;
+  return {
+    ...l,
+    entries: l.entries.map((e) => {
+      if (e.kind !== "purchase") return e;
+      const d = lookup(e.tx);
+      return { ...e, delivery: d ? { status: d.status, ...(d.reason ? { reason: d.reason } : {}) } : { status: "unchecked" as const, reason: "no check recorded since the last restart" } };
+    }),
+  };
+}
+
 export async function getLedger(opts: { wallet?: Address; fetch?: typeof fetch } = {}): Promise<Ledger | null> {
+  return withDeliveries(await readLedger(opts));
+}
+
+async function readLedger(opts: { wallet?: Address; fetch?: typeof fetch } = {}): Promise<Ledger | null> {
   const wallet = opts.wallet ?? SELLER_PAY_TO;
   if (cached && Date.now() - cached.at < TTL_MS) return cached.value;
   if (inflight) return inflight;
