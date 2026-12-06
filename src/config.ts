@@ -68,3 +68,13 @@ export const USDT_DOMAIN = IS_MAINNET
 export const SELLER_PAY_TO = getAddress(
   process.env.SELLER_PAY_TO as `0x${string}`,
 );
+
+// Fee currency adapters for paying the network fee in USDC or USDT (6-decimal
+// tokens are allowlisted through an adapter). From docs.celo.org fee-currencies.
+// Used by the MiniPay page; MiniPay may still pick another stablecoin.
+export const USDC_FEE_ADAPTER = getAddress(
+  IS_MAINNET ? "0x2F25deB3848C207fc8E0c34035B3Ba7fC157602B" : "0xbf1441Ea57f43f35f713431001f35742c88071c7",
+);
+export const USDT_FEE_ADAPTER = getAddress(
+  IS_MAINNET ? "0x0E2A3e05bc9A16F5292A6170456A710cb89C6f72" : "0xbf1441Ea57f43f35f713431001f35742c88071c7", // Sepolia: USDC stands in for USDT
+);

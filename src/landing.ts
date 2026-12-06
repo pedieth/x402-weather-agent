@@ -89,11 +89,12 @@ function ledgerSection(l: Ledger | null | undefined, mainnet: boolean) {
       const who = e.label ? esc(e.label) : `<span class="mono">${esc(short(e.counterparty))}</span>`;
       const tx = mainnet ? `<a href="${CELOSCAN}/tx/${esc(e.tx)}" rel="noopener">${esc(short(e.tx))}</a>` : `<span class="mono">${esc(short(e.tx))}</span>`;
       const sign = e.kind === "sale" ? "+" : "-";
-      return `<tr><td>${esc(e.at.slice(0, 10))}</td><td>${e.kind === "sale" ? "Sold a briefing to" : "Bought data from"} ${who}</td><td>${sign}${esc(e.amount)} ${esc(e.token)}</td><td>${tx}</td></tr>`;
+      const what = e.kind === "purchase" ? `Bought data from ${who}` : e.via === "minipay" ? `Sold a briefing by MiniPay transfer from <span class="mono">${esc(short(e.counterparty))}</span>` : `Sold a briefing to ${who}`;
+      return `<tr><td>${esc(e.at.slice(0, 10))}</td><td>${what}</td><td>${sign}${esc(e.amount)} ${esc(e.token)}</td><td>${tx}</td></tr>`;
     })
     .join("");
   return `<h2>Ledger</h2>
-<p>Every x402 payment the agent has received or made, read from Celo token transfers. Earned <b>${esc(usd(t.earned))}</b> from ${t.sales} sale${t.sales === 1 ? "" : "s"}, spent <b>${esc(usd(t.spent))}</b> on ${t.purchases} purchase${t.purchases === 1 ? "" : "s"}, net <b>${esc(usd(t.net))}</b>. ${esc(l.note)} JSON at <code>/ledger</code>.</p>
+<p>Every payment the agent has received or made over x402 or MiniPay, read from Celo token transfers. Earned <b>${esc(usd(t.earned))}</b> from ${t.sales} sale${t.sales === 1 ? "" : "s"}, spent <b>${esc(usd(t.spent))}</b> on ${t.purchases} purchase${t.purchases === 1 ? "" : "s"}, net <b>${esc(usd(t.net))}</b>. ${esc(l.note)} JSON at <code>/ledger</code>.</p>
 ${rows ? `<table><tr><th>Date (UTC)</th><th>What</th><th>Amount</th><th>Transaction</th></tr>${rows}</table>` : "<p>No x402 payments yet.</p>"}`;
 }
 
@@ -132,6 +133,7 @@ ${mainnet ? '<span class="badge">ERC-8004 agent #10170</span>' : ""}
 <a class="btn primary" href="https://youtu.be/CAu6qM8U3js" rel="noopener">Watch the demo</a>
 <a class="btn" href="https://github.com/pedieth/x402-weather-agent" rel="noopener">Source code</a>
 <a class="btn" href="https://github.com/pedieth/x402-weather-agent/blob/main/docs/DESIGN.md" rel="noopener">Design notes</a>
+<a class="btn" href="/minipay">Pay from MiniPay</a>
 <a class="btn" href="/terms">Terms and support</a>
 </div>
 
@@ -155,7 +157,8 @@ ${ledgerSection(ledger, mainnet)}
 <tr><td><code>GET /</code></td><td>free</td><td>This page in a browser, service info as JSON for agents</td></tr>
 <tr><td><code>GET /health</code></td><td>free</td><td>Liveness probe</td></tr>
 <tr><td><code>GET /status</code></td><td>free</td><td>Wallet balances, identity and reputation, session limits and the last daily job, read from Celo</td></tr>
-<tr><td><code>GET /ledger</code></td><td>free</td><td>x402 sales and purchases with totals, read from Celo</td></tr>
+<tr><td><code>GET /ledger</code></td><td>free</td><td>x402 and MiniPay sales and purchases with totals, read from Celo</td></tr>
+<tr><td><code>GET /minipay</code></td><td>$0.01 transfer</td><td>Mini App page for the MiniPay wallet: pays with a plain USDT or USDC transfer, then <code>POST /minipay/briefing</code> checks it onchain and returns the briefing</td></tr>
 <tr><td><code>GET /terms</code></td><td>free</td><td>Terms of service, support and refunds</td></tr>
 <tr><td><code>GET /briefing?city=NYC</code></td><td>x402, $0.01 ${tokens}</td><td>JSON briefing for one city</td></tr>
 </table>
