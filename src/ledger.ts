@@ -6,6 +6,14 @@
 // fees, funding a test buyer, moving funds to itself) are not trade and are left
 // out.
 //
+// MiniPay sales are the one exception: MiniPay cannot sign EIP-3009, so its
+// buyers pay with a plain transfer() of exactly the briefing price (see
+// src/minipay.ts). An incoming direct transfer of exactly $0.01 is counted as a
+// sale labelled "MiniPay transfer". Funding the wallet uses other amounts and
+// stays out. This is a rule on the chain data, not a record of redemptions
+// (those live only in memory), so a $0.01 transfer that was never redeemed
+// still counts: the agent was paid either way.
+//
 // Source: the Celo Blockscout API, which indexes the chain's token transfers and
 // answers the wallet's whole history in one request. A full RPC log scan would
 // need hundreds of getLogs calls on the public node (5,000-block limit), which
@@ -13,7 +21,7 @@
 // read keeps serving the last good copy, and callers race it against a timeout,
 // so the landing page never waits on it.
 import { getAddress, formatUnits, type Address } from "viem";
-import { USDC, USDT, SELLER_PAY_TO } from "./config.js";
+import { USDC, USDT, SELLER_PAY_TO, BRIEFING_PRICE } from "./config.js";
 import { DATA_SELLER_PAY_TO } from "./agent-job.js";
 
 export const BLOCKSCOUT_API = "https://celo.blockscout.com/api/v2";
@@ -24,6 +32,7 @@ export interface LedgerEntry {
   amount: string; // decimal, 6 dp
   counterparty: Address;
   label?: string;
+  via: "x402" | "minipay";
   tx: string;
   block: number;
   at: string; // ISO timestamp from the block
@@ -57,10 +66,13 @@ export function toEntries(items: any[], wallet: Address): LedgerEntry[] {
   const seen = new Set<string>();
   for (const it of items) {
     const token = tokens[String(it?.token?.address_hash ?? it?.token?.address ?? "").toLowerCase()];
-    if (!token || it?.method !== "transferWithAuthorization") continue;
+    if (!token) continue;
     const from = String(it?.from?.hash ?? "").toLowerCase();
     const to = String(it?.to?.hash ?? "").toLowerCase();
     if (from === to) continue;
+    const isX402 = it?.method === "transferWithAuthorization";
+    const isMiniPay = it?.method === "transfer" && to === me && String(it?.total?.value ?? "") === BRIEFING_PRICE;
+    if (!isX402 && !isMiniPay) continue;
     const kind = to === me ? "sale" : from === me ? "purchase" : null;
     if (!kind) continue;
     const key = `${it.transaction_hash}:${it.log_index}`;
@@ -72,7 +84,8 @@ export function toEntries(items: any[], wallet: Address): LedgerEntry[] {
       token,
       amount: Number(formatUnits(BigInt(it?.total?.value ?? 0), 6)).toFixed(2),
       counterparty,
-      ...(KNOWN[counterparty.toLowerCase()] ? { label: KNOWN[counterparty.toLowerCase()] } : {}),
+      ...(KNOWN[counterparty.toLowerCase()] ? { label: KNOWN[counterparty.toLowerCase()] } : isMiniPay ? { label: "MiniPay transfer" } : {}),
+      via: isMiniPay ? "minipay" : "x402",
       tx: String(it.transaction_hash),
       block: Number(it.block_number),
       at: String(it.timestamp),
@@ -98,7 +111,7 @@ export function summarize(entries: LedgerEntry[], wallet: Address, stale = false
       net: fmt(earned - spent),
     },
     entries: entries.slice(0, 20),
-    note: "x402 settlements only (EIP-3009 transfers of USDC and USDT, in USD). Relay gas fees and wallet funding are not included.",
+    note: "x402 settlements (EIP-3009 transfers of USDC and USDT) and MiniPay sales (direct $0.01 transfers to the agent), in USD. Relay gas fees and wallet funding are not included.",
   };
 }
 

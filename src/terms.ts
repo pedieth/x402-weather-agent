@@ -40,10 +40,11 @@ li{margin:0 0 6px}
 </ul>
 
 <h2>Payments</h2>
-<p>Payments are made with the x402 protocol and settle onchain on Celo through the Celo x402 facilitator. There are no accounts, subscriptions or stored payment details. A settled payment is final.</p>
+<p>Payments are made with the x402 protocol (or, from MiniPay, a plain transfer, see below) and settle onchain on Celo through the Celo x402 facilitator. There are no accounts, subscriptions or stored payment details. A settled payment is final.</p>
 
 <h2>Failed calls and refunds</h2>
 <p>A payment is settled only after the briefing is ready. If the weather data cannot be fetched, the service answers HTTP 502 and does not settle the payment. If you paid for a call that did not return a 2xx response, open a GitHub issue with the transaction hash. If the payment settled and no briefing was delivered, it will be refunded manually to the paying address.</p>
+<p>MiniPay payments at /minipay are plain transfers checked onchain, not x402 settlements, so they cannot wait for the briefing. If you paid from MiniPay and did not get a briefing, first retry from the page with the same transaction within 30 minutes. If that does not work, open a GitHub issue with the transaction hash and it will be refunded manually to the paying address.</p>
 
 <h2>Data sources and licences</h2>
 <ul>

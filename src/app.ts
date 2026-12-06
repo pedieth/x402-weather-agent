@@ -9,6 +9,8 @@
 //   GET /status          -> free, live agent status read from Celo
 //   GET /ledger          -> free, x402 sales and purchases read from Celo
 //   GET /briefing?city=  -> x402-paid, $0.01 USDC or USDT on Celo
+//   GET /minipay         -> free, Mini App page for the MiniPay wallet
+//   POST /minipay/briefing -> one briefing per verified $0.01 USDT/USDC transfer
 import { Hono } from "hono";
 import { paymentMiddleware, x402ResourceServer } from "@x402/hono";
 import { ExactEvmScheme } from "@x402/evm/exact/server";
@@ -21,6 +23,8 @@ import { termsHtml } from "./terms.js";
 import type { AgentStatus } from "./agent-status.js";
 import type { Ledger } from "./ledger.js";
 import { publicUrl } from "./public-url.js";
+import { miniPayHtml } from "./minipay-page.js";
+import { RedeemedStore, verifyMiniPayPayment, viemChainReader, type ChainReader } from "./minipay.js";
 
 // One description for the 402 challenge, the bazaar listing and the discovery manifest.
 export const BRIEFING_DESCRIPTION = `Two-day weather briefing for one of 12 cities (${Object.keys(CITIES).join(", ")}), chosen with ?city=. Returns the current temperature, today's and tomorrow's high and low, and the chance of rain (US cities) or expected rain in mm. Data from the US National Weather Service and MET Norway.`;
@@ -97,9 +101,14 @@ export interface AppOptions {
   status?: () => Promise<AgentStatus | null>;
   // x402 sales and purchases read from Celo. Optional for the same reason.
   ledger?: () => Promise<Ledger | null>;
+  // Chain reads for MiniPay payment checks. Defaults to viem on Forno; tests
+  // pass a fake. `redeemed` and `now` are injectable for the same reason.
+  chain?: ChainReader;
+  redeemed?: RedeemedStore;
+  now?: () => number;
 }
 
-export function createApp({ facilitator, payTo = SELLER_PAY_TO, briefing = buildBriefing, status, ledger }: AppOptions) {
+export function createApp({ facilitator, payTo = SELLER_PAY_TO, briefing = buildBriefing, status, ledger, chain, redeemed = new RedeemedStore(), now = Date.now }: AppOptions) {
   const server = new x402ResourceServer(facilitator);
   server.register("eip155:*", new ExactEvmScheme());
   server.registerExtension(bazaarResourceServerExtension);
@@ -122,6 +131,8 @@ export function createApp({ facilitator, payTo = SELLER_PAY_TO, briefing = build
       "GET /.well-known/x402": "free - x402 discovery manifest (resources and payment requirements)",
       "GET /status": "free - wallet balances, ERC-8004 identity and reputation, session limits and the last daily job, read from Celo",
       "GET /ledger": "free - x402 sales and purchases with totals, read from Celo",
+      "GET /minipay": "free - Mini App page for the MiniPay wallet (pays with a plain $0.01 USDT or USDC transfer)",
+      "POST /minipay/briefing": "body {tx, city} - the briefing for a verified $0.01 USDT or USDC transfer to payTo, one per transaction, within 30 minutes",
       "GET /briefing?city=NYC": IS_MAINNET ? "x402 payment required ($0.01 USDC or USDT, scheme exact)" : "x402 payment required ($0.01 USDC, scheme exact)",
     },
     cities: Object.keys(CITIES),
@@ -154,6 +165,39 @@ export function createApp({ facilitator, payTo = SELLER_PAY_TO, briefing = build
   app.get("/ledger", async (c) => {
     const l = await readLedger();
     return l ? c.json(l) : c.json({ error: "ledger unavailable" }, 503);
+  });
+
+  // MiniPay: no typed-data signing there, so no x402. The page pays with a
+  // plain transfer and this route checks it onchain. See src/minipay.ts.
+  app.get("/minipay", (c) => c.html(miniPayHtml({ payTo, cities: Object.keys(CITIES) })));
+  let chainReader = chain;
+  app.post("/minipay/briefing", async (c) => {
+    const body: any = await c.req.json().catch(() => null);
+    const tx = typeof body?.tx === "string" ? body.tx.trim() : "";
+    const city = resolveCity(typeof body?.city === "string" ? body.city : "");
+    if (!city) return c.json({ error: "unknown or missing city", cities: Object.keys(CITIES) }, 400);
+    if (!/^0x[0-9a-fA-F]{64}$/.test(tx)) return c.json({ error: "tx must be a 0x-prefixed 32-byte transaction hash" }, 400);
+    if (!redeemed.claim(tx)) return c.json({ error: "this payment was already used for a briefing" }, 409);
+    chainReader ??= viemChainReader();
+    let result;
+    try {
+      result = await verifyMiniPayPayment(tx, { payTo: payTo as `0x${string}`, chain: chainReader, now });
+    } catch {
+      result = { ok: false as const, status: 503 as const, error: "could not verify the payment right now" };
+    }
+    if (!result.ok) {
+      redeemed.release(tx);
+      return c.json({ error: result.error }, result.status);
+    }
+    try {
+      const out = await briefing(city);
+      c.header("x-payment-tx", tx);
+      return c.json(out as any);
+    } catch (e: any) {
+      // Free the payment so the same transaction can be retried.
+      redeemed.release(tx);
+      return c.json({ error: e.message, retry: "the payment is still valid, send the same tx again" }, 502);
+    }
   });
 
   app.get("/", async (c) => {

@@ -23,7 +23,7 @@ A real person (pedi) needs a daily weather briefing to trade Polymarket weather 
 - **ERC-8004 agent ID:** 10170 - [registration tx](https://celoscan.io/tx/0x8ea7d2dee86cecae4f861fb7c594e2e78f32e988dc1a04e63bc44573d4fd49d7)
 - **Session:** granted to a saved session key, expires 2026-12-12T13:37:57Z (renewed 2026-12-05); spend caps $0.10/day USDC + $0.10/day USDT, 0.1 CELO/day gas.
 - **Attribution tag:** `celo_94e8e232cbb1`
-- **Ledger:** the landing page and [`/ledger`](https://x402-weather-agent.onrender.com/ledger) list every x402 payment in and out of the wallet, with totals.
+- **Ledger:** the landing page and [`/ledger`](https://x402-weather-agent.onrender.com/ledger) list every x402 and MiniPay payment in and out of the wallet, with totals.
 
 ### Proven live (both sides, mainnet, Nov 28 2026)
 
@@ -57,6 +57,12 @@ Claude Desktop (`claude_desktop_config.json`), with the path to your clone:
 
 Use a separate wallet with a small balance for this. Without `BUYER_PRIVATE_KEY` the server still starts and `list_cities` works. `WEATHER_AGENT_URL` points it at another deployment.
 
+## Pay from MiniPay
+
+[MiniPay](https://minipay.to) cannot sign the EIP-3009 authorization that x402 uses, so it gets its own page: [/minipay](https://x402-weather-agent.onrender.com/minipay). Open it inside MiniPay, pick a city and pay. The page sends a plain $0.01 USDT (or USDC) transfer to the agent wallet, then posts the transaction hash to `POST /minipay/briefing`, which checks it on Celo and returns the briefing.
+
+A transfer unlocks one briefing if it is a successful direct `transfer` of at least $0.01 to the agent wallet, mined in the last 30 minutes, and not used before. Receipts are read from Forno with the Celo Blockscout API as a fallback. Used hashes are kept in memory, so a restart inside the 30-minute window could let one hash be used twice; at $0.01 that is accepted. MiniPay sales show in the ledger as "MiniPay transfer".
+
 ## Where agents can find it
 
 - [agent402.tools](https://agent402.tools/celo): listed on the Celo x402 index, crawled from `/.well-known/x402`.
@@ -75,7 +81,9 @@ Base URL: **https://x402-weather-agent.onrender.com** (Celo mainnet, `eip155:422
 | `GET /health` | free | `{"ok":true,...}` liveness probe, no upstream calls |
 | `GET /terms` | free | Terms of service, support and refunds (HTML) |
 | `GET /status` | free | Wallet balances, ERC-8004 identity and reputation, session limits and the last daily job, read from Celo (cached 60 s) |
-| `GET /ledger` | free | Every x402 sale and purchase the agent has made, with Celoscan tx hashes and totals earned, spent and net, read from Celo token transfers (cached 5 min) |
+| `GET /ledger` | free | Every x402 and MiniPay sale and purchase the agent has made, with Celoscan tx hashes and totals earned, spent and net, read from Celo token transfers (cached 5 min) |
+| `GET /minipay` | $0.01 transfer | Page for the MiniPay wallet: pays with a plain USDT or USDC transfer instead of x402 (see [Pay from MiniPay](#pay-from-minipay)) |
+| `POST /minipay/briefing` | free to call | Body `{"tx":"0x...","city":"NYC"}`. Checks the transfer onchain and returns the briefing, once per transaction. `404` if the transaction is not found, `402` if it is not a valid payment, `409` if already used, `410` if older than 30 minutes |
 | `GET /.well-known/x402` | free | x402 discovery manifest for crawlers and indexes: the `/briefing` resource with the same `accepts` its 402 returns |
 | `GET /briefing?city=NYC` | **x402, $0.01** (USDC `0xcebA9300f2b948710d2653dD7B07f33A8B32118C` or USDT `0x48065fbBE25f71C9282ddf5e1cD6D6A887483D5e`, scheme `exact`, EIP-3009) | JSON weather briefing for one city: current temperature, today's and tomorrow's high and low, chance of rain. Unknown cities get a free `400` before any payment is asked; a bare `/briefing` with no city returns the normal `402`, so crawlers can read the price. The 402 also carries the x402 Bazaar discovery extension (input and output schema) |
 
