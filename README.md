@@ -2,34 +2,34 @@
 
 An agent that pays per request for weather data over [x402](https://x402.org) on Celo - and sells its briefing the same way.
 
-Built for Celo's **Agents Open for Business** hackathon (Nov 20 - Dec 7, 2026), **Altana Smart Agentic Wallets** track. **Live on Celo mainnet.**
+Built for Celo's Agents Open for Business hackathon (Nov 20 - Dec 7, 2026), Altana Smart Agentic Wallets track. Live on Celo mainnet.
 
-**Demo video:** https://youtu.be/CAu6qM8U3js  
-**Live demo:** https://x402-weather-agent.onrender.com
+Demo video: https://youtu.be/CAu6qM8U3js  
+Live demo: https://x402-weather-agent.onrender.com
 
 ## What it does
 
-A real person (pedi) needs a daily weather briefing to trade Polymarket weather markets. This agent does that job end to end, paying its own way:
+I built it to get a daily weather briefing for Polymarket weather markets. The agent does that job end to end and pays its own way:
 
-1. **Buys** forecast data per request over x402, from its own Altana smart wallet - under a session key with a spend cap, a contract allowlist, and an expiry granted by its owner. No keys, no subscriptions.
-2. **Sells** the finished briefing per request over x402 ($0.01 USDC or USDT).
-3. **Registers** itself on ERC-8004 so other agents can discover and rate it.
-4. **Works every day on its own**: once a day the hosted service pays a third-party x402 seller $0.01 USDT for fresh Celo chain data and builds its user's twelve-city briefing. It checks the chain first so it never pays twice in a day, and the session cap bounds it regardless.
-5. **Tags** its direct transactions with an ERC-8021 attribution suffix ([tagged tx](https://celoscan.io/tx/0x67cc686eed922428e382e1dcd32a7ef76374f0db062670765b1a0ef9ea59f1a4)). Relay transactions and x402 settlements cannot carry the tag yet; see [design notes](docs/DESIGN.md).
+1. Buys forecast data per request over x402, from its own Altana smart wallet - under a session key with a spend cap, a contract allowlist, and an expiry granted by its owner. No keys, no subscriptions.
+2. Sells the finished briefing per request over x402 ($0.01 USDC or USDT).
+3. Registers itself on ERC-8004 so other agents can discover and rate it.
+4. Runs daily on its own: once a day the hosted service pays a third-party x402 seller $0.01 USDT for fresh Celo chain data and builds its user's twelve-city briefing. It checks the chain first so it never pays twice in a day, and the session cap bounds it regardless.
+5. Tags its direct transactions with an ERC-8021 attribution suffix ([tagged tx](https://celoscan.io/tx/0x67cc686eed922428e382e1dcd32a7ef76374f0db062670765b1a0ef9ea59f1a4)). Relay transactions and x402 settlements cannot carry the tag yet; see [design notes](docs/DESIGN.md).
 
 ## Live on mainnet
 
-- **Agent wallet (Altana smart wallet):** [`0x604052C4C5E1b179B24F470aC9eBdFcC2E8ADc51`](https://celoscan.io/address/0x604052C4C5E1b179B24F470aC9eBdFcC2E8ADc51)
-- **ERC-8004 agent ID:** 10170 - [registration tx](https://celoscan.io/tx/0x8ea7d2dee86cecae4f861fb7c594e2e78f32e988dc1a04e63bc44573d4fd49d7)
-- **Session:** granted to a saved session key, expires 2026-12-12T13:37:57Z (renewed 2026-12-05); spend caps $0.10/day USDC + $0.10/day USDT, 0.1 CELO/day gas.
-- **Attribution tag:** `celo_94e8e232cbb1`
-- **Ledger:** the landing page and [`/ledger`](https://x402-weather-agent.onrender.com/ledger) list every x402 and MiniPay payment in and out of the wallet, with totals.
-- **Delivery checks:** after each x402 purchase the agent checks what it got back before using it: the daily block number must be a valid JSON-RPC answer for a block that exists on Celo and is less than 3 hours old. The result shows on each purchase in `/ledger` (`delivery: ok`, `failed` with a reason, or `unchecked`) and as counts on `/status`. Results are kept in memory, so purchases from before a restart show as `unchecked`. There is no escrow or automatic refund; this only records whether the seller delivered.
+- Agent wallet (Altana smart wallet): [`0x604052C4C5E1b179B24F470aC9eBdFcC2E8ADc51`](https://celoscan.io/address/0x604052C4C5E1b179B24F470aC9eBdFcC2E8ADc51)
+- ERC-8004 agent ID: 10170 - [registration tx](https://celoscan.io/tx/0x8ea7d2dee86cecae4f861fb7c594e2e78f32e988dc1a04e63bc44573d4fd49d7)
+- Session: granted to a saved session key, expires 2026-12-12; spend caps $0.10/day USDC + $0.10/day USDT, 0.1 CELO/day gas.
+- Attribution tag: `celo_94e8e232cbb1`
+- Ledger: the landing page and [`/ledger`](https://x402-weather-agent.onrender.com/ledger) list every x402 and MiniPay payment in and out of the wallet, with totals.
+- Delivery checks: after each x402 purchase the agent checks what it got back before using it: the daily block number must be a valid JSON-RPC answer for a block that exists on Celo and is less than 3 hours old. The result shows on each purchase in `/ledger` (`delivery: ok`, `failed` with a reason, or `unchecked`) and as counts on `/status`. Results are kept in memory, so purchases from before a restart show as `unchecked`. There is no escrow or automatic refund; this only records whether the seller delivered.
 
-### Proven live (both sides, mainnet, Nov 28 2026)
+### Verified on mainnet (both sides, Nov 28 2026)
 
-- **Buy:** the agent paid **$0.01 USDT** to [buy](https://usebuy.ai) for Chainstack Celo RPC data via its session - [settlement tx](https://celoscan.io/tx/0xcbfc92f3b31a00fd4a280641402ccf48bcc15ebe963b3cf7cf101b2bd133918b) (block 83971791), real RPC result returned.
-- **Sell:** the seller sold a real NYC briefing for **$0.01 USDT** to a third-party buyer - [settlement tx](https://celoscan.io/tx/0x9a62bc14293a10b8cd84cfd5623feca76534ebc073031f9f944b12223336aa51) (block 83972164).
+- Buy: the agent paid $0.01 USDT to [buy](https://usebuy.ai) for Chainstack Celo RPC data via its session - [settlement tx](https://celoscan.io/tx/0xcbfc92f3b31a00fd4a280641402ccf48bcc15ebe963b3cf7cf101b2bd133918b) (block 83971791), real RPC result returned.
+- Sell: the seller sold a real NYC briefing for $0.01 USDT to a third-party buyer - [settlement tx](https://celoscan.io/tx/0x9a62bc14293a10b8cd84cfd5623feca76534ebc073031f9f944b12223336aa51) (block 83972164).
 
 ## Use it from an MCP client
 
@@ -67,14 +67,13 @@ A transfer unlocks one briefing if it is a successful direct `transfer` of at le
 ## Where agents can find it
 
 - [agent402.tools](https://agent402.tools/celo): listed on the Celo x402 index, crawled from `/.well-known/x402`.
-- buy catalog: listing requested in [celo-org/buy-skill#113](https://github.com/celo-org/buy-skill/pull/113), pending maintainer review.
 - ERC-8004: agent id 10170 on Celo mainnet, pointing at the live endpoint.
 
 ## Public endpoints (for agents)
 
-Base URL: **https://x402-weather-agent.onrender.com** (Celo mainnet, `eip155:42220`).
+Base URL: https://x402-weather-agent.onrender.com (Celo mainnet, `eip155:42220`).
 
-> Hosted on Render's free tier: after ~15 min idle the instance sleeps and the **first request takes ~30-60 s** while it wakes (measured 32.8 s on 2026-12-05). Use a client timeout of at least 90 s for the first call; after that responses take well under a second.
+> Hosted on Render's free tier: after ~15 min idle the instance sleeps and the first request takes about 30-60 s while it wakes. Use a client timeout of at least 90 s for the first call; after that responses take well under a second.
 
 | Route | Payment | What it returns |
 |---|---|---|
@@ -82,19 +81,19 @@ Base URL: **https://x402-weather-agent.onrender.com** (Celo mainnet, `eip155:422
 | `GET /health` | free | `{"ok":true,...}` liveness probe, no upstream calls |
 | `GET /terms` | free | Terms of service, support and refunds (HTML) |
 | `GET /status` | free | Wallet balances, ERC-8004 identity and reputation, session limits and the last daily job, read from Celo (cached 60 s) |
-| `GET /ledger` | free | Every x402 and MiniPay sale and purchase the agent has made, with Celoscan tx hashes and totals earned, spent and net, read from Celo token transfers (cached 5 min) |
+| `GET /ledger` | free | Every x402 and MiniPay sale and purchase the agent has made, with Celoscan tx hashes and totals received, spent and net, read from Celo token transfers (cached 5 min) |
 | `GET /minipay` | $0.01 transfer | Page for the MiniPay wallet: pays with a plain USDT or USDC transfer instead of x402 (see [Pay from MiniPay](#pay-from-minipay)) |
 | `POST /minipay/briefing` | free to call | Body `{"tx":"0x...","city":"NYC"}`. Checks the transfer onchain and returns the briefing, once per transaction. `404` if the transaction is not found, `402` if it is not a valid payment, `409` if already used, `410` if older than 30 minutes |
 | `GET /.well-known/x402` | free | x402 discovery manifest for crawlers and indexes: the `/briefing` resource with the same `accepts` its 402 returns |
-| `GET /briefing?city=NYC` | **x402, $0.01** (USDC `0xcebA9300f2b948710d2653dD7B07f33A8B32118C` or USDT `0x48065fbBE25f71C9282ddf5e1cD6D6A887483D5e`, scheme `exact`, EIP-3009) | JSON weather briefing for one city: current temperature, today's and tomorrow's high and low, chance of rain. Unknown cities get a free `400` before any payment is asked; a bare `/briefing` with no city returns the normal `402`, so crawlers can read the price. The 402 also carries the x402 Bazaar discovery extension (input and output schema) |
+| `GET /briefing?city=NYC` | x402, $0.01 (USDC `0xcebA9300f2b948710d2653dD7B07f33A8B32118C` or USDT `0x48065fbBE25f71C9282ddf5e1cD6D6A887483D5e`, scheme `exact`, EIP-3009) | JSON weather briefing for one city: current temperature, today's and tomorrow's high and low, chance of rain. Unknown cities get a free `400` before any payment is asked; a bare `/briefing` with no city returns the normal `402`, so crawlers can read the price. The 402 also carries the x402 Bazaar discovery extension (input and output schema) |
 
 Cities (case-insensitive): `NYC, Chicago, Miami, Houston, LA, Boston, SF, Denver, Seattle, Atlanta, London, Toronto`. US cities are in Fahrenheit, London and Toronto in Celsius. Forecasts are cached for 10 minutes.
 
-**Data sources.** US cities come from the US National Weather Service (`api.weather.gov`, public domain), with MET Norway as a fallback. London and Toronto come from MET Norway Locationforecast 2.0 (`api.met.no`); data from MET Norway, licensed under [NLOD 2.0 and CC BY 4.0](https://api.met.no/doc/License), and those briefings carry an `attribution` field. MET Norway gives precipitation amounts (`precipMmToday`, `precipMmTomorrow`) rather than a chance of rain, so `precipChanceToday` and `precipChanceTomorrow` are only set for NWS data. Only sources whose terms allow commercial resale are used; CI enforces this.
+Data sources: US cities come from the US National Weather Service (`api.weather.gov`, public domain), with MET Norway as a fallback. London and Toronto come from MET Norway Locationforecast 2.0 (`api.met.no`); data from MET Norway, licensed under [NLOD 2.0 and CC BY 4.0](https://api.met.no/doc/License), and those briefings carry an `attribution` field. MET Norway gives precipitation amounts (`precipMmToday`, `precipMmTomorrow`) rather than a chance of rain, so `precipChanceToday` and `precipChanceTomorrow` are only set for NWS data. Only sources whose terms allow commercial resale are used; CI enforces this.
 
-**Terms and support:** `GET /terms` on the live service and [`docs/TERMS.md`](docs/TERMS.md). Support is through [GitHub issues](https://github.com/pedieth/x402-weather-agent/issues). Payments go to the agent wallet `0x604052C4C5E1b179B24F470aC9eBdFcC2E8ADc51`; the Celo x402 facilitator (`https://api.x402.celo.org`) verifies and settles.
+Terms and support: `GET /terms` on the live service and [`docs/TERMS.md`](docs/TERMS.md). Support is through [GitHub issues](https://github.com/pedieth/x402-weather-agent/issues). Payments go to the agent wallet `0x604052C4C5E1b179B24F470aC9eBdFcC2E8ADc51`; the Celo x402 facilitator (`https://api.x402.celo.org`) verifies and settles.
 
-**How an agent buys a briefing**
+### How an agent buys a briefing
 
 1. `GET /briefing?city=NYC` -> `402 Payment Required`. The base64 JSON in the `PAYMENT-REQUIRED` header lists the `accepts` options (network, asset, `amount: "10000"` = $0.01 at 6 decimals, `payTo`, EIP-712 domain in `extra`).
 2. Sign an EIP-3009 `TransferWithAuthorization` for one option and retry the same URL with the `PAYMENT-SIGNATURE` header (any x402 v2 client does this for you).
@@ -116,12 +115,12 @@ const client = new x402Client().register("eip155:*", new ExactEvmScheme(account)
 const res = await wrapFetchWithPayment(fetch, client)("https://x402-weather-agent.onrender.com/briefing?city=NYC");
 ```
 
-**Hosting notes:** start command `npm start` (= `tsx src/seller.ts`); the server binds `0.0.0.0` and `process.env.PORT`; health check path `/health`. Env: `X402_NETWORK=mainnet`, `SELLER_PAY_TO`, `X402_API_KEY`. Optional, for the daily job: `AGENT_SESSION_PRIVATE_KEY` (the session key only, never the admin key) and `AGENT_SESSION_EXPIRY` (unix seconds); `AGENT_JOB_HOUR` (UTC, default 6) and `AGENT_JOB=off` to disable. Behind a proxy the `resource` URL in the 402 response is built from `X-Forwarded-Proto` / `X-Forwarded-Host`; set `PUBLIC_BASE_URL` (for example `https://x402-weather-agent.onrender.com`) if your proxy does not send them.
+Hosting notes: start command `npm start` (= `tsx src/seller.ts`); the server binds `0.0.0.0` and `process.env.PORT`; health check path `/health`. Env: `X402_NETWORK=mainnet`, `SELLER_PAY_TO`, `X402_API_KEY`. Optional, for the daily job: `AGENT_SESSION_PRIVATE_KEY` (the session key only, never the admin key) and `AGENT_SESSION_EXPIRY` (unix seconds); `AGENT_JOB_HOUR` (UTC, default 6) and `AGENT_JOB=off` to disable. Behind a proxy the `resource` URL in the 402 response is built from `X-Forwarded-Proto` / `X-Forwarded-Host`; set `PUBLIC_BASE_URL` (for example `https://x402-weather-agent.onrender.com`) if your proxy does not send them.
 
 ## Tests
 
 ```bash
-npm test        # 50 tests, offline: no secrets, no RPC, facilitator and weather APIs mocked
+npm test        # offline: no secrets, no RPC, facilitator and weather APIs mocked
 npm run build   # tsc --noEmit over src/ and test/
 ```
 
