@@ -1,5 +1,9 @@
 # x402 Weather Agent
 
+<p align="center">
+  <img src="assets/logo.png" alt="x402 Weather Agent" width="120">
+</p>
+
 An agent that pays per request for weather data over [x402](https://x402.org) on Celo - and sells its briefing the same way.
 
 Built for Celo's Agents Open for Business hackathon (Nov 20 - Dec 7, 2026), Altana Smart Agentic Wallets track. Live on Celo mainnet.
