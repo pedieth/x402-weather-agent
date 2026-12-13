@@ -3,12 +3,14 @@
 // a weather host that is not on the allowlist.
 //   api.weather.gov - US National Weather Service, public domain
 //   api.met.no      - MET Norway, NLOD 2.0 / CC BY 4.0, commercial use with attribution
+//   aviationweather.gov - NOAA Aviation Weather Center (METAR observations for
+//                     /market-brief), US government work, public domain
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
-const ALLOWED_WEATHER_HOSTS = new Set(["api.weather.gov", "api.met.no"]);
+const ALLOWED_WEATHER_HOSTS = new Set(["api.weather.gov", "api.met.no", "aviationweather.gov"]);
 // This service's own hosts: they match the name pattern but are not data sources.
 const OWN_HOSTS = new Set(["x402-weather-agent.onrender.com"]);
 // Hosts that look like a weather data provider by name, plus known providers.

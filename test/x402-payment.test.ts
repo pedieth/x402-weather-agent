@@ -264,7 +264,7 @@ test("GET /.well-known/x402 is free and lists /briefing with the same accepts as
   assert.equal(res.headers.get("payment-required"), null);
   const manifest = await res.json();
   assert.equal(manifest.x402Version, 2);
-  assert.equal(manifest.resources.length, 1);
+  assert.equal(manifest.resources.length, 2);
   const [r] = manifest.resources;
   assert.equal(r.resource, "http://localhost/briefing");
   assert.equal(r.method, "GET");

@@ -371,3 +371,27 @@ test("NWS grid lookup (/points) is fetched once per city, not on every refresh",
   assert.equal(seen.filter((x) => x.url.includes("/points/")).length, 1);
   assert.equal(seen.filter((x) => x.url.endsWith("/forecast")).length, 2);
 });
+
+test("forecast point: a settlement-station briefing uses the station's coordinates, is cached apart, and the default is unchanged", async () => {
+  const { today, off } = days("America/New_York");
+  nwsRoutes([{ startTime: `${today}T06:00:00${off}`, temperature: 55, temperatureUnit: "F", isDaytime: true, probabilityOfPrecipitation: { value: 0 } }], 50);
+  const station = await buildBriefing("NYC", { lat: 40.77945, lon: -73.88027, station: "KLGA" });
+  assert.deepEqual(station.point, { lat: 40.77945, lon: -73.88027, station: "KLGA" });
+  assert.ok(seen.some((s) => s.url.includes("api.weather.gov/points/40.77945,-73.88027")));
+  const before = seen.length;
+  const city = await buildBriefing("NYC");
+  assert.equal(city.point, undefined, "the default /briefing shape is unchanged");
+  assert.ok(seen.slice(before).some((s) => s.url.includes("api.weather.gov/points/40.78,-73.97")), "the city point is still the default");
+  const again = seen.length;
+  await buildBriefing("NYC", { lat: 40.77945, lon: -73.88027, station: "KLGA" });
+  assert.equal(seen.length, again, "the station briefing is served from its own cache entry");
+});
+
+test("forecast point: a non-US station goes to MET Norway at the station's coordinates", async () => {
+  const { today, off } = days("Europe/London");
+  routes.push((u) => (u.includes("api.met.no") ? json(metSeries([{ at: localNoon(today, off), c: 9, mm: 0 }])) : undefined));
+  const b = await buildBriefing("London", { lat: 51.505, lon: 0.055, station: "EGLC" });
+  assert.equal(b.todayMax, 9);
+  assert.equal(b.point?.station, "EGLC");
+  assert.ok(seen.some((s) => s.url.includes("lat=51.505&lon=0.055")));
+});

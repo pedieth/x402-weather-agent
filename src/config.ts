@@ -54,6 +54,18 @@ export const FACILITATOR_URL = IS_MAINNET
 // Price of one briefing: $0.01 USDC = 10000 base units (6 decimals).
 export const BRIEFING_PRICE = "10000";
 
+// Price of one market brief (/market-brief and the get_market_brief MCP tool):
+// $0.03 = 30000 base units.
+export const MARKET_BRIEF_PRICE = "30000";
+
+// ERC-8021 attribution (builder) code assigned to this agent at enrollment,
+// declared in every 402 response through the x402 builder-code extension.
+export const BUILDER_CODE = "celo_94e8e232cbb1";
+
+// Canonical public origin, used where an absolute URL is required regardless of
+// the request (icon URLs in 402 metadata, the ERC-8004 registration file).
+export const CANONICAL_ORIGIN = (process.env.PUBLIC_BASE_URL ?? "https://x402-weather-agent.onrender.com").replace(/\/$/, "");
+
 // EIP-712 domain for USDC on both Celo networks (do not read from chain: it reverts).
 // EIP-712 domains for the stablecoins (x402 "exact" scheme signs these).
 export const USDC_DOMAIN = { name: "USDC", version: "2" };

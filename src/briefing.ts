@@ -72,6 +72,9 @@ export interface Briefing {
   source: string;
   note: string;
   attribution?: string;
+  // Present only when the forecast was made for a point other than the
+  // city's default (e.g. a market's settlement station).
+  point?: { lat: number; lon: number; station?: string };
 }
 
 // Case-insensitive lookup: "nyc", "Nyc" and "NYC" all resolve to "NYC".
@@ -97,34 +100,45 @@ export function clearBriefingCache() {
   nwsPoints.clear();
 }
 
-export async function buildBriefing(name: string): Promise<Briefing> {
+// A forecast point other than the city's default, e.g. the airport station a
+// Polymarket market settles on. Same sources and cache rules, cached apart.
+export interface ForecastPoint {
+  lat: number;
+  lon: number;
+  // Label echoed in the briefing, e.g. the ICAO station id.
+  station?: string;
+}
+
+export async function buildBriefing(name: string, point?: ForecastPoint): Promise<Briefing> {
   const city = resolveCity(name);
   if (!city) throw new Error(`unknown city: ${name}`);
-  const hit = cache.get(city);
+  const key = point ? `${city}@${point.lat},${point.lon}` : city;
+  const hit = cache.get(key);
   // A cached briefing is only reused on the same local date in that city:
   // "today" and "tomorrow" move at local midnight, so a copy fetched at 23:55
   // must not be served as today's briefing at 00:05.
   const tz = CITIES[city].tz;
   if (hit && Date.now() - hit.at < CACHE_MS && localDate(hit.at, tz) === localDate(Date.now(), tz)) return hit.value;
-  const pending = inflight.get(city);
+  const pending = inflight.get(key);
   if (pending) return pending;
-  const request = fetchBriefing(city)
+  const meta = point ? { ...CITIES[city], lat: point.lat, lon: point.lon } : CITIES[city];
+  const request = fetchBriefing(city, meta, key)
     .then((value) => {
-      cache.set(city, { at: Date.now(), value });
-      return value;
+      const out = point ? { ...value, point: { lat: point.lat, lon: point.lon, ...(point.station ? { station: point.station } : {}) } } : value;
+      cache.set(key, { at: Date.now(), value: out });
+      return out;
     })
-    .finally(() => inflight.delete(city));
-  inflight.set(city, request);
+    .finally(() => inflight.delete(key));
+  inflight.set(key, request);
   return request;
 }
 
-async function fetchBriefing(city: string): Promise<Briefing> {
-  const meta = CITIES[city];
+async function fetchBriefing(city: string, meta: CityMeta, key: string): Promise<Briefing> {
   if (meta.unit === "F") {
     try {
-      return await briefingFromNWS(city, meta);
+      return await briefingFromNWS(city, meta, key);
     } catch (e: any) {
-      nwsPoints.delete(city); // look the grid up again next time, in case it moved
+      nwsPoints.delete(key); // look the grid up again next time, in case it moved
       console.warn(`NWS failed for ${city} (${e?.message ?? e}); falling back to MET Norway`);
       return briefingFromMET(city, meta, "the US National Weather Service");
     }
@@ -154,15 +168,15 @@ const min = (xs: number[]) => (xs.length ? Math.min(...xs) : undefined);
 
 // ---------------------------------------------------------------------------
 // US National Weather Service (public domain). points -> forecast (+ hourly).
-async function briefingFromNWS(city: string, meta: CityMeta): Promise<Briefing> {
-  let props = nwsPoints.get(city);
+async function briefingFromNWS(city: string, meta: CityMeta, key: string = city): Promise<Briefing> {
+  let props = nwsPoints.get(key);
   if (!props) {
     const point = await get(`https://api.weather.gov/points/${meta.lat},${meta.lon}`);
     if (!point.ok) throw new Error(`nws points ${point.status}`);
     const p: any = ((await point.json()) as any)?.properties ?? {};
     if (!p.forecast) throw new Error("nws points: no forecast url");
     props = { forecast: p.forecast, forecastHourly: p.forecastHourly };
-    nwsPoints.set(city, props);
+    nwsPoints.set(key, props);
   }
 
   // The hourly forecast only improves currentTemp; it is optional.

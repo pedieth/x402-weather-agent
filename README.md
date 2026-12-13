@@ -16,7 +16,7 @@ Live demo: https://x402-weather-agent.onrender.com
 I built it to get a daily weather briefing for Polymarket weather markets. The agent does that job end to end and pays its own way:
 
 1. **Buys** forecast data per request over x402, from its own Altana smart wallet - under a session key with a spend cap, a contract allowlist, and an expiry granted by its owner. No keys, no subscriptions.
-2. **Sells** the finished briefing per request over x402 ($0.01 USDC or USDT), with a free London sample at `/sample` so buyers can see the shape first.
+2. **Sells** the finished briefing per request over x402 ($0.01 USDC or USDT), with a free London sample at `/sample` so buyers can see the shape first, and a Polymarket market brief ($0.03) for the station each daily temperature market settles on (see [Polymarket market brief](#polymarket-market-brief)). Both are also paid MCP tools on `POST /mcp`.
 3. **Registers** itself on ERC-8004 so other agents can discover and rate it, and publishes discovery files (x402 manifest, agent card, `llms.txt`, OpenAPI) plus a free MCP endpoint.
 4. **Works every day on its own**: once a day the hosted service pays a third-party x402 seller $0.01 USDT for fresh Celo chain data and builds its user's sixteen-city briefing. It checks the chain first so it never pays twice in a day, checks what the seller delivered, and the session cap bounds it regardless. A failed run retries after 30 minutes, so a refill fixes the same day. The job runs inside the web process, so `.github/workflows/wake.yml` wakes the free Render instance at 06:05, 06:40 and 07:15 UTC to cover the first run and its retries. When the session key has expired (or is within 10 minutes of it) the job is skipped, not retried, and `/status` says so until the owner renews the grant.
 5. **Tags** its direct transactions with an ERC-8021 attribution suffix ([tagged tx](https://celoscan.io/tx/0x67cc686eed922428e382e1dcd32a7ef76374f0db062670765b1a0ef9ea59f1a4)). Relay transactions and x402 settlements cannot carry the tag yet; see [design notes](docs/DESIGN.md).
@@ -34,6 +34,56 @@ I built it to get a daily weather briefing for Polymarket weather markets. The a
 
 - Buy: the agent paid $0.01 USDT to [buy](https://usebuy.ai) for Chainstack Celo RPC data via its session - [settlement tx](https://celoscan.io/tx/0xcbfc92f3b31a00fd4a280641402ccf48bcc15ebe963b3cf7cf101b2bd133918b) (block 83971791), real RPC result returned.
 - Sell: the seller sold a real NYC briefing for $0.01 USDT to a third-party buyer - [settlement tx](https://celoscan.io/tx/0x9a62bc14293a10b8cd84cfd5623feca76534ebc073031f9f944b12223336aa51) (block 83972164).
+
+## Polymarket market brief
+
+`GET /market-brief?city=NYC` ($0.03 over x402, USDC or USDT, scheme `exact`) is built for Polymarket's daily "Highest temperature in <city>" markets. Those markets do not settle on a city-centre forecast: each resolves on the routine METAR reports of one airport station, so the brief works from that station.
+
+| City | Station | City | Station |
+|---|---|---|---|
+| NYC | KLGA (LaGuardia) | London | EGLC (London City) |
+| Chicago | KORD (O'Hare) | Toronto | CYYZ (Pearson) |
+| Miami | KMIA | Paris | LFPB (Le Bourget) |
+| Houston | KHOU (Hobby) | Tokyo | RJTT (Haneda) |
+| LA | KLAX | Istanbul | LTFM (Istanbul Airport) |
+| SF | KSFO | Denver | KDEN |
+| Seattle | KSEA | Atlanta | KATL |
+
+The station is read from each day's market rules on the gamma API (the `ids=` of the resolution source, else the `(ICAO)` in the rules text). The table above is the fallback, checked against the 2026-12-13 markets and the aviationweather.gov station list (`src/stations.ts`). Boston and Dubai have no such market and get a free `400`.
+
+What one brief returns:
+
+- `observed`: the highest temperature reported so far today (station local day) in routine METAR reports from aviationweather.gov, read the way the market rules read it: the hourly `T` remark in tenths of a degree C, else the body temperature; `SPECI` reports ignored; converted to the market's unit and rounded with halves up (18.3 C = 64.94 F counts as 65 F).
+- `forecast`: today's forecast high and low at the station (NWS for US stations, MET Norway elsewhere; same sources as `/briefing`). For MET Norway it covers the remaining hours of today.
+- `market`: the day's event from the gamma API: brackets with the Yes price, best bid and ask, last trade and volume; brackets already below the observed high are marked `eliminated`; plus the event link and its resolution source.
+- `observedBracket`, `forecastBracket`, `projectedBracket` (the larger of the observed and forecast highs), timestamps, `warnings` and a `disclaimer`.
+
+Each upstream call times out after 8 seconds. One failed source leaves its section `null` with a warning; if both the market and the observations are unavailable the route answers `502` and the payment is not settled. Briefs are cached for 2 minutes per city and local date. Informational only, not financial advice; Polymarket data is subject to Polymarket's terms (see [`/terms`](docs/TERMS.md)).
+
+What changed for `/briefing`: nothing. It still forecasts for the city points it always used (for example Central Park for NYC, Heathrow for London), so existing buyers get the same data. Forecasts meant for market use now come from `/market-brief`, which uses the settlement station's coordinates (KLGA for NYC, EGLC for London, and so on).
+
+## Paid MCP tools on the hosted endpoint
+
+`POST /mcp` (Streamable HTTP, the URL listed in the MCP Registry) keeps its free tools (`list-cities`, `sample-briefing`, `payment-info`) and adds two tools paid with the [x402 MCP transport](https://www.npmjs.com/package/@x402/mcp):
+
+- `get_weather_briefing` - $0.01, the same briefing as `GET /briefing`.
+- `get_market_brief` - $0.03, the same brief as `GET /market-brief`.
+
+A call without payment returns a tool error whose `structuredContent` is the x402 `PaymentRequired` (USDC or USDT on Celo, scheme `exact`). An x402 MCP client signs and retries with the payment in `params._meta["x402/payment"]`; the server verifies it with the facilitator, runs the tool and settles only if the tool succeeded, returning the receipt in `_meta["x402/payment-response"]`. Unknown cities are refused before any payment is requested.
+
+```ts
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+import { x402MCPClient } from "@x402/mcp";
+import { x402Client } from "@x402/core/client";
+import { ExactEvmScheme } from "@x402/evm/exact/client";
+
+const mcp = new Client({ name: "my-agent", version: "1.0.0" });
+await mcp.connect(new StreamableHTTPClientTransport(new URL("https://x402-weather-agent.onrender.com/mcp")));
+const payments = new x402Client().register("eip155:42220", new ExactEvmScheme(account));
+const paid = new x402MCPClient(mcp, payments, { autoPayment: true, onPaymentRequested: async () => true });
+const result = await paid.callTool("get_market_brief", { city: "NYC" });
+```
 
 ## Use it from an MCP client
 
@@ -71,8 +121,11 @@ A transfer unlocks one briefing if it is a successful direct `transfer` of at le
 ## Where agents can find it
 
 - [agent402.tools](https://agent402.tools/celo): listed on the Celo x402 index, crawled from `/.well-known/x402`.
-- ERC-8004: agent id 10170 on Celo mainnet, pointing at the live endpoint.
-- On the service itself: `/.well-known/agent-card.json`, `/llms.txt`, `/openapi.json`, a free MCP endpoint at `POST /mcp`, and a free sample briefing at `/sample`.
+- ERC-8004: agent id 10170 on Celo mainnet. The registration file is served by the agent itself at [`/.well-known/agent-registration.json`](https://x402-weather-agent.onrender.com/.well-known/agent-registration.json) (`x402Support`, `active`, web / MCP / A2A services, image, attribution code). `src/set-agent-uri.ts` points the on-chain `agentURI` at it: a dry run by default (checks the live file, prints the calldata with the ERC-8021 suffix, simulates and estimates the fee), and `--send` submits the one owner transaction.
+- MCP Registry: `io.github.pedieth/x402-weather-agent` (remote, Streamable HTTP, `/mcp`).
+- On the service itself: `/.well-known/x402` (both paid resources), `/.well-known/agent-card.json` (A2A card with the briefing, market-brief and MCP skills), `/llms.txt`, `/openapi.json`, the MCP endpoint at `POST /mcp`, and a free sample briefing at `/sample`.
+- Every 402 response carries the x402 Bazaar discovery extension (input and output schema), service name, icon and tags, and the ERC-8021 builder-code extension (`celo_94e8e232cbb1`); the JSON body repeats the `PAYMENT-REQUIRED` header for crawlers that only read the body.
+- `.github/workflows/keep-warm.yml` pings `/health` every 10 minutes so crawlers do not hit a cold start (best effort; see the note in the workflow about Render's 750 free instance-hours).
 
 ## Public endpoints (for agents)
 
@@ -90,12 +143,15 @@ Base URL: https://x402-weather-agent.onrender.com (Celo mainnet, `eip155:42220`)
 | `GET /ledger` | free | Every x402 and MiniPay sale and purchase the agent has made, with Celoscan tx hashes, delivery check results and totals received, spent and net, read from Celo token transfers (cached 5 min) |
 | `GET /minipay` | $0.01 transfer | Page for the MiniPay wallet: pays with a plain USDT or USDC transfer instead of x402 (see [Pay from MiniPay](#pay-from-minipay)) |
 | `POST /minipay/briefing` | free to call | Body `{"tx":"0x...","city":"NYC"}`. Checks the transfer onchain and returns the briefing, once per transaction. `404` if the transaction is not found, `402` if it is not a valid payment, `409` if already used, `410` if older than 30 minutes |
-| `GET /.well-known/x402` | free | x402 discovery manifest for crawlers and indexes: the `/briefing` resource with the same `accepts` its 402 returns |
-| `GET /.well-known/agent-card.json` | free | A2A-style agent card |
+| `GET /.well-known/x402` | free | x402 discovery manifest for crawlers and indexes: the `/briefing` and `/market-brief` resources with the same `accepts` their 402s return |
+| `GET /.well-known/agent-card.json` | free | A2A agent card (skills: weather briefing, market brief, MCP tools) |
+| `GET /.well-known/agent-registration.json` | free | ERC-8004 registration file for agent 10170 |
+| `GET /logo.png`, `GET /logo.svg` | free | Agent image |
 | `GET /llms.txt` | free | Agent-readable service summary |
 | `GET /openapi.json` | free | OpenAPI schema |
-| `POST /mcp` | free | MCP JSON-RPC endpoint with free tools (list-cities, sample-briefing, payment-info); the paid briefing itself is bought over x402 or through the stdio MCP server above |
+| `POST /mcp` | free tools; paid tools over x402 | MCP JSON-RPC endpoint (Streamable HTTP) with free tools (list-cities, sample-briefing, payment-info) and x402-paid tools `get_weather_briefing` ($0.01) and `get_market_brief` ($0.03); see [Paid MCP tools](#paid-mcp-tools-on-the-hosted-endpoint) |
 | `GET /briefing?city=NYC` | x402, $0.01 (USDC `0xcebA9300f2b948710d2653dD7B07f33A8B32118C` or USDT `0x48065fbBE25f71C9282ddf5e1cD6D6A887483D5e`, scheme `exact`, EIP-3009) | JSON weather briefing for one city: current temperature, today's and tomorrow's high and low, chance of rain. Unknown cities get a free `400` before any payment is asked; a bare `/briefing` with no city returns the normal `402`, so crawlers can read the price. The 402 also carries the x402 Bazaar discovery extension (input and output schema) |
+| `GET /market-brief?city=NYC` | x402, $0.03 (USDC or USDT, scheme `exact`) | Polymarket "Highest temperature" brief for the market's settlement station: observed high so far today (METAR), forecast high, brackets with prices, and which bracket each falls in. Cities without a market get a free `400`; a bare `/market-brief` returns the `402` for NYC. See [Polymarket market brief](#polymarket-market-brief) |
 
 Cities (16, case-insensitive): `NYC, Chicago, Miami, Houston, LA, Boston, SF, Denver, Seattle, Atlanta, London, Toronto, Paris, Tokyo, Dubai, Istanbul`. US cities are in Fahrenheit; London, Toronto, Paris, Tokyo, Dubai and Istanbul are in Celsius. Forecasts are cached for 10 minutes, and never across the city's local midnight. Each upstream call times out after 8 seconds; an NWS forecast that is slow, failing or not updated for 12 hours falls back to MET Norway. The other cities have no second source (Open-Meteo's free API is non-commercial, so it is not used), so a MET Norway outage returns `502`, which is never settled.
 
@@ -136,7 +192,11 @@ npm run build   # tsc --noEmit over src/ and test/
 
 - `test/x402-payment.test.ts` - full x402 loop in-process: free routes answer without the facilitator, `402` challenge (USDC + USDT), the buyer signs a real EIP-3009 authorization that the mock facilitator recovers with EIP-712, verify -> settle -> `200` + `PAYMENT-RESPONSE`; rejected payments are not served or settled; unknown cities get a 400 before any 402; a bare `/briefing` returns 402 with the Bazaar extension; `/.well-known/x402` is free and its accepts match the 402; `/sample` is free and returns the London sample; an upstream failure returns 502 and is not settled; `/` serves HTML to browsers and JSON to agents; `/terms` is free; buyer spend caps refuse over-priced options.
 - `test/agent-briefing.test.ts` - the agent's briefing builder: NWS for US cities with chance of rain and days grouped by the city's local date, all 16 cities covered, MET Norway in Celsius for London, Toronto, Paris, Tokyo, Dubai and Istanbul with attribution, MET Norway fallback for US cities converted to Fahrenheit, identifying User-Agent, cache, error paths; NWS highs from day periods and lows from night periods (tonight's low is never today's high), stale NWS forecast falls back, hung upstreams time out, no cached briefing across local midnight, NWS grid lookup cached.
-- `test/data-sources.test.ts` - regression guard: fails if any file under `src/` uses Open-Meteo or a weather host outside the allowlist (`api.weather.gov`, `api.met.no`).
+- `test/data-sources.test.ts` - regression guard: fails if any file under `src/` uses Open-Meteo or a weather host outside the allowlist (`api.weather.gov`, `api.met.no`, `aviationweather.gov`).
+- `test/market.test.ts` - settlement stations, station read from the market rules, METAR reading per the rules (T remark, body fallback, SPECI ignored, local day), the rules' rounding examples, bracket parsing, the brief from mocked upstreams, degradation when one source is down, 502 when market and observations are both down, cache window.
+- `test/market-brief-route.test.ts` - `/market-brief` 402 ($0.03, USDC + USDT, exact), discovery metadata and builder code in every 402, body mirrors the header, free 400 for cities without a market, paid flow settles once, failures are not settled, manifest, agent card, `llms.txt`, OpenAPI, `/terms`, registration file and image.
+- `test/mcp-paid.test.ts` - the official MCP SDK client over Streamable HTTP and the x402 MCP client against `/mcp`: tools listed, payment required without payment, paid calls settle once, failing tools are not charged, rejected payments do not run the tool.
+- `test/registration.test.ts` - registration file checks and the `setAgentURI` calldata (decodes, carries the ERC-8021 suffix).
 - `test/sepolia.test.ts` - default testnet config offers USDC only.
 - `test/public-url.test.ts` - https `resource` URL behind a proxy.
 - `test/agent-status.test.ts` - session rebuilt from env, status page and `/status`, a slow chain read never blocks the page, an expired session skips the daily job with no chain call or signing, expiry warning, wake schedule covers the job and its retries.
@@ -144,11 +204,11 @@ npm run build   # tsc --noEmit over src/ and test/
 - `test/discovery.test.ts` - agent card, `llms.txt`, OpenAPI and the free MCP endpoint (list-cities, sample-briefing, payment-info).
 - `test/ledger.test.ts` - only x402 settlements count as sales or purchases (relay fees, funding and self-transfers are left out), totals and net, Blockscout paging and cache, `/ledger` is free, a slow source never blocks the page, ERC-8004 reputation summary.
 
-CI (`.github/workflows/ci.yml`) runs build, tests, and `npm audit --omit=dev` on every push and PR, and `main` only accepts changes through a pull request with green CI. `npm run smoke` checks the live deployment without paying (health, service info, the 402 challenge with USDC and USDT, https resource, unknown city 400); `.github/workflows/smoke.yml` runs it daily.
+CI (`.github/workflows/ci.yml`) runs build, tests, and `npm audit --omit=dev` on every push and PR, and `main` only accepts changes through a pull request with green CI. `npm run smoke` checks the live deployment without paying (health, service info, the 402 challenge with USDC and USDT, https resource, unknown city 400, the `/market-brief` 402 and its discovery metadata, the MCP tools, agent card and registration file); `.github/workflows/smoke.yml` runs it daily.
 
 ## Stack
 
-- Celo mainnet (Sepolia testnet first) · x402 v2 (`@x402/hono`, `@x402/fetch`, `@x402/evm`)
+- Celo mainnet (Sepolia testnet first) · x402 v2 2.34 (`@x402/hono`, `@x402/fetch`, `@x402/evm`, `@x402/mcp`, `@x402/extensions` bazaar + builder-code)
 - Altana smart wallets (`@altananetwork/sdk` + `viem`)
 - ERC-8004 identity registry · `@celo/attribution-tags`
 
