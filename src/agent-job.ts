@@ -122,9 +122,16 @@ async function buyBlockNumber(session: Session) {
 
 // Check the purchased block number against Celo: the block must exist and be
 // from the last few hours. Never throws.
-export async function checkDelivery(result: unknown, blockTime: (n: bigint) => Promise<number | null> = async (n: bigint) => Number((await client.getBlock({ blockNumber: n })).timestamp)): Promise<DeliveryCheck> {
+// A block the seller just reported can be a second or two ahead of Forno, so a
+// missing block is looked up again a few times before the check fails.
+export const DELIVERY_RETRY_DELAYS_MS = [2_000, 5_000, 10_000];
+export async function checkDelivery(
+  result: unknown,
+  blockTime: (n: bigint) => Promise<number | null> = async (n: bigint) => Number((await client.getBlock({ blockNumber: n })).timestamp),
+  opts: { retryDelaysMs?: number[]; sleep?: (ms: number) => Promise<void>; now?: number } = {},
+): Promise<DeliveryCheck> {
   try {
-    const { block: _b, ...check } = await checkBlockNumberResponse(result, { blockTime });
+    const { block: _b, ...check } = await checkBlockNumberResponse(result, { blockTime, retryDelaysMs: opts.retryDelaysMs ?? DELIVERY_RETRY_DELAYS_MS, sleep: opts.sleep, now: opts.now });
     return check;
   } catch {
     return { status: "unchecked", reason: "delivery check could not run", checkedAt: new Date().toISOString() };

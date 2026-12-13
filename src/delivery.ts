@@ -44,7 +44,17 @@ function age(ms: number, now: number, maxAgeMs: number): string | null {
 // block does not exist.
 export async function checkBlockNumberResponse(
   body: unknown,
-  opts: { blockTime: (n: bigint) => Promise<number | null>; now?: number; maxAgeMs?: number },
+  opts: {
+    blockTime: (n: bigint) => Promise<number | null>;
+    now?: number;
+    maxAgeMs?: number;
+    // Wait and look again when the block is not found yet. The seller's RPC can
+    // be a block or two ahead of ours (seen live: it answered the block right
+    // after the settlement, before Forno had it), so "not found" on the first
+    // read does not mean the block does not exist.
+    retryDelaysMs?: number[];
+    sleep?: (ms: number) => Promise<void>;
+  },
 ): Promise<DeliveryCheck & { block?: number }> {
   const now = opts.now ?? Date.now();
   const b: any = body;
@@ -52,12 +62,18 @@ export async function checkBlockNumberResponse(
   if (b.error) return fail(`seller returned a JSON-RPC error: ${String(b.error?.message ?? "unknown").slice(0, 80)}`, now);
   if (b.jsonrpc !== "2.0" || typeof b.result !== "string" || !/^0x[0-9a-fA-F]{1,16}$/.test(b.result)) return fail("response is not a JSON-RPC block number", now);
   const n = BigInt(b.result);
-  let ts: number | null;
-  try {
-    ts = await opts.blockTime(n);
-  } catch (e: any) {
-    if (/not found|could not be found/i.test(String(e?.shortMessage ?? e?.message ?? ""))) ts = null;
-    else return { status: "unchecked", reason: "could not read Celo to check the block", checkedAt: new Date(now).toISOString(), block: Number(n) };
+  const sleep = opts.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
+  const delays = opts.retryDelaysMs ?? [];
+  let ts: number | null = null;
+  for (let attempt = 0; attempt <= delays.length; attempt++) {
+    if (attempt > 0) await sleep(delays[attempt - 1]);
+    try {
+      ts = await opts.blockTime(n);
+    } catch (e: any) {
+      if (/not found|could not be found/i.test(String(e?.shortMessage ?? e?.message ?? ""))) ts = null;
+      else return { status: "unchecked", reason: "could not read Celo to check the block", checkedAt: new Date(now).toISOString(), block: Number(n) };
+    }
+    if (ts != null) break;
   }
   if (ts == null) return { ...fail(`block ${n} does not exist on Celo`, now), block: Number(n) };
   const stale = age(ts * 1000, now, opts.maxAgeMs ?? MAX_DATA_AGE_MS);
