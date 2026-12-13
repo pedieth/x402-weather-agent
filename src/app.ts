@@ -44,6 +44,7 @@ import { x402Manifest, agentCard, llmsTxt, openApi, handleMcp } from "./discover
 import { buildSignals, parseMarketId, activeMarketKeys, SIGNAL_DISCLAIMER, type SignalReport } from "./signal.js";
 import { readScoreboard, yesterdayResult, type ScoreboardRead } from "./scoreboard.js";
 import { scoreboardHtml } from "./scoreboard-page.js";
+import { readOnchainCommit, verifyDay } from "./commit.js";
 
 // One description for the 402 challenge, the bazaar listing and the discovery manifest.
 export const BRIEFING_DESCRIPTION = `Two-day weather briefing for one of ${Object.keys(CITIES).length} cities (${Object.keys(CITIES).join(", ")}), chosen with ?city=. Returns the current temperature, today's and tomorrow's high and low, and the chance of rain (US cities) or expected rain in mm. Data from the US National Weather Service and MET Norway.`;
@@ -296,6 +297,7 @@ export function createApp({ facilitator, payTo = SELLER_PAY_TO, briefing = build
       "GET /signal/weather-markets": `x402 payment required (${IS_MAINNET ? "$0.05 USDC or USDT" : "$0.05 USDC"}, scheme exact) - Weather Agent vs Market: agent probability, market implied probability and edge for every active Polymarket temperature market`,
       "GET /signal/:marketId": `x402 payment required (${IS_MAINNET ? "$0.02 USDC or USDT" : "$0.02 USDC"}, scheme exact) - the same for one market, by Polymarket event slug (e.g. /signal/highest-temperature-in-nyc-on-december-14-2026)`,
       "GET /scoreboard": "free - Weather Agent vs Market scoreboard: resolved markets, agent vs market probability at snapshot time, Brier scores and running totals (HTML in a browser, JSON otherwise)",
+      "GET /verify?day=YYYY-MM-DD": "free - recompute the day's snapshot hash (canonical JSON, keccak256) and compare it with the on-chain PredictionCommit on Celo",
       "GET /scoreboard/yesterday": "free - yesterday's (UTC) resolved markets and scores, JSON",
     },
     disclaimer: SIGNAL_DISCLAIMER,
@@ -425,6 +427,19 @@ export function createApp({ facilitator, payTo = SELLER_PAY_TO, briefing = build
   };
   app.get("/scoreboard", async (c) => {
     const read = await readBoard();
+    if (read) {
+      // Attach each snapshot day's on-chain commit (hash + Celoscan tx).
+      // Best effort with a short timeout; the page never waits on the RPC.
+      try {
+        await Promise.race([
+          Promise.all(read.scoreboard.snapshots.slice(0, 31).map(async (s) => {
+            const commit = await readOnchainCommit(s.day);
+            if (commit) { s.commitHash = commit.hash; s.commitTx = commit.tx; s.celoscan = commit.celoscan; }
+          })),
+          new Promise((r) => setTimeout(r, 4000)),
+        ]);
+      } catch { /* commits are decoration; the scoreboard still serves */ }
+    }
     if (!read) return c.json({ error: "scoreboard unavailable right now", disclaimer: SIGNAL_DISCLAIMER }, 503);
     const wantsHtml = (c.req.header("accept") ?? "").includes("text/html") && c.req.query("format") !== "json";
     if (wantsHtml) return c.html(scoreboardHtml(read, now(), { all: IS_MAINNET ? "$0.05 USDC or USDT" : "$0.05 USDC", one: IS_MAINNET ? "$0.02 USDC or USDT" : "$0.02 USDC" }));
@@ -434,6 +449,12 @@ export function createApp({ facilitator, payTo = SELLER_PAY_TO, briefing = build
     const read = await readBoard();
     if (!read) return c.json({ error: "scoreboard unavailable right now", disclaimer: SIGNAL_DISCLAIMER }, 503);
     return c.json({ ...yesterdayResult(read.scoreboard, now()), model: read.scoreboard.model, stale: read.stale, disclaimer: SIGNAL_DISCLAIMER });
+  });
+
+  app.get("/verify", async (c) => {
+    const day = c.req.query("day") ?? new Date(now()).toISOString().slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return c.json({ error: "day must be YYYY-MM-DD" }, 400);
+    return c.json({ ...(await verifyDay(day)), disclaimer: SIGNAL_DISCLAIMER });
   });
 
   app.get("/", async (c) => {

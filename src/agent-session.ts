@@ -6,10 +6,10 @@
 // (AGENT_SESSION_EXPIRY, unix seconds). The permissions match the grant made by
 // src/grant-session.ts and are enforced onchain by the account, not here.
 import { signerFromPrivateKey, erc8004RegisterPermissions, type Session } from "@altananetwork/sdk";
-import { CHAIN_ID, USDC, USDT, SELLER_PAY_TO } from "./config.js";
+import { CHAIN_ID, USDC, USDT, SELLER_PAY_TO, COMMIT_CONTRACT } from "./config.js";
 
 export const SESSION_PERMISSIONS = {
-  calls: [...erc8004RegisterPermissions(CHAIN_ID), { to: USDC }, { to: USDT }],
+  calls: [...erc8004RegisterPermissions(CHAIN_ID), { to: USDC }, { to: USDT }, { to: COMMIT_CONTRACT }],
   spend: [
     { token: USDC, limit: 100000n, period: "day" as const }, // $0.10 a day in USDC
     { token: USDT, limit: 100000n, period: "day" as const }, // $0.10 a day in USDT

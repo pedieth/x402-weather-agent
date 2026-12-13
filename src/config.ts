@@ -95,3 +95,9 @@ export const USDC_FEE_ADAPTER = getAddress(
 export const USDT_FEE_ADAPTER = getAddress(
   IS_MAINNET ? "0x0E2A3e05bc9A16F5292A6170456A710cb89C6f72" : "0xbf1441Ea57f43f35f713431001f35742c88071c7", // Sepolia: USDC stands in for USDT
 );
+
+// PredictionCommit: daily on-chain hash of the scoreboard snapshot
+// (contracts/PredictionCommit.sol, src/commit.ts). Mainnet only for now.
+export const COMMIT_CONTRACT = getAddress(
+  IS_MAINNET ? "0x1c00d303207a0385013aa75c556e7ecd2bc016fc" : "0x0000000000000000000000000000000000000000",
+);
