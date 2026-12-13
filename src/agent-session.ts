@@ -18,15 +18,33 @@ export const SESSION_PERMISSIONS = {
 };
 
 export interface SessionInfo {
-  expiry: number;
+  expiry: number; // unix seconds
+  expiresAt: string; // the same instant, ISO 8601 UTC
   expired: boolean;
+  hoursLeft: number; // 0 once expired
+  // Set when the session has expired or expires within WARN_HOURS: the daily
+  // job stops at expiry until the owner renews the grant.
+  warning?: string;
   caps: { asset: string; perDay: string }[];
 }
 
+export const WARN_HOURS = 72;
+
 export function sessionInfo(expiry: number, now = Date.now()): SessionInfo {
+  const expiresAt = new Date(expiry * 1000).toISOString();
+  const expired = expiry * 1000 <= now;
+  const hoursLeft = expired ? 0 : Math.floor((expiry * 1000 - now) / 360_000) / 10;
+  const warning = expired
+    ? `Session key expired at ${expiresAt}. The daily job is paused until the owner renews the grant and AGENT_SESSION_EXPIRY.`
+    : hoursLeft < WARN_HOURS
+      ? `Session key expires in ${hoursLeft} hours (${expiresAt}). Renew the grant and AGENT_SESSION_EXPIRY to keep the daily job running.`
+      : undefined;
   return {
     expiry,
-    expired: expiry * 1000 <= now,
+    expiresAt,
+    expired,
+    hoursLeft,
+    ...(warning ? { warning } : {}),
     caps: [
       { asset: "USDC", perDay: "0.10" },
       { asset: "USDT", perDay: "0.10" },

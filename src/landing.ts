@@ -61,7 +61,7 @@ function statusSection(st: AgentStatus | null | undefined, mainnet: boolean) {
   }
   if (st.session) {
     const exp = new Date(st.session.expiry * 1000).toISOString().replace("T", " ").slice(0, 16) + " UTC";
-    rows.push(`<tr><td>Session key</td><td>${st.session.expired ? "Expired" : "Active"} until ${esc(exp)}. Spend caps per day: ${st.session.caps.map((c) => `${esc(c.perDay)} ${esc(c.asset)}`).join(", ")}. Enforced onchain by the account.</td></tr>`);
+    rows.push(`<tr><td>Session key</td><td>${st.session.expired ? "Expired" : "Active"} until ${esc(exp)}. Spend caps per day: ${st.session.caps.map((c) => `${esc(c.perDay)} ${esc(c.asset)}`).join(", ")}. Enforced onchain by the account.${st.session.warning ? `<br><strong>${esc(st.session.warning)}</strong>` : ""}</td></tr>`);
   }
   const j = st.lastJob;
   if (j) {
@@ -69,6 +69,8 @@ function statusSection(st: AgentStatus | null | undefined, mainnet: boolean) {
     const text =
       j.status === "failed"
         ? `Last run ${esc(j.date)} did not complete; next retry ${esc(j.nextRetryAt ?? "later today")}.`
+        : j.status === "skipped"
+          ? `${esc(j.date)}: skipped, ${esc(j.reason ?? "session not usable")}.`
         : `${esc(j.date)}: paid ${esc(j.amount ?? "")} to ${esc(j.seller ?? "")}${j.block ? ` for block ${j.block}` : ""}${j.cities ? `, built ${j.cities} city briefings` : ""}.${j.delivery ? ` Delivery check: ${deliveryText(j.delivery)}.` : ""}${link}`;
     rows.push(`<tr><td>Daily job</td><td>${text}</td></tr>`);
   }
