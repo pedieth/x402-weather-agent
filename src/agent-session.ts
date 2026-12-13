@@ -8,14 +8,33 @@
 import { signerFromPrivateKey, erc8004RegisterPermissions, type Session } from "@altananetwork/sdk";
 import { CHAIN_ID, USDC, USDT, SELLER_PAY_TO, COMMIT_CONTRACT } from "./config.js";
 
-export const SESSION_PERMISSIONS = {
-  calls: [...erc8004RegisterPermissions(CHAIN_ID), { to: USDC }, { to: USDT }, { to: COMMIT_CONTRACT }],
+// The commit contract call permission is included ONLY when
+// COMMIT_ONCHAIN=true. The permissions rebuilt here must match the
+// on-chain grant exactly; adding a call the live grant does not have
+// can break the daily x402 job. Enabling the commit therefore means:
+// 1) re-grant the session with COMMIT_ONCHAIN=true in the environment
+//    (npx tsx src/grant-session.ts), which grants the extra call,
+// 2) update AGENT_SESSION_EXPIRY on Render to the new expiry,
+// 3) set COMMIT_ONCHAIN=true on Render and redeploy.
+// With the flag off (the default) the permissions are exactly the
+// pre-commit grant, so deploying this code changes nothing live.
+export function sessionPermissions(env: NodeJS.ProcessEnv = process.env) {
+  return {
+  calls: [
+    ...erc8004RegisterPermissions(CHAIN_ID),
+    { to: USDC },
+    { to: USDT },
+    ...(env.COMMIT_ONCHAIN === "true" ? [{ to: COMMIT_CONTRACT }] : []),
+  ],
   spend: [
     { token: USDC, limit: 100000n, period: "day" as const }, // $0.10 a day in USDC
     { token: USDT, limit: 100000n, period: "day" as const }, // $0.10 a day in USDT
     { limit: 100000000000000000n, period: "day" as const }, // 0.1 CELO a day for gas
   ],
-};
+  };
+}
+
+export const SESSION_PERMISSIONS = sessionPermissions();
 
 export interface SessionInfo {
   expiry: number; // unix seconds
@@ -64,7 +83,7 @@ export function loadAgentSession(env: NodeJS.ProcessEnv = process.env): Session 
     walletAddress: SELLER_PAY_TO,
     signer,
     publicKey: signer.publicKey,
-    permissions: SESSION_PERMISSIONS as any,
+    permissions: sessionPermissions(env) as any,
     expiry,
   };
 }

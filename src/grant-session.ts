@@ -52,7 +52,16 @@ const session = await client.grantSession({
   // the key can be registered later with registerSessionKey.
   register: false,
   permissions: {
-    calls: [...erc8004RegisterPermissions(CHAIN_ID), { to: USDC }, { to: USDT }, { to: COMMIT_CONTRACT }],
+    // Commit contract call only when enabling the on-chain commit:
+    // run with COMMIT_ONCHAIN=true to grant it, then set the same flag
+    // (and the new AGENT_SESSION_EXPIRY) on Render. Without the flag the
+    // grant matches the live pre-commit session exactly.
+    calls: [
+      ...erc8004RegisterPermissions(CHAIN_ID),
+      { to: USDC },
+      { to: USDT },
+      ...(process.env.COMMIT_ONCHAIN === "true" ? [{ to: COMMIT_CONTRACT }] : []),
+    ],
     spend: [
       { token: USDC, limit: 100000n, period: "day" },
       { token: USDT, limit: 100000n, period: "day" },
