@@ -176,7 +176,7 @@ export interface Scoreboard {
   days: DayScore[]; // newest first
   resolved: ScoredMarket[]; // newest first
   pending: { marketId: string; date: string; snapshotDay: string; closesAt: string }[];
-  snapshots: { day: string; takenAt: string; markets: number; predictionsHash: string; file: string }[];
+  snapshots: { day: string; takenAt: string; markets: number; predictionsHash: string; file: string; commitHash?: string; commitTx?: string | null; celoscan?: string | null }[];
   timeSource: string;
   storage: string;
   disclaimer: string;

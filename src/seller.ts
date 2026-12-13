@@ -8,6 +8,7 @@ import { NETWORK, SELLER_PAY_TO } from "./config.js";
 import { createApp } from "./app.js";
 import { getAgentStatus } from "./agent-status.js";
 import { startDailyJob } from "./agent-job.js";
+import { startCommitJob } from "./commit.js";
 import { getLedger } from "./ledger.js";
 
 const app = createApp({ facilitator, status: getAgentStatus, ledger: () => getLedger() });
@@ -25,3 +26,6 @@ getLedger().catch(() => {});
 
 // The agent's own daily job (one x402 purchase a day). Off unless a session is configured.
 startDailyJob();
+
+// Daily on-chain snapshot commit. Off unless COMMIT_ONCHAIN=true.
+startCommitJob();

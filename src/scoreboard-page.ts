@@ -33,7 +33,7 @@ export function scoreboardHtml(read: ScoreboardRead, now: number, prices: { all:
   const head = `<tr><th>Date</th><th>Market</th><th>Result</th><th>Agent p(result)</th><th>Market p(result)</th><th>Agent Brier</th><th>Market Brier</th><th>Better</th><th>Snapshot</th></tr>`;
   const snaps = sb.snapshots
     .slice(0, 14)
-    .map((s) => `<tr><td>${esc(s.day)}</td><td>${esc(s.takenAt.slice(0, 19).replace("T", " "))} UTC</td><td>${s.markets}</td><td class="mono">${esc(s.predictionsHash.slice(0, 23))}…</td><td><a href="${DATA_URL}/${esc(s.file.replace(/^snapshots\//, "snapshots/"))}" rel="noopener">file</a></td></tr>`)
+    .map((s) => `<tr><td>${esc(s.day)}</td><td>${esc(s.takenAt.slice(0, 19).replace("T", " "))} UTC</td><td>${s.markets}</td><td class="mono">${esc(s.predictionsHash.slice(0, 23))}…</td><td><a href="${DATA_URL}/${esc(s.file.replace(/^snapshots\//, "snapshots/"))}" rel="noopener">file</a>${s.celoscan ? ` · <a href="${esc(s.celoscan)}" rel="noopener">on-chain commit</a>` : ""}</td></tr>`)
     .join("");
   return `<!doctype html>
 <html lang="en">
