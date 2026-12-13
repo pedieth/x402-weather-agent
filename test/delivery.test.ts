@@ -119,3 +119,23 @@ test("/status delivery counts render on the landing page, and old status objects
   assert.match(withJob, /Delivery check: ok/);
   assert.match(landingHtml({ ...base, status: st as any }), /Live agent status/);
 });
+
+// Regression (audit): on 2026-12-13 the live job paid in block 85245171 and the
+// seller answered block 85245172, which Forno did not have yet, so the delivery
+// was recorded as "block does not exist on Celo" although the block exists.
+test("block number purchase: a block just ahead of our node is looked up again before failing", async () => {
+  let head = HEAD;
+  const lagging = async (n: bigint) => (n > head ? null : Math.floor(NOW / 1000) - Number(head - n));
+  const waits: number[] = [];
+  const sleep = async (ms: number) => {
+    waits.push(ms);
+    head += 2n; // our node catches up while we wait
+  };
+  const r = await checkDelivery(rpc(hex(HEAD + 1n)), lagging, { retryDelaysMs: [10, 20, 30], sleep, now: NOW });
+  assert.equal(r.status, "ok");
+  assert.deepEqual(waits, [10]);
+  // A block that never shows up still fails, after every retry.
+  const never = await checkDelivery(rpc(hex(HEAD + 1000n)), blockTime, { retryDelaysMs: [1, 1, 1], sleep: async () => {}, now: NOW });
+  assert.equal(never.status, "failed");
+  assert.match(never.reason!, /does not exist on Celo/);
+});

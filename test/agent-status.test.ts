@@ -10,7 +10,9 @@ const { createApp } = await import("../src/app.js");
 const { landingHtml } = await import("../src/landing.js");
 
 const realFetch = globalThis.fetch;
+let networkCalls = 0;
 globalThis.fetch = (async (u: any) => {
+  networkCalls++;
   throw new Error(`unexpected network call in test: ${String(u)}`);
 }) as typeof fetch;
 process.on("exit", () => (globalThis.fetch = realFetch));
@@ -75,4 +77,69 @@ test("a slow status source never blocks the landing page", async () => {
   assert.equal(res.status, 200);
   assert.ok(Date.now() - t0 < 6000);
   assert.doesNotMatch(await res.text(), /Live agent status/);
+});
+
+// Regression (audit): an expired session made the daily job fail, retry every
+// 30 minutes all day, and still try the ERC-8004 update with the dead key.
+test("an expired session skips the daily job without any chain call or signing, and says why", async () => {
+  const { runDailyJob, lastJob, SESSION_MARGIN_MS } = await import("../src/agent-job.js");
+  const expiry = 1797499508; // 2026-12-17 09:25:08 UTC, the renewed grant
+  const s = loadAgentSession({ AGENT_SESSION_PRIVATE_KEY: generatePrivateKey(), AGENT_SESSION_EXPIRY: String(expiry) })!;
+  const realWarn = console.warn;
+  console.warn = () => {};
+  try {
+    const before = networkCalls;
+    const r = await runDailyJob(s, () => expiry * 1000 + 60_000);
+    assert.equal(r.status, "skipped");
+    assert.equal(r.date, "2026-12-17");
+    assert.match(r.reason!, /expired at 2026-12-17T09:25:08\.000Z/);
+    assert.match(r.reason!, /renew/);
+    assert.equal(r.nextRetryAt, undefined);
+    assert.equal(networkCalls, before, "no RPC, seller or ERC-8004 call");
+    // Inside the safety margin before expiry it is skipped too.
+    const soon = await runDailyJob(s, () => expiry * 1000 - SESSION_MARGIN_MS + 1000);
+    assert.equal(soon.status, "skipped");
+    assert.match(soon.reason!, /expires at/);
+    assert.equal(lastJob()?.status, "skipped");
+    assert.equal(networkCalls, before);
+  } finally {
+    console.warn = realWarn;
+  }
+});
+
+test("session info gives the expiry as ISO, hours left, and a warning near or after expiry", () => {
+  const expiry = 1797499508;
+  const far = sessionInfo(expiry, Date.UTC(2026, 11, 13, 7, 0, 0));
+  assert.equal(far.expiresAt, "2026-12-17T09:25:08.000Z");
+  assert.equal(far.expired, false);
+  assert.equal(far.hoursLeft, 98.4);
+  assert.equal(far.warning, undefined);
+  const near = sessionInfo(expiry, Date.UTC(2026, 11, 16, 9, 0, 0));
+  assert.match(near.warning!, /expires in 24\.4 hours/);
+  const gone = sessionInfo(expiry, Date.UTC(2026, 11, 18, 0, 0, 0));
+  assert.equal(gone.expired, true);
+  assert.equal(gone.hoursLeft, 0);
+  assert.match(gone.warning!, /expired at 2026-12-17T09:25:08\.000Z.*paused/);
+  const base = { network: "eip155:42220", payTo: TEST_PAY_TO, cities: ["NYC"], mainnet: true, baseUrl: "https://example.org" };
+  const html = landingHtml({ ...base, status: { ...fakeStatus, session: gone, lastJob: { date: "2026-12-18", status: "skipped", at: "2026-12-18T06:00:00.000Z", reason: "session key expired at 2026-12-17T09:25:08.000Z; renew" } } as any });
+  assert.match(html, /Expired until 2026-12-17 09:25 UTC/);
+  assert.match(html, /daily job is paused/);
+  assert.match(html, /2026-12-18: skipped, session key expired/);
+});
+
+// Regression (audit): the daily job lives in the web process and a free Render
+// instance sleeps after 15 idle minutes, so without a wake around 06:00 UTC the
+// job (and its 30-minute retry) only ran when a visitor happened to come by.
+test("a wake schedule covers the daily job's first run and its 30-minute retries", async () => {
+  const fs = await import("node:fs");
+  const { RETRY_MS } = await import("../src/agent-job.js");
+  const yml = fs.readFileSync(new URL("../.github/workflows/wake.yml", import.meta.url), "utf8");
+  const minutes = [...yml.matchAll(/cron:\s*"(\d+) (\d+) \* \* \*"/g)].map((m) => Number(m[2]) * 60 + Number(m[1])).sort((a, b) => a - b);
+  const jobHour = 6; // AGENT_JOB_HOUR default, UTC
+  assert.ok(minutes.length >= 2);
+  assert.ok(minutes[0] >= jobHour * 60 && minutes[0] < jobHour * 60 + 15, "first wake shortly after the job hour");
+  for (let i = 1; i < minutes.length; i++) assert.ok(minutes[i] - minutes[i - 1] >= RETRY_MS / 60_000, "each wake lands after a retry is due");
+  assert.match(yml, /\/health/);
+  assert.doesNotMatch(yml, /briefing/, "free routes only, never the paid route");
+  assert.ok(minutes.length <= 4, "a few wakes, not a 24/7 keep-alive");
 });

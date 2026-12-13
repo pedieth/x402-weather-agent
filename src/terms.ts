@@ -1,9 +1,15 @@
 // Terms of service and support page served at GET /terms (free).
 // Keep the wording in sync with docs/TERMS.md.
 import { PAGE_CSS } from "./landing.js";
+import { CITIES } from "./briefing.js";
+
+// Cities served from MET Norway (the Celsius ones), named from the city list so
+// the licence notice cannot fall behind when cities are added.
+const MET_CITIES = Object.keys(CITIES).filter((c) => CITIES[c].unit === "C");
+const metCityList = MET_CITIES.length > 1 ? `${MET_CITIES.slice(0, -1).join(", ")} and ${MET_CITIES[MET_CITIES.length - 1]}` : MET_CITIES.join("");
 
 const REPO = "https://github.com/pedieth/x402-weather-agent";
-export const TERMS_UPDATED = "2026-12-05";
+export const TERMS_UPDATED = "2026-12-13";
 
 export function termsHtml() {
   return `<!doctype html>
@@ -33,7 +39,7 @@ li{margin:0 0 6px}
 
 <h2>What you get per call</h2>
 <ul>
-<li>One paid request to <code>GET /briefing?city=NAME</code> returns one JSON weather briefing for that city: current temperature, today's and tomorrow's high and low, and the chance of precipitation (US cities) or the forecast precipitation amount in mm (London and Toronto), with the data source and any required attribution.</li>
+<li>One paid request to <code>GET /briefing?city=NAME</code> returns one JSON weather briefing for that city: current temperature, today's and tomorrow's high and low, and the chance of precipitation (US cities) or the forecast precipitation amount in mm (${metCityList}), with the data source and any required attribution.</li>
 <li>The price is $0.01 in USDC or USDT on Celo mainnet, quoted in the HTTP 402 response before you pay.</li>
 <li>Unknown cities are rejected with a free HTTP 400 before any payment is requested.</li>
 <li>Forecasts may be served from a cache up to 10 minutes old.</li>
@@ -49,7 +55,7 @@ li{margin:0 0 6px}
 <h2>Data sources and licences</h2>
 <ul>
 <li>US cities: US National Weather Service (api.weather.gov). Public domain.</li>
-<li>London and Toronto, and a fallback for US cities: MET Norway Locationforecast 2.0 (api.met.no). Data from MET Norway, licensed under <a href="https://api.met.no/doc/License" rel="noopener">NLOD 2.0 and CC BY 4.0</a>.</li>
+<li>${metCityList}, and a fallback for US cities: MET Norway Locationforecast 2.0 (api.met.no). Data from MET Norway, licensed under <a href="https://api.met.no/doc/License" rel="noopener">NLOD 2.0 and CC BY 4.0</a>.</li>
 <li>Only sources whose terms allow commercial resale are used.</li>
 </ul>
 

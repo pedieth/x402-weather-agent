@@ -41,7 +41,7 @@ Engineering decisions behind the agent, and the problems that shaped them.
 
 - The briefing is sold, so upstream terms must allow commercial resale. The Open-Meteo free API is non-commercial, so it was replaced.
 - US cities: US National Weather Service (`api.weather.gov`, public domain), points then forecast. Highs, lows and the chance of rain are taken per day from the forecast periods, grouped by the local date in each period's `startTime`; the current temperature comes from the hourly forecast when it is available.
-- London and Toronto, and the fallback for US cities when NWS fails: MET Norway Locationforecast 2.0 compact (`api.met.no`), NLOD 2.0 and CC BY 4.0. Hourly air temperatures are grouped by the city's local date using its IANA time zone, and converted to Fahrenheit for US cities. The compact product has no precipitation probability, so these briefings carry precipitation amounts in mm instead, plus the required attribution.
+- London, Toronto, Paris, Tokyo, Dubai and Istanbul, and the fallback for US cities when NWS fails: MET Norway Locationforecast 2.0 compact (`api.met.no`), NLOD 2.0 and CC BY 4.0. Hourly air temperatures are grouped by the city's local date using its IANA time zone, and converted to Fahrenheit for US cities. The compact product has no precipitation probability, so these briefings carry precipitation amounts in mm instead, plus the required attribution.
 - Both upstreams get an identifying User-Agent with a contact URL, as MET Norway requires. Results are cached for 10 minutes per city.
 - Only sources whose terms allow commercial resale are used; CI enforces this. `test/data-sources.test.ts` fails if any file under `src/` mentions Open-Meteo or a weather host outside the allowlist.
 

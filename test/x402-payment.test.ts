@@ -232,6 +232,30 @@ test("GET /terms is free and lists support, refunds and data licences", async ()
   assert.match(landing, /MET Norway/);
 });
 
+// Regression (audit): /terms named only London and Toronto as MET Norway
+// cities, so the licence notice missed Paris, Tokyo, Dubai and Istanbul.
+test("GET /terms names every city served from MET Norway in its licence notice", async () => {
+  const { CITIES } = await import("../src/briefing.js");
+  const { facilitator } = mockFacilitator("eip155:42220");
+  const page = await (await createApp({ facilitator, briefing: fakeBriefing }).request("/terms")).text();
+  const metCities = Object.keys(CITIES).filter((c) => (CITIES as any)[c].unit === "C");
+  assert.equal(metCities.length, 6);
+  const notice = page.split("\n").find((l) => l.includes("api.met.no")) ?? "";
+  for (const c of metCities) assert.ok(notice.includes(c), `licence notice names ${c}`);
+});
+
+// Regression (audit): the README still said the session expires 2026-12-12
+// after it was renewed. The date and the unix value it gives must agree.
+test("README session expiry date matches its unix timestamp", async () => {
+  const fs = await import("node:fs");
+  const readme = fs.readFileSync(new URL("../README.md", import.meta.url), "utf8");
+  const line = readme.split("\n").find((l) => l.startsWith("- Session:")) ?? "";
+  const m = line.match(/(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}) UTC \(unix (\d+)\)/);
+  assert.ok(m, "session line states the expiry as a UTC date, time and unix value");
+  assert.equal(new Date(Number(m![3]) * 1000).toISOString().slice(0, 16), `${m![1]}T${m![2]}`);
+  assert.doesNotMatch(line, /2026-12-12/);
+});
+
 test("GET /.well-known/x402 is free and lists /briefing with the same accepts as the 402", async () => {
   const { facilitator, calls } = mockFacilitator("eip155:42220");
   const app = createApp({ facilitator, briefing: fakeBriefing });

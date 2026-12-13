@@ -35,7 +35,9 @@ const AGENT_ID = 10170n;
 
 export interface JobReport {
   date: string; // UTC day, YYYY-MM-DD
-  status: "paid" | "already-paid" | "failed";
+  // "skipped": nothing was attempted (the session key has expired or is about
+  // to). Not retried the same day; it needs the owner to renew the grant.
+  status: "paid" | "already-paid" | "failed" | "skipped";
   at: string;
   tx?: string;
   amount?: string;
@@ -43,6 +45,8 @@ export interface JobReport {
   block?: number;
   cities?: number;
   error?: string;
+  // Why a run was skipped.
+  reason?: string;
   // What the seller delivered for the payment (see src/delivery.ts).
   delivery?: DeliveryCheck;
   // When a failed job will be retried (30 minutes after the failure).
@@ -122,9 +126,16 @@ async function buyBlockNumber(session: Session) {
 
 // Check the purchased block number against Celo: the block must exist and be
 // from the last few hours. Never throws.
-export async function checkDelivery(result: unknown, blockTime: (n: bigint) => Promise<number | null> = async (n: bigint) => Number((await client.getBlock({ blockNumber: n })).timestamp)): Promise<DeliveryCheck> {
+// A block the seller just reported can be a second or two ahead of Forno, so a
+// missing block is looked up again a few times before the check fails.
+export const DELIVERY_RETRY_DELAYS_MS = [2_000, 5_000, 10_000];
+export async function checkDelivery(
+  result: unknown,
+  blockTime: (n: bigint) => Promise<number | null> = async (n: bigint) => Number((await client.getBlock({ blockNumber: n })).timestamp),
+  opts: { retryDelaysMs?: number[]; sleep?: (ms: number) => Promise<void>; now?: number } = {},
+): Promise<DeliveryCheck> {
   try {
-    const { block: _b, ...check } = await checkBlockNumberResponse(result, { blockTime });
+    const { block: _b, ...check } = await checkBlockNumberResponse(result, { blockTime, retryDelaysMs: opts.retryDelaysMs ?? DELIVERY_RETRY_DELAYS_MS, sleep: opts.sleep, now: opts.now });
     return check;
   } catch {
     return { status: "unchecked", reason: "delivery check could not run", checkedAt: new Date().toISOString() };
@@ -164,10 +175,28 @@ function withTimeout<T>(p: Promise<T>, ms: number, message: string): Promise<T> 
   return Promise.race([p, timeout]).finally(() => clearTimeout(timer));
 }
 
-export async function runDailyJob(session: Session): Promise<JobReport> {
-  const date = utcDay();
+// Do not start a purchase this close to the session's expiry: the payment
+// authorization could be signed while valid and settled after it lapsed.
+export const SESSION_MARGIN_MS = 10 * 60_000;
+
+export async function runDailyJob(session: Session, now: () => number = Date.now): Promise<JobReport> {
+  const date = utcDay(new Date(now()));
+  // An expired session cannot pay or update the ERC-8004 record, so skip the
+  // whole run (no chain reads, no signing) instead of failing and retrying
+  // every 30 minutes, and say plainly what the owner has to do.
+  if (session.expiry * 1000 - SESSION_MARGIN_MS <= now()) {
+    const expiredAt = new Date(session.expiry * 1000).toISOString();
+    const lapsed = session.expiry * 1000 <= now();
+    last = {
+      date,
+      status: "skipped",
+      at: new Date(now()).toISOString(),
+      reason: `session key ${lapsed ? "expired" : "expires"} at ${expiredAt}; renew the session grant and AGENT_SESSION_EXPIRY to resume the daily job`,
+    };
+    console.warn(`daily job ${date} skipped: ${last.reason}`);
+    return last;
+  }
   try {
-    if (session.expiry * 1000 <= Date.now()) throw new Error("session expired");
     const existing = await paidToday(session.walletAddress);
     if (existing) {
       last = { date, status: "already-paid", at: new Date().toISOString(), tx: existing.tx, block: existing.block, amount: "0.01 USDT", seller: "Chainstack Celo RPC via buy" };

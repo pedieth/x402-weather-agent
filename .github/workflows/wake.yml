@@ -1,0 +1,28 @@
+# Wakes the Render free-tier instance around the daily job.
+#
+# The daily x402 job runs inside the web process, and a free Render instance
+# sleeps after 15 minutes without traffic, so the job only runs while something
+# keeps it awake after AGENT_JOB_HOUR (06:00 UTC). On boot the job runs within
+# 30 seconds (it checks the chain first, so a wake never pays twice), and a
+# failed run retries 30 minutes later, which needs the instance awake again.
+# Three short wakes a day (about 45 instance-minutes) cover the first run and two
+# retries; this is not a 24/7 keep-alive. GitHub may start scheduled runs late,
+# which is why there is more than one.
+name: wake-for-daily-job
+
+on:
+  schedule:
+    - cron: "5 6 * * *"
+    - cron: "40 6 * * *"
+    - cron: "15 7 * * *"
+  workflow_dispatch:
+
+jobs:
+  wake:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Wake the service (free routes only, never pays)
+        run: |
+          curl -fsS --max-time 120 --retry 3 --retry-delay 10 https://x402-weather-agent.onrender.com/health
+          sleep 60
+          curl -fsS --max-time 60 https://x402-weather-agent.onrender.com/status | head -c 2000

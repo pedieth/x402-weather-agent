@@ -77,21 +77,24 @@ export async function readReputation(read = client.readContract.bind(client) as 
 }
 
 export async function getAgentStatus(): Promise<AgentStatus> {
-  if (cached && Date.now() - cached.at < TTL_MS) return { ...cached.value, lastJob: lastJob(), deliveries: deliveryCounts() };
+  // Session expiry, the last job and deliveries are recomputed on every read so
+  // the one-minute chain cache never shows a session as active after it lapsed.
+  const expiryNow = Number(process.env.AGENT_SESSION_EXPIRY);
+  const sessionNow = () => (Number.isFinite(expiryNow) && expiryNow > 0 ? sessionInfo(expiryNow) : null);
+  if (cached && Date.now() - cached.at < TTL_MS) return { ...cached.value, session: sessionNow(), lastJob: lastJob(), deliveries: deliveryCounts() };
   const wallet = SELLER_PAY_TO;
   const [balances, identity, reputation] = await Promise.all([
     readBalances(wallet).catch(() => null),
     readIdentity(wallet).catch(() => null),
     readReputation().catch(() => null),
   ]);
-  const expiry = Number(process.env.AGENT_SESSION_EXPIRY);
   const value: AgentStatus = {
     checkedAt: new Date().toISOString(),
     wallet,
     balances,
     identity,
     reputation,
-    session: Number.isFinite(expiry) && expiry > 0 ? sessionInfo(expiry) : null,
+    session: sessionNow(),
     lastJob: lastJob(),
     deliveries: deliveryCounts(),
   };
