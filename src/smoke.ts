@@ -85,6 +85,14 @@ const paidCall = await rpc({ jsonrpc: "2.0", id: 2, method: "tools/call", params
 const pr = paidCall.result?.structuredContent;
 check("MCP paid tool without payment returns x402 requirements ($0.03)", paidCall.result?.isError === true && pr?.x402Version === 2 && (pr?.accepts ?? []).length > 0 && pr.accepts.every((a: any) => a.amount === "30000"));
 
+// /status (PR #18, #21): the session must not be expired, and an already-paid job keeps the payment time,
+// not the time of the check after a restart. Read-only; lastJob is null right after a boot, which is fine.
+const st: any = await (await get("/status")).json().catch(() => ({}));
+check("GET /status has a session that is not expired", st.session && st.session.expired === false, st.session?.expiresAt);
+if (st.session?.warning) console.log(`warn ${st.session.warning}`);
+const lj = st.lastJob;
+check("lastJob.at is the payment time, not the check time (PR #21)", !lj || lj.status !== "already-paid" || !lj.checkedAt || lj.at !== lj.checkedAt, lj ? `at=${lj.at} checkedAt=${lj.checkedAt}` : "no job yet");
+
 const card: any = await (await get("/.well-known/agent-card.json")).json().catch(() => ({}));
 check("agent card lists the market-brief skill", (card.skills ?? []).some((s: any) => s.id === "market-brief") && card.identity?.agentId === 10170);
 const reg: any = await (await get("/.well-known/agent-registration.json")).json().catch(() => ({}));
