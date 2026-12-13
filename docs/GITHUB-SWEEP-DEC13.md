@@ -5,7 +5,7 @@ Adopted (patterns, zero new dependencies):
 - A2A agent card: GET /.well-known/agent-card.json.
 - llms.txt service summary and OpenAPI schema for agent/tool discovery.
 - MCP JSON-RPC endpoint POST /mcp with free tools only (list-cities, sample-briefing, payment-info). No paid bypass.
-- MET Norway free fallback for non-US cities (NWS already covered US), so one upstream outage cannot stop sales.
+- MET Norway fallback for US cities when NWS fails (correction, audit 2026-12-13: MET Norway is the only source for the non-US cities, so a MET outage still stops those sales with an unsettled 502; Open-Meteo is excluded because its free API is non-commercial).
 - In-memory rate limit (60/min/IP) on /sample and /mcp.
 
 Skipped with reasons:
