@@ -40,6 +40,16 @@ export const CITIES: Record<string, CityMeta> = {
 export const USER_AGENT = "x402-weather-agent/1.0 https://github.com/pedieth/x402-weather-agent";
 const HEADERS = { "User-Agent": USER_AGENT, Accept: "application/geo+json, application/json" };
 
+// Every upstream call gets a deadline, so a hung NWS or MET Norway request
+// cannot hold a paid request (or the daily job) open indefinitely; on a US
+// city a slow NWS falls through to MET Norway instead.
+export const UPSTREAM_TIMEOUT_MS = Number(process.env.WEATHER_UPSTREAM_TIMEOUT_MS ?? 8000);
+const get = (url: string) => fetch(url, { headers: HEADERS, signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS) });
+
+// NWS sometimes keeps serving a forecast that has not been updated for many
+// hours; one older than this is treated as unavailable (MET Norway fallback).
+export const NWS_MAX_FORECAST_AGE_MS = 12 * 3600_000;
+
 const NWS_SOURCE = "US National Weather Service";
 const MET_SOURCE = "MET Norway (CC BY 4.0)";
 export const MET_ATTRIBUTION = "Data from MET Norway, licensed under CC BY 4.0";
@@ -77,16 +87,25 @@ export function resolveCity(name: string | undefined | null): string | undefined
 const CACHE_MS = 10 * 60 * 1000;
 const cache = new Map<string, { at: number; value: Briefing }>();
 const inflight = new Map<string, Promise<Briefing>>();
+// NWS /points maps a lat/lon to its forecast URLs. That mapping does not change
+// from one request to the next, so it is kept for the life of the process and
+// a US briefing needs one upstream round trip less after the first.
+const nwsPoints = new Map<string, { forecast: string; forecastHourly?: string }>();
 export function clearBriefingCache() {
   cache.clear();
   inflight.clear();
+  nwsPoints.clear();
 }
 
 export async function buildBriefing(name: string): Promise<Briefing> {
   const city = resolveCity(name);
   if (!city) throw new Error(`unknown city: ${name}`);
   const hit = cache.get(city);
-  if (hit && Date.now() - hit.at < CACHE_MS) return hit.value;
+  // A cached briefing is only reused on the same local date in that city:
+  // "today" and "tomorrow" move at local midnight, so a copy fetched at 23:55
+  // must not be served as today's briefing at 00:05.
+  const tz = CITIES[city].tz;
+  if (hit && Date.now() - hit.at < CACHE_MS && localDate(hit.at, tz) === localDate(Date.now(), tz)) return hit.value;
   const pending = inflight.get(city);
   if (pending) return pending;
   const request = fetchBriefing(city)
@@ -105,6 +124,7 @@ async function fetchBriefing(city: string): Promise<Briefing> {
     try {
       return await briefingFromNWS(city, meta);
     } catch (e: any) {
+      nwsPoints.delete(city); // look the grid up again next time, in case it moved
       console.warn(`NWS failed for ${city} (${e?.message ?? e}); falling back to MET Norway`);
       return briefingFromMET(city, meta, "the US National Weather Service");
     }
@@ -135,21 +155,31 @@ const min = (xs: number[]) => (xs.length ? Math.min(...xs) : undefined);
 // ---------------------------------------------------------------------------
 // US National Weather Service (public domain). points -> forecast (+ hourly).
 async function briefingFromNWS(city: string, meta: CityMeta): Promise<Briefing> {
-  const point = await fetch(`https://api.weather.gov/points/${meta.lat},${meta.lon}`, { headers: HEADERS });
-  if (!point.ok) throw new Error(`nws points ${point.status}`);
-  const props: any = ((await point.json()) as any)?.properties ?? {};
-  if (!props.forecast) throw new Error("nws points: no forecast url");
+  let props = nwsPoints.get(city);
+  if (!props) {
+    const point = await get(`https://api.weather.gov/points/${meta.lat},${meta.lon}`);
+    if (!point.ok) throw new Error(`nws points ${point.status}`);
+    const p: any = ((await point.json()) as any)?.properties ?? {};
+    if (!p.forecast) throw new Error("nws points: no forecast url");
+    props = { forecast: p.forecast, forecastHourly: p.forecastHourly };
+    nwsPoints.set(city, props);
+  }
 
   // The hourly forecast only improves currentTemp; it is optional.
   const hourlyP: Promise<any> = props.forecastHourly
-    ? fetch(props.forecastHourly, { headers: HEADERS })
+    ? get(props.forecastHourly)
         .then((r) => (r.ok ? r.json() : undefined))
         .catch(() => undefined)
     : Promise.resolve(undefined);
-  const forecast = await fetch(props.forecast, { headers: HEADERS });
+  const forecast = await get(props.forecast);
   if (!forecast.ok) throw new Error(`nws forecast ${forecast.status}`);
-  const periods = (((await forecast.json()) as any)?.properties?.periods ?? []) as any[];
+  const fprops: any = ((await forecast.json()) as any)?.properties ?? {};
+  const periods = (fprops.periods ?? []) as any[];
   if (!periods.length) throw new Error("nws forecast: no periods");
+  const updated = Date.parse(String(fprops.updateTime ?? ""));
+  if (Number.isFinite(updated) && Date.now() - updated > NWS_MAX_FORECAST_AGE_MS) {
+    throw new Error(`nws forecast is stale (updated ${fprops.updateTime})`);
+  }
   const hourly = await hourlyP;
 
   const toF = (p: any) => (p.temperatureUnit === "C" ? cToF(p.temperature) : p.temperature) as number;
@@ -158,22 +188,42 @@ async function briefingFromNWS(city: string, meta: CityMeta): Promise<Briefing> 
   const [today, tomorrow] = localDays(meta.tz);
   const onDay = (day: string) => periods.filter((p) => typeof p.startTime === "string" && p.startTime.slice(0, 10) === day);
   const temps = (day: string) => onDay(day).map(toF).filter((t) => typeof t === "number");
+  // NWS day periods carry the high and night periods the low. After about 6 pm
+  // only "Tonight" is left for today, so taking the max over all of today's
+  // periods would report tonight's low as today's high. When the periods say
+  // which is which, highs come from day periods and lows from night periods;
+  // with no day period left today, the high falls back to the remaining hourly
+  // temperatures for today (same "rest of today" meaning as MET Norway).
+  const labelled = periods.some((p) => typeof p.isDaytime === "boolean");
+  const hourlyTemps = (day: string) =>
+    ((hourly?.properties?.periods as any[] | undefined) ?? [])
+      .filter((p) => typeof p.startTime === "string" && p.startTime.slice(0, 10) === day && typeof p.temperature === "number")
+      .map(toF);
+  const highLow = (day: string): [number | undefined, number | undefined] => {
+    if (!labelled) return [max(temps(day)), min(temps(day))];
+    const dayT = onDay(day).filter((p) => p.isDaytime === true).map(toF).filter((t) => typeof t === "number");
+    const all = temps(day);
+    const hi = dayT.length ? max(dayT) : max(hourlyTemps(day));
+    const nightT = onDay(day).filter((p) => p.isDaytime === false).map(toF).filter((t) => typeof t === "number");
+    const lo = nightT.length ? min(nightT) : min(all);
+    return [hi, lo];
+  };
   const precip = (day: string) =>
     max(onDay(day).map((p) => p.probabilityOfPrecipitation?.value).filter((v): v is number => typeof v === "number"));
 
   const firstHour = (hourly?.properties?.periods as any[] | undefined)?.[0];
   const currentTemp = firstHour && typeof firstHour.temperature === "number" ? toF(firstHour) : toF(periods[0]);
-  const tToday = temps(today);
-  const tTomorrow = temps(tomorrow);
+  const [todayMax, todayMin] = highLow(today);
+  const [tomorrowMax, tomorrowMin] = highLow(tomorrow);
   return {
     city,
     unit: meta.unit,
     generatedAt: new Date().toISOString(),
     currentTemp,
-    todayMax: max(tToday),
-    todayMin: min(tToday),
-    tomorrowMax: max(tTomorrow),
-    tomorrowMin: min(tTomorrow),
+    todayMax,
+    todayMin,
+    tomorrowMax,
+    tomorrowMin,
     precipChanceToday: precip(today),
     precipChanceTomorrow: precip(tomorrow),
     source: NWS_SOURCE,
@@ -192,7 +242,7 @@ export function metUrl(lat: number, lon: number) {
 }
 
 async function briefingFromMET(city: string, meta: CityMeta, fallbackFrom?: string): Promise<Briefing> {
-  const res = await fetch(metUrl(meta.lat, meta.lon), { headers: HEADERS });
+  const res = await get(metUrl(meta.lat, meta.lon));
   if (!res.ok) throw new Error(`met.no ${res.status}`);
   const series = (((await res.json()) as any)?.properties?.timeseries ?? []) as any[];
   if (!series.length) throw new Error("met.no: no timeseries");

@@ -2,14 +2,18 @@
 // US cities: National Weather Service first, MET Norway as fallback.
 // London, Toronto, Paris, Tokyo, Dubai and Istanbul: MET Norway.
 // All HTTP is mocked; runs offline.
-import { test, beforeEach } from "node:test";
+import { test, beforeEach, mock } from "node:test";
 import assert from "node:assert/strict";
 import { setTestEnv } from "./helpers.js";
 
 setTestEnv("mainnet");
+// Short upstream deadline so the timeout regression test runs fast.
+process.env.WEATHER_UPSTREAM_TIMEOUT_MS = "300";
 const { buildBriefing, CITIES, clearBriefingCache, localDate, USER_AGENT } = await import("../src/briefing.js");
 
-type Route = (url: string) => Response | undefined;
+// A route may answer "hang": the request never answers and only ends when its
+// AbortSignal fires, like an upstream that accepted the connection and stalled.
+type Route = (url: string) => Response | "hang" | undefined;
 let routes: Route[] = [];
 let seen: { url: string; ua: string | null }[] = [];
 const realWarn = console.warn;
@@ -18,6 +22,10 @@ globalThis.fetch = (async (input: any, init?: any) => {
   seen.push({ url, ua: new Headers(init?.headers).get("user-agent") });
   for (const r of routes) {
     const res = r(url);
+    if (res === "hang") {
+      const signal: AbortSignal | undefined = init?.signal;
+      return new Promise<Response>((_, reject) => signal?.addEventListener("abort", () => reject(signal.reason ?? new Error("aborted"))));
+    }
     if (res) return res;
   }
   throw new Error(`unexpected network call in test: ${url}`);
@@ -232,4 +240,134 @@ test("serves repeat requests from a short cache", async () => {
   await buildBriefing("London");
   await buildBriefing("LONDON");
   assert.equal(seen.length, 1);
+});
+
+// ---------------------------------------------------------------------------
+// Regressions found in the 2026-12-13 audit.
+
+function nwsDetailed(periods: any[], hourly: any[] | undefined, forecastExtra: object = {}) {
+  routes.push((u) =>
+    u.includes("api.weather.gov/points")
+      ? json({ properties: { forecast: "https://api.weather.gov/gridpoints/X/1,1/forecast", forecastHourly: "https://api.weather.gov/gridpoints/X/1,1/forecast/hourly" } })
+      : undefined,
+  );
+  routes.push((u) => (u.endsWith("/forecast/hourly") ? (hourly ? json({ properties: { periods: hourly } }) : json({}, 500)) : undefined));
+  routes.push((u) => (u.endsWith("/forecast") ? json({ properties: { ...forecastExtra, periods } }) : undefined));
+}
+
+test("NWS in the evening: tonight's low is not reported as today's high", async () => {
+  const { today, tomorrow, off } = days("America/New_York");
+  nwsDetailed(
+    [
+      { name: "Tonight", isDaytime: false, startTime: `${today}T18:00:00${off}`, temperature: 39, temperatureUnit: "F", probabilityOfPrecipitation: { value: 10 } },
+      { name: "Monday", isDaytime: true, startTime: `${tomorrow}T06:00:00${off}`, temperature: 64, temperatureUnit: "F", probabilityOfPrecipitation: { value: 30 } },
+      { name: "Monday Night", isDaytime: false, startTime: `${tomorrow}T18:00:00${off}`, temperature: 48, temperatureUnit: "F", probabilityOfPrecipitation: { value: 20 } },
+    ],
+    [
+      { startTime: `${today}T19:00:00${off}`, temperature: 45, temperatureUnit: "F" },
+      { startTime: `${today}T22:00:00${off}`, temperature: 42, temperatureUnit: "F" },
+      { startTime: `${tomorrow}T03:00:00${off}`, temperature: 40, temperatureUnit: "F" },
+    ],
+  );
+  const b = await buildBriefing("NYC");
+  assert.equal(b.currentTemp, 45);
+  assert.equal(b.todayMax, 45, "rest-of-today high from the hourly forecast, not tonight's low (39)");
+  assert.equal(b.todayMin, 39);
+  assert.equal(b.tomorrowMax, 64);
+  assert.equal(b.tomorrowMin, 48);
+});
+
+test("NWS daytime: highs from day periods, lows from night periods", async () => {
+  const { today, off } = days("America/Chicago");
+  nwsDetailed(
+    [
+      { isDaytime: true, startTime: `${today}T06:00:00${off}`, temperature: 54, temperatureUnit: "F" },
+      { isDaytime: false, startTime: `${today}T18:00:00${off}`, temperature: 48, temperatureUnit: "F" },
+    ],
+    undefined,
+  );
+  const b = await buildBriefing("Chicago");
+  assert.equal(b.todayMax, 54);
+  assert.equal(b.todayMin, 48);
+});
+
+test("a stale NWS forecast falls back to MET Norway", async () => {
+  const { today, tomorrow, off } = days("America/Denver");
+  nwsDetailed([{ isDaytime: true, startTime: `${today}T06:00:00${off}`, temperature: 99, temperatureUnit: "F" }], undefined, {
+    updateTime: new Date(Date.now() - 30 * 3600_000).toISOString(),
+  });
+  routes.push((u) => (u.includes("api.met.no") ? json(metSeries([{ at: Date.now(), c: 0 }, { at: localNoon(tomorrow, off), c: 10 }])) : undefined));
+  const b = await buildBriefing("Denver");
+  assert.equal(b.source, "MET Norway (CC BY 4.0)");
+  assert.equal(b.currentTemp, 32);
+  assert.match(b.note, /fallback/);
+});
+
+test("a fresh NWS forecast (recent updateTime) is used", async () => {
+  const { today, off } = days("America/Denver");
+  nwsDetailed([{ isDaytime: true, startTime: `${today}T06:00:00${off}`, temperature: 58, temperatureUnit: "F" }], undefined, {
+    updateTime: new Date(Date.now() - 2 * 3600_000).toISOString(),
+  });
+  const b = await buildBriefing("Denver");
+  assert.equal(b.source, "US National Weather Service");
+  assert.equal(b.todayMax, 58);
+});
+
+// AbortSignal.timeout uses an unref'd timer; the HTTP server keeps the process
+// alive in production, an interval does it here.
+const keepAlive = (t: any) => {
+  const h = setInterval(() => {}, 1000);
+  t.after(() => clearInterval(h));
+};
+
+test("a hung upstream times out: NWS stalls, MET Norway answers", async (t) => {
+  keepAlive(t);
+  const { tomorrow, off } = days("America/Los_Angeles");
+  routes.push((u) => (u.includes("api.weather.gov") ? "hang" : undefined));
+  routes.push((u) => (u.includes("api.met.no") ? json(metSeries([{ at: Date.now(), c: 15 }, { at: localNoon(tomorrow, off), c: 20 }])) : undefined));
+  const t0 = Date.now();
+  const b = await buildBriefing("LA");
+  assert.ok(Date.now() - t0 < 3000, "answered within the upstream deadline, not hung");
+  assert.equal(b.source, "MET Norway (CC BY 4.0)");
+  assert.equal(b.currentTemp, 59);
+});
+
+test("a hung upstream with no fallback fails fast instead of hanging", async (t) => {
+  keepAlive(t);
+  routes.push((u) => (u.includes("api.met.no") ? "hang" : undefined));
+  const t0 = Date.now();
+  await assert.rejects(() => buildBriefing("Tokyo"));
+  assert.ok(Date.now() - t0 < 3000);
+});
+
+test("the cache never serves yesterday's briefing after local midnight", async (t) => {
+  // 23:55 in Tokyo (UTC+9, no DST) = 14:55 UTC.
+  mock.timers.enable({ apis: ["Date"], now: Date.UTC(2026, 11, 14, 14, 55, 0) });
+  t.after(() => mock.timers.reset());
+  let calls = 0;
+  routes.push((u) => {
+    if (!u.includes("api.met.no")) return undefined;
+    calls++;
+    return json(metSeries([{ at: Date.now(), c: calls }]));
+  });
+  const first = await buildBriefing("Tokyo");
+  mock.timers.tick(3 * 60_000); // 23:58, same local day, inside the 10-minute cache
+  assert.equal((await buildBriefing("Tokyo")).generatedAt, first.generatedAt);
+  assert.equal(calls, 1);
+  mock.timers.tick(4 * 60_000); // 00:02 the next day, still inside 10 minutes
+  const next = await buildBriefing("Tokyo");
+  assert.equal(calls, 2, "refetched at local midnight");
+  assert.notEqual(next.generatedAt, first.generatedAt);
+});
+
+test("NWS grid lookup (/points) is fetched once per city, not on every refresh", async (t) => {
+  mock.timers.enable({ apis: ["Date"], now: Date.UTC(2026, 11, 14, 17, 0, 0) }); // midday in NYC
+  t.after(() => mock.timers.reset());
+  const { today, off } = days("America/New_York");
+  nwsDetailed([{ isDaytime: true, startTime: `${today}T06:00:00${off}`, temperature: 50, temperatureUnit: "F" }], undefined);
+  await buildBriefing("NYC");
+  mock.timers.tick(11 * 60_000); // past the 10-minute briefing cache
+  await buildBriefing("NYC");
+  assert.equal(seen.filter((x) => x.url.includes("/points/")).length, 1);
+  assert.equal(seen.filter((x) => x.url.endsWith("/forecast")).length, 2);
 });
