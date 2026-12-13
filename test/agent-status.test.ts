@@ -126,3 +126,20 @@ test("session info gives the expiry as ISO, hours left, and a warning near or af
   assert.match(html, /daily job is paused/);
   assert.match(html, /2026-12-18: skipped, session key expired/);
 });
+
+// Regression (audit): the daily job lives in the web process and a free Render
+// instance sleeps after 15 idle minutes, so without a wake around 06:00 UTC the
+// job (and its 30-minute retry) only ran when a visitor happened to come by.
+test("a wake schedule covers the daily job's first run and its 30-minute retries", async () => {
+  const fs = await import("node:fs");
+  const { RETRY_MS } = await import("../src/agent-job.js");
+  const yml = fs.readFileSync(new URL("../.github/workflows/wake.yml", import.meta.url), "utf8");
+  const minutes = [...yml.matchAll(/cron:\s*"(\d+) (\d+) \* \* \*"/g)].map((m) => Number(m[2]) * 60 + Number(m[1])).sort((a, b) => a - b);
+  const jobHour = 6; // AGENT_JOB_HOUR default, UTC
+  assert.ok(minutes.length >= 2);
+  assert.ok(minutes[0] >= jobHour * 60 && minutes[0] < jobHour * 60 + 15, "first wake shortly after the job hour");
+  for (let i = 1; i < minutes.length; i++) assert.ok(minutes[i] - minutes[i - 1] >= RETRY_MS / 60_000, "each wake lands after a retry is due");
+  assert.match(yml, /\/health/);
+  assert.doesNotMatch(yml, /briefing/, "free routes only, never the paid route");
+  assert.ok(minutes.length <= 4, "a few wakes, not a 24/7 keep-alive");
+});
