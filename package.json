@@ -11,7 +11,9 @@
     "build": "tsc --noEmit && tsc -p tsconfig.test.json",
     "smoke": "tsx src/smoke.ts",
     "mcp": "tsx src/mcp.ts",
-    "set-agent-uri": "tsx src/set-agent-uri.ts"
+    "set-agent-uri": "tsx src/set-agent-uri.ts",
+    "deploy:check": "npm run build && npm test && npm audit --omit=dev --audit-level=high",
+    "deploy:verify": "tsx src/smoke.ts"
   },
   "keywords": [
     "x402",
