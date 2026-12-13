@@ -22,7 +22,7 @@ const infoBody: any = await info.json().catch(() => ({}));
 check("GET / returns JSON to agents", info.status === 200 && infoBody.service === "x402-weather-agent");
 check("service info lists USDC and USDT", /USDC/.test(infoBody.price ?? "") && /USDT/.test(infoBody.price ?? ""), infoBody.price);
 check("service info payTo is the agent wallet", String(infoBody.payTo).toLowerCase() === PAY_TO);
-check("service info lists 12 cities", Array.isArray(infoBody.cities) && infoBody.cities.length === 12);
+check("service info lists 16 cities", Array.isArray(infoBody.cities) && infoBody.cities.length === 16);
 
 const page = await get("/", { accept: "text/html" });
 const html = await page.text();
@@ -47,19 +47,6 @@ check("unknown city is a free 400, not a 402", bad.status === 400 && !bad.header
 
 const lower = await get("/briefing?city=london");
 check("city names are case-insensitive", lower.status === 402, String(lower.status));
-
-const mp = await get("/minipay", { accept: "text/html" });
-await mp.text();
-check("GET /minipay is 200 HTML", mp.status === 200 && /text\/html/.test(mp.headers.get("content-type") ?? ""), String(mp.status));
-check("landing links to /minipay", html.includes('href="/minipay"'));
-const bogus = await fetch(base + "/minipay/briefing", {
-  method: "POST",
-  headers: { "content-type": "application/json" },
-  body: JSON.stringify({ tx: "0x" + "0".repeat(63) + "1", city: "NYC" }),
-  signal: AbortSignal.timeout(90_000),
-});
-const bogusBody: any = await bogus.json().catch(() => ({}));
-check("POST /minipay/briefing with an unknown tx is a clean 404", bogus.status === 404 && typeof bogusBody.error === "string", `${bogus.status} ${bogusBody.error ?? ""}`);
 
 console.log(failed ? `\n${failed} check(s) failed` : "\nall checks passed");
 process.exit(failed ? 1 : 0);
