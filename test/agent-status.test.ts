@@ -143,3 +143,42 @@ test("a wake schedule covers the daily job's first run and its 30-minute retries
   assert.doesNotMatch(yml, /briefing/, "free routes only, never the paid route");
   assert.ok(minutes.length <= 4, "a few wakes, not a 24/7 keep-alive");
 });
+
+// Regression (PR #20 deploy): a restart re-runs the daily job, which finds the
+// day's payment onchain and reported "already-paid" with lastJob.at set to the
+// time of that check, so /status showed the current time instead of when the
+// job paid. `at` must be the payment's own (block) time; the check time goes in
+// checkedAt, and both stay ISO 8601 UTC for clients.
+test("an already-paid daily job keeps the payment's time in lastJob.at, not the time of the check", async () => {
+  const { runDailyJob, lastJob, alreadyPaidReport } = await import("../src/agent-job.js");
+  const expiry = 1804925716; // the live 90-day grant
+  const s = loadAgentSession({ AGENT_SESSION_PRIVATE_KEY: generatePrivateKey(), AGENT_SESSION_EXPIRY: String(expiry) })!;
+  const paidAt = new Date(Date.UTC(2026, 11, 13, 8, 22, 27, 0)).toISOString();
+  const checkNow = Date.UTC(2026, 11, 13, 17, 34, 28, 206); // restart after the deploy
+  const tx = "0x438b898bd944c1e1bd292fc21d25aa2882a270e9cebf69eab1e4c52ca3aa09dc";
+  let uriCalls = 0;
+  const before = networkCalls;
+  const r = await runDailyJob(s, () => checkNow, {
+    paidToday: async () => ({ tx, block: 85245171, at: paidAt }),
+    ensureAgentUri: async () => (uriCalls++, null),
+  });
+  assert.equal(r.status, "already-paid");
+  assert.equal(r.date, "2026-12-13");
+  assert.equal(r.at, paidAt, "the stored payment time, not now");
+  assert.notEqual(r.at, new Date(checkNow).toISOString());
+  assert.equal(r.checkedAt, new Date(checkNow).toISOString());
+  assert.equal(r.tx, tx);
+  assert.equal(r.block, 85245171);
+  assert.match(r.at, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
+  assert.equal(lastJob()?.at, paidAt);
+  assert.equal(uriCalls, 0, "returns before the ERC-8004 step, as before");
+  assert.equal(networkCalls, before);
+  // /status serves lastJob unchanged, so the time survives the JSON round trip.
+  const { facilitator } = mockFacilitator("eip155:42220");
+  const app = createApp({ facilitator, status: async () => ({ ...fakeStatus, lastJob: lastJob() }) as any });
+  const body = await (await app.request("/status")).json();
+  assert.equal(body.lastJob.at, paidAt);
+  assert.equal(body.lastJob.checkedAt, new Date(checkNow).toISOString());
+  // Without a readable block time it falls back to the check time.
+  assert.equal(alreadyPaidReport("2026-12-13", { tx, block: 1 }, checkNow).at, new Date(checkNow).toISOString());
+});
