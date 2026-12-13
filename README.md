@@ -25,7 +25,7 @@ I built it to get a daily weather briefing for Polymarket weather markets. The a
 
 - Agent wallet (Altana smart wallet): [`0x604052C4C5E1b179B24F470aC9eBdFcC2E8ADc51`](https://celoscan.io/address/0x604052C4C5E1b179B24F470aC9eBdFcC2E8ADc51)
 - ERC-8004 agent ID: 10170 - [registration tx](https://celoscan.io/tx/0x8ea7d2dee86cecae4f861fb7c594e2e78f32e988dc1a04e63bc44573d4fd49d7)
-- Session: granted to a saved session key, renewed to expire Thu 2026-12-17 09:25 UTC (unix 1797499508); spend caps $0.10/day USDC + $0.10/day USDT, 0.1 CELO/day gas.
+- Session: granted to a saved session key, renewed to expire Sat 2027-03-13 08:15 UTC (unix 1804925716); spend caps $0.10/day USDC + $0.10/day USDT, 0.1 CELO/day gas.
 - Attribution tag: `celo_94e8e232cbb1`
 - Ledger: the landing page and [`/ledger`](https://x402-weather-agent.onrender.com/ledger) list every x402 and MiniPay payment in and out of the wallet, with totals.
 - Delivery checks: after each x402 purchase the agent checks what it got back before using it: the daily block number must be a valid JSON-RPC answer for a block that exists on Celo and is less than 3 hours old. The result shows on each purchase in `/ledger` (`delivery: ok`, `failed` with a reason, or `unchecked`) and as counts on `/status`. Results are kept in memory, so purchases from before a restart show as `unchecked`. There is no escrow or automatic refund; this only records whether the seller delivered.
