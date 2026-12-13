@@ -58,6 +58,11 @@ export const BRIEFING_PRICE = "10000";
 // $0.03 = 30000 base units.
 export const MARKET_BRIEF_PRICE = "30000";
 
+// Weather Agent vs Market signals (src/signal.ts): every active Polymarket
+// temperature market in one call ($0.05), or one market by id ($0.02).
+export const SIGNAL_ALL_PRICE = "50000";
+export const SIGNAL_MARKET_PRICE = "20000";
+
 // ERC-8021 attribution (builder) code assigned to this agent at enrollment,
 // declared in every 402 response through the x402 builder-code extension.
 export const BUILDER_CODE = "celo_94e8e232cbb1";

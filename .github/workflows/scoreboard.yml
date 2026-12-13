@@ -1,0 +1,74 @@
+# Weather Agent vs Market scoreboard: takes the day's snapshot of the agent's
+# and the market's probabilities (from 12:00 UTC, once a day), records
+# Polymarket resolutions, and rebuilds scoreboard/scoreboard.json on the
+# `scoreboard-data` branch, which the web service reads at /scoreboard.
+#
+# Durable storage without a database or a token on Render: the workflow commits
+# with its own GITHUB_TOKEN to a data branch (main is never written). Read-only
+# on the web: it only calls free public APIs (Polymarket gamma, MET Norway, NWS,
+# aviationweather.gov). It never pays, signs or sends a transaction.
+# Snapshot timestamps are server time (the runner's UTC clock).
+name: scoreboard
+
+on:
+  schedule:
+    - cron: "7 0,6,12,18 * * *"
+    - cron: "37 13 * * *"
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/scoreboard.yml"
+      - "src/signal.ts"
+      - "src/scoreboard.ts"
+      - "src/scoreboard-job.ts"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: scoreboard-data
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Check out the data branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: scoreboard-data
+          path: data
+      - name: Snapshot, resolve, score
+        # A failed snapshot still lets the resolutions and scoreboard be
+        # committed; the run is marked failed at the end.
+        run: |
+          set +e
+          npx tsx src/scoreboard-job.ts data
+          echo "JOB_RC=$?" >> "$GITHUB_ENV"
+      - name: Commit changes to scoreboard-data
+        working-directory: data
+        run: |
+          git add -A scoreboard
+          if git diff --cached --quiet; then echo "nothing new"; exit 0; fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "scoreboard: $(date -u +%Y-%m-%dT%H:%MZ)"
+          for i in 1 2 3; do
+            git push origin HEAD:scoreboard-data && exit 0
+            git pull --rebase -q origin scoreboard-data || exit 1
+          done
+          exit 1
+      - name: Fail the run if the snapshot failed
+        if: env.JOB_RC != '0'
+        run: exit 1

@@ -183,7 +183,12 @@ ${ledgerSection(ledger, mainnet)}
 <tr><td><code>GET /minipay</code></td><td>$0.01 transfer</td><td>Mini App page for the MiniPay wallet: pays with a plain USDT or USDC transfer, then <code>POST /minipay/briefing</code> checks it onchain and returns the briefing</td></tr>
 <tr><td><code>GET /terms</code></td><td>free</td><td>Terms of service, support and refunds</td></tr>
 <tr><td><code>GET /briefing?city=NYC</code></td><td>x402, $0.01 ${tokens}</td><td>JSON briefing for one city</td></tr>
+<tr><td><code>GET /market-brief?city=NYC</code></td><td>x402, $0.03 ${tokens}</td><td>Polymarket temperature brief for the station the market settles on</td></tr>
+<tr><td><code>GET /signal/weather-markets</code></td><td>x402, $0.05 ${tokens}</td><td>Weather Agent vs Market: the agent's probability, the market's implied probability and the edge for every active Polymarket temperature market</td></tr>
+<tr><td><code>GET /signal/&lt;market-slug&gt;</code></td><td>x402, $0.02 ${tokens}</td><td>The same for one market, e.g. <code>/signal/highest-temperature-in-nyc-on-december-14-2026</code></td></tr>
+<tr><td><a href="/scoreboard"><code>GET /scoreboard</code></a></td><td>free</td><td>Agent vs market at snapshot time, Brier scores, running totals and yesterday's result</td></tr>
 </table>
+<p style="margin-top:12px"><strong>Weather Agent vs Market</strong> signals and the <a href="/scoreboard">scoreboard</a> are an experiment. Not financial advice. Not affiliated with Polymarket.</p>
 <p style="margin-top:12px">Cities: ${cities.map((c) => `<code>${esc(c)}</code>`).join(", ")}. Network <code>${esc(network)}</code>. Payments go to <span class="mono">${esc(payTo)}</span>.</p>
 
 <h2>Try it</h2>
@@ -218,6 +223,7 @@ ${proofRows}
 
 <footer>
 <p>Weather data: US National Weather Service (public domain) for US cities. Data from MET Norway, licensed under <a href="https://api.met.no/doc/License" rel="noopener">CC BY 4.0</a>, for London and Toronto and as a fallback for US cities.</p>
+<p>Weather Agent vs Market signals and scoreboard use the same MET Norway and NWS sources, plus Polymarket market prices. Not financial advice. Not affiliated with Polymarket.</p>
 <p>Built by <a href="https://github.com/pedieth" rel="noopener">pedi</a> for Celo Agents Open for Business, Altana Smart Agentic Wallets track. MIT licensed. <a href="/terms">Terms and support</a>.</p>
 </footer>
 </main>

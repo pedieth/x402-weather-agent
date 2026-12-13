@@ -17,13 +17,15 @@ export function registrationFile(origin: string) {
     type: "https://eips.ethereum.org/EIPS/eip-8004#registration-v1",
     name: "x402 Weather Agent",
     description:
-      "Sells weather data per request over x402 on Celo (USDC or USDT): a two-day briefing for 16 cities ($0.01) and a Polymarket temperature-market brief for the station each market settles on ($0.03). Paid endpoints are available over HTTP and as MCP tools. Buys data the same way from an Altana smart wallet under a capped session key.",
+      "Sells weather data per request over x402 on Celo (USDC or USDT): a two-day briefing for 16 cities ($0.01) a Polymarket temperature-market brief for the station each market settles on ($0.03), and Weather Agent vs Market probability signals with the edge against market prices ($0.05 all markets, $0.02 one market), with a free public Brier-score scoreboard at /scoreboard. Not financial advice; not affiliated with Polymarket. Paid endpoints are available over HTTP and as MCP tools. Buys data the same way from an Altana smart wallet under a capped session key.",
     image: `${origin}/logo.png`,
     services: [
       { name: "web", endpoint: origin },
       { name: "MCP", endpoint: `${origin}/mcp`, version: MCP_PROTOCOL_VERSION },
       { name: "A2A", endpoint: `${origin}/.well-known/agent-card.json`, version: A2A_PROTOCOL_VERSION },
       { name: "briefing", endpoint: origin, version: "1.0.0" },
+      { name: "weather-market-signal", endpoint: `${origin}/signal/weather-markets`, version: "1.0.0" },
+      { name: "scoreboard", endpoint: `${origin}/scoreboard`, version: "1.0.0" },
       { name: "source", endpoint: "https://github.com/pedieth/x402-weather-agent", version: "1.0.0" },
     ],
     x402Support: true,

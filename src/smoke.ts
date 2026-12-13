@@ -76,6 +76,32 @@ check("market-brief 402 carries bazaar discovery and the builder code", !!mbReq.
 const mbBad = await get("/market-brief?city=Boston");
 check("market-brief for a city without a market is a free 400", mbBad.status === 400 && !mbBad.headers.get("payment-required"), String(mbBad.status));
 
+// Weather Agent vs Market: paid /signal routes (402, $0.05 / $0.02), free 400 for a bad id, free /scoreboard.
+const nyTomorrow = (() => {
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  const d = new Date(Date.parse(`${today}T12:00:00Z`) + 86400_000);
+  const month = d.toLocaleString("en-US", { month: "long", timeZone: "UTC" }).toLowerCase();
+  return `highest-temperature-in-nyc-on-${month}-${d.getUTCDate()}-${d.getUTCFullYear()}`;
+})();
+for (const [path, amount] of [["/signal/weather-markets", "50000"], [`/signal/${nyTomorrow}`, "20000"]] as const) {
+  const r = await get(path);
+  let rq: any = {};
+  try {
+    rq = JSON.parse(Buffer.from(r.headers.get("payment-required") ?? "", "base64").toString("utf8"));
+  } catch {}
+  const acc: any[] = rq.accepts ?? [];
+  check(`GET ${path} without payment is 402`, r.status === 402, String(r.status));
+  check(`${path.startsWith("/signal/weather") ? "signals" : "signal"} 402: $${Number(amount) / 1e6} exact, USDC and USDT, to the agent wallet`, acc.length > 0 && [USDC, USDT].every((t) => acc.some((a) => String(a.asset).toLowerCase() === t)) && acc.every((a) => a.amount === amount && a.scheme === "exact" && String(a.payTo).toLowerCase() === PAY_TO && a.network === "eip155:42220"));
+  check(`${path.split("/")[2].slice(0, 15)} 402 resource is https and says not financial advice`, String(rq.resource?.url ?? "").startsWith("https://") && /Not financial advice/.test(rq.resource?.description ?? "") && /Not affiliated with Polymarket/.test(rq.resource?.description ?? ""));
+}
+const sigBad = await get("/signal/highest-temperature-in-boston-on-january-1-2027");
+check("signal for a city without a market is a free 400", sigBad.status === 400 && !sigBad.headers.get("payment-required"), String(sigBad.status));
+const sbJson: any = await (await get("/scoreboard", { accept: "application/json" })).json().catch(() => ({}));
+check("GET /scoreboard JSON has totals and the disclaimers", !!sbJson.totals && typeof sbJson.totals.markets === "number" && /Not financial advice/.test(sbJson.disclaimer ?? "") && /Not affiliated with Polymarket/.test(sbJson.disclaimer ?? ""), sbJson.note ?? `markets=${sbJson.totals?.markets}`);
+const sbPage = await get("/scoreboard", { accept: "text/html" });
+const sbHtml = await sbPage.text();
+check("GET /scoreboard renders HTML with yesterday's result and disclaimers", sbPage.status === 200 && sbHtml.includes("Weather Agent vs Market") && sbHtml.includes("Yesterday") && sbHtml.includes("Not financial advice") && sbHtml.includes("Not affiliated with Polymarket"), String(sbPage.status));
+
 // MCP over Streamable HTTP: free and paid tools listed; a paid tool without payment returns x402 requirements.
 const rpc = (body: unknown) =>
   fetch(base + "/mcp", { method: "POST", headers: { "content-type": "application/json", accept: "application/json, text/event-stream" }, body: JSON.stringify(body), signal: AbortSignal.timeout(90_000) }).then((r) => r.json() as Promise<any>).catch(() => ({}));
@@ -95,6 +121,7 @@ check("lastJob.at is the payment time, not the check time (PR #21)", !lj || lj.s
 
 const card: any = await (await get("/.well-known/agent-card.json")).json().catch(() => ({}));
 check("agent card lists the market-brief skill", (card.skills ?? []).some((s: any) => s.id === "market-brief") && card.identity?.agentId === 10170);
+check("agent card lists the signal and scoreboard skills", ["weather-market-signal", "scoreboard"].every((id) => (card.skills ?? []).some((s: any) => s.id === id)));
 const reg: any = await (await get("/.well-known/agent-registration.json")).json().catch(() => ({}));
 check("ERC-8004 registration file is served", reg.x402Support === true && reg.active === true && (reg.services ?? []).some((s: any) => s.name === "MCP"));
 
