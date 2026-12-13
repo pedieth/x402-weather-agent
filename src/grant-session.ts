@@ -59,7 +59,7 @@ const session = await client.grantSession({
       { limit: 100000000000000000n, period: "day" },
     ],
   },
-  expiry: Math.floor(Date.now() / 1000) + 7 * 24 * 60 * 60,
+  expiry: Math.floor(Date.now() / 1000) + Number(process.env.SESSION_DAYS ?? 90) * 24 * 60 * 60,
 });
 fs.writeFileSync(SESSION_FILE, JSON.stringify(serializeSession(session)), { mode: 0o600 });
 console.log("session granted, expires:", new Date(session.expiry * 1000).toISOString());
