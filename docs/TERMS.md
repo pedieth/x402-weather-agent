@@ -1,6 +1,6 @@
 # Terms of service and support
 
-x402 Weather Agent. Last updated 2026-12-05. Also served at `GET /terms` on the live service.
+x402 Weather Agent. Last updated 2026-12-13. Also served at `GET /terms` on the live service.
 
 ## Operator
 
@@ -12,7 +12,7 @@ Open an issue at https://github.com/pedieth/x402-weather-agent/issues. This is t
 
 ## What you get per call
 
-- One paid request to `GET /briefing?city=NAME` returns one JSON weather briefing for that city: current temperature, today's and tomorrow's high and low, and the chance of precipitation (US cities) or the forecast precipitation amount in mm (London and Toronto), with the data source and any required attribution.
+- One paid request to `GET /briefing?city=NAME` returns one JSON weather briefing for that city: current temperature, today's and tomorrow's high and low, and the chance of precipitation (US cities) or the forecast precipitation amount in mm (London, Toronto, Paris, Tokyo, Dubai and Istanbul), with the data source and any required attribution.
 - The price is $0.01 in USDC or USDT on Celo mainnet, quoted in the HTTP 402 response before you pay.
 - Unknown cities are rejected with a free HTTP 400 before any payment is requested.
 - Forecasts may be served from a cache up to 10 minutes old.
@@ -30,7 +30,7 @@ MiniPay payments at /minipay are plain transfers checked onchain, not x402 settl
 ## Data sources and licences
 
 - US cities: US National Weather Service (api.weather.gov). Public domain.
-- London and Toronto, and a fallback for US cities: MET Norway Locationforecast 2.0 (api.met.no). Data from MET Norway, licensed under NLOD 2.0 and CC BY 4.0 (https://api.met.no/doc/License).
+- London, Toronto, Paris, Tokyo, Dubai and Istanbul, and a fallback for US cities: MET Norway Locationforecast 2.0 (api.met.no). Data from MET Norway, licensed under NLOD 2.0 and CC BY 4.0 (https://api.met.no/doc/License).
 - Only sources whose terms allow commercial resale are used.
 
 ## No warranty
