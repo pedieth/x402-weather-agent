@@ -16,6 +16,12 @@ Open an issue at https://github.com/pedieth/x402-weather-agent/issues. This is t
 - The price is $0.01 in USDC or USDT on Celo mainnet, quoted in the HTTP 402 response before you pay.
 - Unknown cities are rejected with a free HTTP 400 before any payment is requested.
 - Forecasts may be served from a cache up to 10 minutes old.
+- One paid request to `GET /market-brief?city=NAME` (or the `get_market_brief` MCP tool) returns one JSON brief for that city's Polymarket "Highest temperature" market of the current local day: the settlement station, the highest temperature observed there so far today in routine METAR reports, the forecast high at the station, the day's temperature brackets with their current prices, and which bracket each high falls in. The price is $0.03 in USDC or USDT on Celo mainnet. Cities without such a market are rejected with a free HTTP 400 before any payment is requested. Briefs may be served from a cache up to 2 minutes old. If one source is unavailable the brief is still delivered with that section empty and a warning; if both the market and the observations are unavailable the service answers HTTP 502 and does not settle the payment.
+- The paid MCP tools `get_weather_briefing` ($0.01) and `get_market_brief` ($0.03) on `POST /mcp` return the same data as the HTTP endpoints, are paid with the x402 MCP transport, and are settled only when the tool succeeds.
+
+## Market briefs are not financial advice
+
+Market briefs are informational only and are not financial, investment or betting advice. Observations are provisional and can be corrected by their source; prices change continuously and may be stale by the time you read them. A market resolves on its own rules and resolution source, which the brief links; where the brief and the market's resolution differ, the market's rules govern. The x402 Weather Agent is not affiliated with Polymarket. Market data is read from Polymarket's public gamma API and is subject to Polymarket's terms of use (https://polymarket.com/tos); in line with those terms, market briefs may not be bought or used by capital market clients or market data distributors as defined there, nor resold to them. You are responsible for whether prediction markets are lawful where you are.
 
 ## Payments
 
@@ -31,7 +37,8 @@ MiniPay payments at /minipay are plain transfers checked onchain, not x402 settl
 
 - US cities: US National Weather Service (api.weather.gov). Public domain.
 - London, Toronto, Paris, Tokyo, Dubai and Istanbul, and a fallback for US cities: MET Norway Locationforecast 2.0 (api.met.no). Data from MET Norway, licensed under NLOD 2.0 and CC BY 4.0 (https://api.met.no/doc/License).
-- Only sources whose terms allow commercial resale are used.
+- Market briefs: observations from the NOAA Aviation Weather Center (aviationweather.gov), US government data in the public domain; market rules and prices from the Polymarket gamma API (see above); forecasts from the sources listed here.
+- Only weather sources whose terms allow commercial resale are used.
 
 ## No warranty
 

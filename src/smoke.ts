@@ -61,5 +61,34 @@ const bogus = await fetch(base + "/minipay/briefing", {
 const bogusBody: any = await bogus.json().catch(() => ({}));
 check("POST /minipay/briefing with an unknown tx is a clean 404", bogus.status === 404 && typeof bogusBody.error === "string", `${bogus.status} ${bogusBody.error ?? ""}`);
 
+// Polymarket market brief: 402 with $0.03 USDC + USDT, discovery metadata, free 400 for cities without a market.
+const mb = await get("/market-brief?city=NYC");
+check("GET /market-brief without payment is 402", mb.status === 402, String(mb.status));
+let mbReq: any = {};
+try {
+  mbReq = JSON.parse(Buffer.from(mb.headers.get("payment-required") ?? "", "base64").toString("utf8"));
+} catch {}
+const mbAccepts: any[] = mbReq.accepts ?? [];
+check("market-brief 402 offers USDC and USDT", [USDC, USDT].every((t) => mbAccepts.some((a) => String(a.asset).toLowerCase() === t)));
+check("market-brief price is $0.03 exact to the agent wallet", mbAccepts.length > 0 && mbAccepts.every((a) => a.amount === "30000" && a.scheme === "exact" && String(a.payTo).toLowerCase() === PAY_TO && a.network === "eip155:42220"));
+check("market-brief 402 resource URL is https", String(mbReq.resource?.url ?? "").startsWith("https://"), mbReq.resource?.url);
+check("market-brief 402 carries bazaar discovery and the builder code", !!mbReq.extensions?.bazaar && mbReq.extensions?.["builder-code"]?.info?.a === "celo_94e8e232cbb1");
+const mbBad = await get("/market-brief?city=Boston");
+check("market-brief for a city without a market is a free 400", mbBad.status === 400 && !mbBad.headers.get("payment-required"), String(mbBad.status));
+
+// MCP over Streamable HTTP: free and paid tools listed; a paid tool without payment returns x402 requirements.
+const rpc = (body: unknown) =>
+  fetch(base + "/mcp", { method: "POST", headers: { "content-type": "application/json", accept: "application/json, text/event-stream" }, body: JSON.stringify(body), signal: AbortSignal.timeout(90_000) }).then((r) => r.json() as Promise<any>).catch(() => ({}));
+const tools: string[] = ((await rpc({ jsonrpc: "2.0", id: 1, method: "tools/list" })).result?.tools ?? []).map((t: any) => t.name);
+check("MCP lists free and paid tools", ["list-cities", "sample-briefing", "payment-info", "get_weather_briefing", "get_market_brief"].every((t) => tools.includes(t)), tools.join(","));
+const paidCall = await rpc({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "get_market_brief", arguments: { city: "NYC" } } });
+const pr = paidCall.result?.structuredContent;
+check("MCP paid tool without payment returns x402 requirements ($0.03)", paidCall.result?.isError === true && pr?.x402Version === 2 && (pr?.accepts ?? []).length > 0 && pr.accepts.every((a: any) => a.amount === "30000"));
+
+const card: any = await (await get("/.well-known/agent-card.json")).json().catch(() => ({}));
+check("agent card lists the market-brief skill", (card.skills ?? []).some((s: any) => s.id === "market-brief") && card.identity?.agentId === 10170);
+const reg: any = await (await get("/.well-known/agent-registration.json")).json().catch(() => ({}));
+check("ERC-8004 registration file is served", reg.x402Support === true && reg.active === true && (reg.services ?? []).some((s: any) => s.name === "MCP"));
+
 console.log(failed ? `\n${failed} check(s) failed` : "\nall checks passed");
 process.exit(failed ? 1 : 0);
