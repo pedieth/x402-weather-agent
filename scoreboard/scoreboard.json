@@ -1,0 +1,193 @@
+{
+ "updatedAt": "2026-12-13T19:52:17.943Z",
+ "model": "station-blend-gauss-v1",
+ "scoring": "Multi-category Brier score per market: sum over outcomes of (p - o)^2, 0 is perfect, 2 is worst; lower is better. Market probability = YES prices normalised to sum 1, at the same snapshot time as the agent's.",
+ "totals": {
+  "markets": 0,
+  "agentBrier": null,
+  "marketBrier": null,
+  "agentWins": 0,
+  "marketWins": 0,
+  "ties": 0,
+  "agentFavoriteHits": 0,
+  "marketFavoriteHits": 0
+ },
+ "days": [],
+ "resolved": [],
+ "pending": [
+  {
+   "marketId": "highest-temperature-in-istanbul-on-december-13-2026",
+   "date": "2026-12-13",
+   "snapshotDay": "2026-12-13",
+   "closesAt": "2026-12-13T21:00:00.000Z"
+  },
+  {
+   "marketId": "highest-temperature-in-paris-on-december-13-2026",
+   "date": "2026-12-13",
+   "snapshotDay": "2026-12-13",
+   "closesAt": "2026-12-13T23:00:00.000Z"
+  },
+  {
+   "marketId": "highest-temperature-in-london-on-december-13-2026",
+   "date": "2026-12-13",
+   "snapshotDay": "2026-12-13",
+   "closesAt": "2026-12-14T00:00:00.000Z"
+  },
+  {
+   "marketId": "highest-temperature-in-nyc-on-december-13-2026",
+   "date": "2026-12-13",
+   "snapshotDay": "2026-12-13",
+   "closesAt": "2026-12-14T05:00:00.000Z"
+  },
+  {
+   "marketId": "highest-temperature-in-miami-on-december-13-2026",
+   "date": "2026-12-13",
+   "snapshotDay": "2026-12-13",
+   "closesAt": "2026-12-14T05:00:00.000Z"
+  },
+  {
+   "marketId": "highest-temperature-in-atlanta-on-december-13-2026",
+   "date": "2026-12-13",
+   "snapshotDay": "2026-12-13",
+   "closesAt": "2026-12-14T05:00:00.000Z"
+  },
+  {
+   "marketId": "highest-temperature-in-toronto-on-december-13-2026",
+   "date": "2026-12-13",
+   "snapshotDay": "2026-12-13",
+   "closesAt": "2026-12-14T05:00:00.000Z"
+  },
+  {
+   "marketId": "highest-temperature-in-chicago-on-december-13-2026",
+   "date": "2026-12-13",
+   "snapshotDay": "2026-12-13",
+   "closesAt": "2026-12-14T06:00:00.000Z"
+  },
+  {
+   "marketId": "highest-temperature-in-houston-on-december-13-2026",
+   "date": "2026-12-13",
+   "snapshotDay": "2026-12-13",
+   "closesAt": "2026-12-14T06:00:00.000Z"
+  },
+  {
+   "marketId": "highest-temperature-in-denver-on-december-13-2026",
+   "date": "2026-12-13",
+   "snapshotDay": "2026-12-13",
+   "closesAt": "2026-12-14T07:00:00.000Z"
+  },
+  {
+   "marketId": "highest-temperature-in-los-angeles-on-december-13-2026",
+   "date": "2026-12-13",
+   "snapshotDay": "2026-12-13",
+   "closesAt": "2026-12-14T08:00:00.000Z"
+  },
+  {
+   "marketId": "highest-temperature-in-san-francisco-on-december-13-2026",
+   "date": "2026-12-13",
+   "snapshotDay": "2026-12-13",
+   "closesAt": "2026-12-14T08:00:00.000Z"
+  },
+  {
+   "marketId": "highest-temperature-in-seattle-on-december-13-2026",
+   "date": "2026-12-13",
+   "snapshotDay": "2026-12-13",
+   "closesAt": "2026-12-14T08:00:00.000Z"
+  },
+  {
+   "marketId": "highest-temperature-in-tokyo-on-december-14-2026",
+   "date": "2026-12-14",
+   "snapshotDay": "2026-12-13",
+   "closesAt": "2026-12-14T15:00:00.000Z"
+  },
+  {
+   "marketId": "highest-temperature-in-istanbul-on-december-14-2026",
+   "date": "2026-12-14",
+   "snapshotDay": "2026-12-13",
+   "closesAt": "2026-12-14T21:00:00.000Z"
+  },
+  {
+   "marketId": "highest-temperature-in-paris-on-december-14-2026",
+   "date": "2026-12-14",
+   "snapshotDay": "2026-12-13",
+   "closesAt": "2026-12-14T23:00:00.000Z"
+  },
+  {
+   "marketId": "highest-temperature-in-london-on-december-14-2026",
+   "date": "2026-12-14",
+   "snapshotDay": "2026-12-13",
+   "closesAt": "2026-12-15T00:00:00.000Z"
+  },
+  {
+   "marketId": "highest-temperature-in-nyc-on-december-14-2026",
+   "date": "2026-12-14",
+   "snapshotDay": "2026-12-13",
+   "closesAt": "2026-12-15T05:00:00.000Z"
+  },
+  {
+   "marketId": "highest-temperature-in-miami-on-december-14-2026",
+   "date": "2026-12-14",
+   "snapshotDay": "2026-12-13",
+   "closesAt": "2026-12-15T05:00:00.000Z"
+  },
+  {
+   "marketId": "highest-temperature-in-atlanta-on-december-14-2026",
+   "date": "2026-12-14",
+   "snapshotDay": "2026-12-13",
+   "closesAt": "2026-12-15T05:00:00.000Z"
+  },
+  {
+   "marketId": "highest-temperature-in-toronto-on-december-14-2026",
+   "date": "2026-12-14",
+   "snapshotDay": "2026-12-13",
+   "closesAt": "2026-12-15T05:00:00.000Z"
+  },
+  {
+   "marketId": "highest-temperature-in-chicago-on-december-14-2026",
+   "date": "2026-12-14",
+   "snapshotDay": "2026-12-13",
+   "closesAt": "2026-12-15T06:00:00.000Z"
+  },
+  {
+   "marketId": "highest-temperature-in-houston-on-december-14-2026",
+   "date": "2026-12-14",
+   "snapshotDay": "2026-12-13",
+   "closesAt": "2026-12-15T06:00:00.000Z"
+  },
+  {
+   "marketId": "highest-temperature-in-denver-on-december-14-2026",
+   "date": "2026-12-14",
+   "snapshotDay": "2026-12-13",
+   "closesAt": "2026-12-15T07:00:00.000Z"
+  },
+  {
+   "marketId": "highest-temperature-in-los-angeles-on-december-14-2026",
+   "date": "2026-12-14",
+   "snapshotDay": "2026-12-13",
+   "closesAt": "2026-12-15T08:00:00.000Z"
+  },
+  {
+   "marketId": "highest-temperature-in-san-francisco-on-december-14-2026",
+   "date": "2026-12-14",
+   "snapshotDay": "2026-12-13",
+   "closesAt": "2026-12-15T08:00:00.000Z"
+  },
+  {
+   "marketId": "highest-temperature-in-seattle-on-december-14-2026",
+   "date": "2026-12-14",
+   "snapshotDay": "2026-12-13",
+   "closesAt": "2026-12-15T08:00:00.000Z"
+  }
+ ],
+ "snapshots": [
+  {
+   "day": "2026-12-13",
+   "takenAt": "2026-12-13T19:52:17.943Z",
+   "markets": 27,
+   "predictionsHash": "sha256:7fc92a3c8460ee0b3c4d4185eac15a2bdc3a99734f8e0d1731ad3e66e506b180",
+   "file": "snapshots/2026-12-13.json"
+  }
+ ],
+ "timeSource": "server time (UTC, GitHub Actions runner clock) when each snapshot was taken",
+ "storage": "git branch scoreboard-data of github.com/pedieth/x402-weather-agent (scoreboard/)",
+ "disclaimer": "Not financial advice. Not affiliated with Polymarket. Model probabilities are experimental and uncalibrated; markets resolve on their own rules and resolution source."
+}
