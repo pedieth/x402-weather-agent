@@ -44,6 +44,16 @@ test("GET / and GET /health are free and answer even if the facilitator hangs", 
   assert.equal(paidCalls, 0);
 });
 
+test("GET /sample is free and returns the London sample", async () => {
+  const { facilitator } = mockFacilitator("eip155:42220");
+  const app = createApp({ facilitator, briefing: fakeBriefing });
+  const res = await app.request("/sample");
+  assert.equal(res.status, 200);
+  const body = await res.json();
+  assert.equal(body.city, "London");
+  assert.equal(body.sample, true);
+});
+
 test("GET /briefing without payment returns 402 with USDC + USDT requirements", async () => {
   const { facilitator } = mockFacilitator("eip155:42220");
   const app = createApp({ facilitator, briefing: fakeBriefing });

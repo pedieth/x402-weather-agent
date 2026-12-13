@@ -1,6 +1,7 @@
 // Agent flow: the briefing the agent builds from weather data it may resell.
 // US cities: National Weather Service first, MET Norway as fallback.
-// London and Toronto: MET Norway. All HTTP is mocked; runs offline.
+// London, Toronto, Paris, Tokyo, Dubai and Istanbul: MET Norway.
+// All HTTP is mocked; runs offline.
 import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { setTestEnv } from "./helpers.js";
@@ -80,12 +81,13 @@ function metSeries(points: { at: number; c: number; mm?: number }[]) {
 // Noon local time on a local date, as a UTC instant.
 const localNoon = (date: string, off: string) => Date.parse(`${date}T12:00:00${off}`);
 
-test("covers the 12 Polymarket weather cities, each with a time zone", () => {
-  assert.equal(Object.keys(CITIES).length, 12);
-  assert.ok(CITIES.NYC && CITIES.London);
+test("covers 16 cities, each with a time zone", () => {
+  assert.equal(Object.keys(CITIES).length, 16);
+  assert.ok(CITIES.NYC && CITIES.London && CITIES.Paris && CITIES.Tokyo && CITIES.Dubai && CITIES.Istanbul);
+  const celsius = new Set(["London", "Toronto", "Paris", "Tokyo", "Dubai", "Istanbul"]);
   for (const [name, c] of Object.entries(CITIES)) {
     assert.doesNotThrow(() => localDate(Date.now(), c.tz), name);
-    assert.equal(c.unit, name === "London" || name === "Toronto" ? "C" : "F");
+    assert.equal(c.unit, celsius.has(name) ? "C" : "F", name);
   }
 });
 
@@ -200,6 +202,24 @@ test("upstream error: a US city fails only when both NWS and MET Norway fail", a
   routes.push((u) => (u.includes("api.weather.gov") ? json({}, 500) : undefined));
   routes.push((u) => (u.includes("api.met.no") ? json({}, 429) : undefined));
   await assert.rejects(() => buildBriefing("Miami"), /met\.no 429/);
+});
+
+test("Paris: MET Norway in Celsius, never NWS", async () => {
+  const { tomorrow, off } = days("Europe/Paris");
+  routes.push((u) =>
+    u.includes("api.met.no")
+      ? json(metSeries([{ at: Date.now(), c: 9 }, { at: localNoon(tomorrow, off), c: 14 }, { at: localNoon(tomorrow, off) + 3 * 3600000, c: 6 }]))
+      : undefined,
+  );
+  const b = await buildBriefing("Paris");
+  assert.equal(b.city, "Paris");
+  assert.equal(b.unit, "C");
+  assert.equal(b.currentTemp, 9);
+  assert.equal(b.tomorrowMax, 14);
+  assert.equal(b.tomorrowMin, 6);
+  assert.equal(b.source, "MET Norway (CC BY 4.0)");
+  assert.equal(b.attribution, "Data from MET Norway, licensed under CC BY 4.0");
+  assert.ok(!seen.some((s) => s.url.includes("weather.gov")));
 });
 
 test("unknown city is rejected without any network call", async () => {

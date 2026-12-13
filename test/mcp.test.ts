@@ -88,7 +88,7 @@ test("no wallet, unknown city, or a price above the cap: nothing is signed or se
   assert.match(r1.result.content[0].text, /BUYER_PRIVATE_KEY/);
 
   const unknown = setup();
-  const r2 = await unknown.call("get_weather_briefing", { city: "Paris" });
+  const r2 = await unknown.call("get_weather_briefing", { city: "Atlantis" });
   assert.equal(r2.result.isError, true);
   assert.equal(unknown.calls.verify.length, 0);
 
