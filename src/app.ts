@@ -27,7 +27,7 @@ import type { FacilitatorClient } from "@x402/core/server";
 import { bazaarResourceServerExtension, declareDiscoveryExtension } from "@x402/extensions/bazaar";
 import { builderCodeResourceServerExtension, declareBuilderCodeExtension } from "@x402/extensions/builder-code";
 import { readFileSync } from "node:fs";
-import { NETWORK, USDC, USDT, USDC_DOMAIN, USDT_DOMAIN, BRIEFING_PRICE, MARKET_BRIEF_PRICE, BUILDER_CODE, CANONICAL_ORIGIN, SELLER_PAY_TO, IS_MAINNET } from "./config.js";
+import { NETWORK, USDC, USDT, USDC_DOMAIN, USDT_DOMAIN, BRIEFING_PRICE, MARKET_BRIEF_PRICE, SIGNAL_ALL_PRICE, SIGNAL_MARKET_PRICE, BUILDER_CODE, CANONICAL_ORIGIN, SELLER_PAY_TO, IS_MAINNET } from "./config.js";
 import { buildBriefing, CITIES, resolveCity } from "./briefing.js";
 import { buildMarketBrief } from "./market.js";
 import { MARKET_CITIES, resolveMarketCity, SETTLEMENT_STATIONS } from "./stations.js";
@@ -41,6 +41,9 @@ import { publicUrl } from "./public-url.js";
 import { miniPayHtml } from "./minipay-page.js";
 import { RedeemedStore, verifyMiniPayPayment, viemChainReader, type ChainReader } from "./minipay.js";
 import { x402Manifest, agentCard, llmsTxt, openApi, handleMcp } from "./discovery.js";
+import { buildSignals, parseMarketId, activeMarketKeys, SIGNAL_DISCLAIMER, type SignalReport } from "./signal.js";
+import { readScoreboard, yesterdayResult, type ScoreboardRead } from "./scoreboard.js";
+import { scoreboardHtml } from "./scoreboard-page.js";
 
 // One description for the 402 challenge, the bazaar listing and the discovery manifest.
 export const BRIEFING_DESCRIPTION = `Two-day weather briefing for one of ${Object.keys(CITIES).length} cities (${Object.keys(CITIES).join(", ")}), chosen with ?city=. Returns the current temperature, today's and tomorrow's high and low, and the chance of rain (US cities) or expected rain in mm. Data from the US National Weather Service and MET Norway.`;
@@ -104,6 +107,33 @@ const MARKET_BRIEF_DISCOVERY = declareDiscoveryExtension({
   },
 });
 
+export const SIGNAL_ALL_DESCRIPTION = `Weather Agent vs Market: for every active Polymarket "Highest temperature in <city>" market (${MARKET_CITIES.length} cities, local today and the next two days), the agent's probability for each outcome from the settlement station's forecast high (MET Norway, plus the US National Weather Service for US stations) with a lead-dependent error model and whole-degree reporting, the market's implied probability (YES prices normalised) and the edge. Not financial advice. Not affiliated with Polymarket.`;
+export const SIGNAL_MARKET_DESCRIPTION = `Weather Agent vs Market for one Polymarket temperature market, by its event slug (e.g. highest-temperature-in-nyc-on-december-14-2026): the agent's probability per outcome, the market's implied probability and the edge. Not financial advice. Not affiliated with Polymarket.`;
+
+const SIGNAL_OUTCOME_EXAMPLE = { label: "62-63°F", low: 62, high: 63, agentProbability: 0.2743, marketProbability: 0.5419, yesPrice: 0.55, bestBid: 0.53, bestAsk: 0.57, edge: -0.2676 };
+const SIGNAL_MARKET_EXAMPLE = {
+  marketId: "highest-temperature-in-nyc-on-december-14-2026",
+  city: "NYC",
+  date: "2026-12-14",
+  unit: "F",
+  url: "https://polymarket.com/event/highest-temperature-in-nyc-on-december-14-2026",
+  closesAt: "2026-12-15T05:00:00.000Z",
+  leadHours: 33.4,
+  observedHigh: null,
+  forecast: { high: 61.6, sources: { "MET Norway": 61.2, NWS: 62 }, sigma: 2.88, lead: 1, unit: "F" },
+  outcomes: [SIGNAL_OUTCOME_EXAMPLE],
+  bestEdge: { label: "60-61°F", edge: 0.2429, agentProbability: 0.302, marketProbability: 0.0591 },
+  warnings: [],
+};
+const SIGNAL_ALL_DISCOVERY = declareDiscoveryExtension({
+  output: { example: { generatedAt: "2026-12-13T19:30:00.000Z", model: "station-blend-gauss-v1", markets: [SIGNAL_MARKET_EXAMPLE], skipped: [], disclaimer: "Not financial advice. Not affiliated with Polymarket." } },
+});
+const SIGNAL_MARKET_DISCOVERY = declareDiscoveryExtension({
+  pathParams: { marketId: "highest-temperature-in-nyc-on-december-14-2026" },
+  pathParamsSchema: { properties: { marketId: { type: "string", description: "Polymarket event slug of a highest-temperature market" } }, required: ["marketId"] },
+  output: { example: { generatedAt: "2026-12-13T19:30:00.000Z", model: "station-blend-gauss-v1", market: SIGNAL_MARKET_EXAMPLE, disclaimer: "Not financial advice. Not affiliated with Polymarket." } },
+} as any);
+
 // ERC-8021 attribution: the agent's builder code in every 402 response.
 const BUILDER_CODE_EXTENSION = { "builder-code": declareBuilderCodeExtension(BUILDER_CODE) };
 
@@ -161,6 +191,24 @@ export function buildRoutes(payTo: string = SELLER_PAY_TO) {
       tags: ["weather", "polymarket", "metar", "celo", "x402"],
       extensions: { ...MARKET_BRIEF_DISCOVERY, ...BUILDER_CODE_EXTENSION },
     },
+    // Order matters: the first matching pattern sets the price, so the fixed
+    // path comes before the per-market pattern.
+    "GET /signal/weather-markets": {
+      accepts: acceptsFor(payTo, SIGNAL_ALL_PRICE),
+      description: SIGNAL_ALL_DESCRIPTION,
+      mimeType: "application/json",
+      ...SERVICE_META,
+      tags: ["weather", "polymarket", "probability", "celo", "x402"],
+      extensions: { ...SIGNAL_ALL_DISCOVERY, ...BUILDER_CODE_EXTENSION },
+    },
+    "GET /signal/:marketId": {
+      accepts: acceptsFor(payTo, SIGNAL_MARKET_PRICE),
+      description: SIGNAL_MARKET_DESCRIPTION,
+      mimeType: "application/json",
+      ...SERVICE_META,
+      tags: ["weather", "polymarket", "probability", "celo", "x402"],
+      extensions: { ...SIGNAL_MARKET_DISCOVERY, ...BUILDER_CODE_EXTENSION },
+    },
   };
 }
 
@@ -181,6 +229,11 @@ export interface AppOptions {
   briefing?: (city: string) => Promise<unknown>;
   // Polymarket market brief for a city (src/market.ts). Injectable for tests.
   marketBrief?: (city: string) => Promise<unknown>;
+  // Weather Agent vs Market signals (src/signal.ts): all active markets, or one
+  // market when `only` is given. Injectable for tests.
+  signals?: (only?: { city: string; date: string }) => Promise<SignalReport>;
+  // Scoreboard read from the data branch (src/scoreboard.ts). Injectable for tests.
+  scoreboard?: () => Promise<ScoreboardRead>;
   // Live agent status (balances, identity, session, last daily job). Optional so
   // tests stay offline; the hosted seller passes getAgentStatus.
   status?: () => Promise<AgentStatus | null>;
@@ -193,7 +246,7 @@ export interface AppOptions {
   now?: () => number;
 }
 
-export function createApp({ facilitator, payTo = SELLER_PAY_TO, briefing = buildBriefing, marketBrief = (city: string) => buildMarketBrief(city), status, ledger, chain, redeemed = new RedeemedStore(), now = Date.now }: AppOptions) {
+export function createApp({ facilitator, payTo = SELLER_PAY_TO, briefing = buildBriefing, marketBrief = (city: string) => buildMarketBrief(city), signals = (only?: { city: string; date: string }) => buildSignals({}, only), scoreboard = () => readScoreboard(), status, ledger, chain, redeemed = new RedeemedStore(), now = Date.now }: AppOptions) {
   const server = new x402ResourceServer(facilitator);
   server.register("eip155:*", new ExactEvmScheme());
   server.registerExtension(bazaarResourceServerExtension);
@@ -217,6 +270,8 @@ export function createApp({ facilitator, payTo = SELLER_PAY_TO, briefing = build
     prices: {
       "/briefing": IS_MAINNET ? "$0.01 USDC or USDT" : "$0.01 USDC",
       "/market-brief": IS_MAINNET ? "$0.03 USDC or USDT" : "$0.03 USDC",
+      "/signal/weather-markets": IS_MAINNET ? "$0.05 USDC or USDT" : "$0.05 USDC",
+      "/signal/:marketId": IS_MAINNET ? "$0.02 USDC or USDT" : "$0.02 USDC",
     },
     payTo,
     routes: {
@@ -238,12 +293,17 @@ export function createApp({ facilitator, payTo = SELLER_PAY_TO, briefing = build
       "GET /market-brief?city=NYC": IS_MAINNET
         ? "x402 payment required ($0.03 USDC or USDT, scheme exact) - Polymarket temperature brief for the market's settlement station"
         : "x402 payment required ($0.03 USDC, scheme exact) - Polymarket temperature brief for the market's settlement station",
+      "GET /signal/weather-markets": `x402 payment required (${IS_MAINNET ? "$0.05 USDC or USDT" : "$0.05 USDC"}, scheme exact) - Weather Agent vs Market: agent probability, market implied probability and edge for every active Polymarket temperature market`,
+      "GET /signal/:marketId": `x402 payment required (${IS_MAINNET ? "$0.02 USDC or USDT" : "$0.02 USDC"}, scheme exact) - the same for one market, by Polymarket event slug (e.g. /signal/highest-temperature-in-nyc-on-december-14-2026)`,
+      "GET /scoreboard": "free - Weather Agent vs Market scoreboard: resolved markets, agent vs market probability at snapshot time, Brier scores and running totals (HTML in a browser, JSON otherwise)",
+      "GET /scoreboard/yesterday": "free - yesterday's (UTC) resolved markets and scores, JSON",
     },
+    disclaimer: SIGNAL_DISCLAIMER,
     cities: Object.keys(CITIES),
     marketCities: Object.fromEntries(MARKET_CITIES.map((c) => [c, SETTLEMENT_STATIONS[c].icao])),
     docs: "https://github.com/pedieth/x402-weather-agent",
     terms: "/terms",
-    dataSources: ["US National Weather Service (public domain)", "MET Norway (CC BY 4.0)", "aviationweather.gov METAR (public domain, /market-brief)", "Polymarket gamma API (market rules and prices, /market-brief)"],
+    dataSources: ["US National Weather Service (public domain)", "MET Norway (CC BY 4.0)", "aviationweather.gov METAR (public domain, /market-brief)", "Polymarket gamma API (market rules and prices, /market-brief, /signal)", "MET Norway and NWS forecast highs at the settlement station (/signal, /scoreboard)"],
   });
 
   // Browsers get a readable page; agents and curl (no text/html in Accept) get JSON.
@@ -351,6 +411,31 @@ export function createApp({ facilitator, payTo = SELLER_PAY_TO, briefing = build
     }
   });
 
+  // Weather Agent vs Market scoreboard (free). Reads the data branch with a
+  // short cache; never blocks on it for long and never fails the page.
+  const readBoard = async (): Promise<ScoreboardRead | null> => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      return await Promise.race([scoreboard(), new Promise<null>((r) => (timer = setTimeout(() => r(null), 8000)))]);
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+  app.get("/scoreboard", async (c) => {
+    const read = await readBoard();
+    if (!read) return c.json({ error: "scoreboard unavailable right now", disclaimer: SIGNAL_DISCLAIMER }, 503);
+    const wantsHtml = (c.req.header("accept") ?? "").includes("text/html") && c.req.query("format") !== "json";
+    if (wantsHtml) return c.html(scoreboardHtml(read, now(), { all: IS_MAINNET ? "$0.05 USDC or USDT" : "$0.05 USDC", one: IS_MAINNET ? "$0.02 USDC or USDT" : "$0.02 USDC" }));
+    return c.json({ ...read.scoreboard, yesterday: yesterdayResult(read.scoreboard, now()), source: read.source, fetchedAt: read.fetchedAt, stale: read.stale, ...(read.note ? { note: read.note } : {}), disclaimer: SIGNAL_DISCLAIMER });
+  });
+  app.get("/scoreboard/yesterday", async (c) => {
+    const read = await readBoard();
+    if (!read) return c.json({ error: "scoreboard unavailable right now", disclaimer: SIGNAL_DISCLAIMER }, 503);
+    return c.json({ ...yesterdayResult(read.scoreboard, now()), model: read.scoreboard.model, stale: read.stale, disclaimer: SIGNAL_DISCLAIMER });
+  });
+
   app.get("/", async (c) => {
     const wantsHtml = (c.req.header("accept") ?? "").includes("text/html") && c.req.query("format") !== "json";
     if (!wantsHtml) return c.json(info());
@@ -378,6 +463,29 @@ export function createApp({ facilitator, payTo = SELLER_PAY_TO, briefing = build
     await next();
   });
 
+  // /signal/*: only the all-markets path or a market id the engine covers now
+  // (a known city, local today to two days ahead). Free 400 otherwise, so
+  // nobody is asked to pay for a market the agent cannot price.
+  app.use("/signal/*", async (c, next) => {
+    const rest = c.req.path.slice("/signal/".length);
+    if (rest === "weather-markets") return next();
+    const parsed = parseMarketId(rest);
+    const active = parsed ? activeMarketKeys(now()).some((k) => k.marketId === rest) : false;
+    if (!parsed || !active) {
+      return c.json(
+        {
+          error: parsed ? `market ${rest} is not active (the agent covers each city's local today and the next two days)` : `not a Polymarket highest-temperature market id: ${rest.slice(0, 120)}`,
+          example: "/signal/highest-temperature-in-nyc-on-december-14-2026",
+          active: activeMarketKeys(now()).map((k) => k.marketId),
+          disclaimer: SIGNAL_DISCLAIMER,
+        },
+        400,
+      );
+    }
+    await next();
+  });
+  app.get("/signal", (c) => c.json({ error: "use /signal/weather-markets or /signal/<marketId>", disclaimer: SIGNAL_DISCLAIMER }, 404));
+
   // Report the public URL (https behind Render's proxy) as the x402 `resource`.
   // Only the paid GET routes are rewritten, so no request body is involved.
   const usePublicUrl = async (c: any, next: () => Promise<void>) => {
@@ -387,6 +495,7 @@ export function createApp({ facilitator, payTo = SELLER_PAY_TO, briefing = build
   };
   app.use("/briefing", usePublicUrl);
   app.use("/market-brief", usePublicUrl);
+  app.use("/signal/*", usePublicUrl);
 
   // x402 v2 carries the payment requirements in the PAYMENT-REQUIRED header and
   // the middleware's JSON body is just {"error":"Payment required"}. Mirror the
@@ -412,6 +521,7 @@ export function createApp({ facilitator, payTo = SELLER_PAY_TO, briefing = build
   };
   app.use("/briefing", mirror402);
   app.use("/market-brief", mirror402);
+  app.use("/signal/*", mirror402);
 
   app.use(paymentMiddleware(buildRoutes(payTo), server));
 
@@ -448,7 +558,15 @@ export function createApp({ facilitator, payTo = SELLER_PAY_TO, briefing = build
     const routes = buildRoutes(payTo);
     const manifest = x402Manifest(origin, payTo, routes["GET /briefing"].accepts);
     const marketManifest = x402Manifest(origin, payTo, routes["GET /market-brief"].accepts);
-    const [briefingAccepts, marketAccepts] = await Promise.all([challengeAccepts("/briefing"), challengeAccepts("/market-brief")]);
+    const signalAllManifest = x402Manifest(origin, payTo, routes["GET /signal/weather-markets"].accepts);
+    const signalOneManifest = x402Manifest(origin, payTo, routes["GET /signal/:marketId"].accepts);
+    const sampleId = activeMarketKeys(now()).find((k) => k.city === "NYC" && k.lead === 1)?.marketId;
+    const [briefingAccepts, marketAccepts, signalAllAccepts, signalOneAccepts] = await Promise.all([
+      challengeAccepts("/briefing"),
+      challengeAccepts("/market-brief"),
+      challengeAccepts("/signal/weather-markets"),
+      sampleId ? challengeAccepts(`/signal/${sampleId}`) : Promise.resolve(null),
+    ]);
     return c.json({
       ...manifest,
       x402Version: 2,
@@ -469,9 +587,51 @@ export function createApp({ facilitator, payTo = SELLER_PAY_TO, briefing = build
           mimeType: "application/json",
           accepts: marketAccepts ?? marketManifest.resources[0].accepts,
         },
+        {
+          ...signalAllManifest.resources[0],
+          resource: `${origin}/signal/weather-markets`,
+          method: "GET",
+          description: SIGNAL_ALL_DESCRIPTION,
+          mimeType: "application/json",
+          accepts: signalAllAccepts ?? signalAllManifest.resources[0].accepts,
+        },
+        {
+          ...signalOneManifest.resources[0],
+          resource: `${origin}/signal/{marketId}`,
+          method: "GET",
+          description: SIGNAL_MARKET_DESCRIPTION,
+          mimeType: "application/json",
+          accepts: signalOneAccepts ?? signalOneManifest.resources[0].accepts,
+        },
       ],
       marketCities: MARKET_CITIES,
     });
+  });
+
+  // Upstream failures answer 502, and a market the engine cannot price right
+  // now answers 404; the payment is not settled for either.
+  app.get("/signal/weather-markets", async (c) => {
+    try {
+      return c.json((await signals()) as any);
+    } catch (e: any) {
+      return c.json({ error: String(e?.message ?? e).slice(0, 300), disclaimer: SIGNAL_DISCLAIMER }, 502);
+    }
+  });
+  app.get("/signal/:marketId", async (c) => {
+    const id = c.req.param("marketId");
+    const parsed = parseMarketId(id)!;
+    try {
+      const report = await signals(parsed);
+      const market = report.markets.find((m) => m.marketId === id);
+      if (!market) {
+        const reason = report.skipped.find((s) => s.marketId === id)?.reason ?? "market not available";
+        return c.json({ error: `cannot price ${id}: ${reason}`, disclaimer: SIGNAL_DISCLAIMER }, 404);
+      }
+      const { markets: _m, skipped: _s, ...rest } = report;
+      return c.json({ ...rest, market });
+    } catch (e: any) {
+      return c.json({ error: String(e?.message ?? e).slice(0, 300), disclaimer: SIGNAL_DISCLAIMER }, 502);
+    }
   });
 
   app.get("/market-brief", async (c) => {

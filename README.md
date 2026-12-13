@@ -18,7 +18,7 @@ Live demo: https://x402-weather-agent.onrender.com
 I built it to get a daily weather briefing for Polymarket weather markets. The agent does that job end to end and pays its own way:
 
 1. **Buys** forecast data per request over x402, from its own Altana smart wallet - under a session key with a spend cap, a contract allowlist, and an expiry granted by its owner. No keys, no subscriptions.
-2. **Sells** the finished briefing per request over x402 ($0.01 USDC or USDT), with a free London sample at `/sample` so buyers can see the shape first, and a Polymarket market brief ($0.03) for the station each daily temperature market settles on (see [Polymarket market brief](#polymarket-market-brief)). Both are also paid MCP tools on `POST /mcp`.
+2. **Sells** the finished briefing per request over x402 ($0.01 USDC or USDT), with a free London sample at `/sample` so buyers can see the shape first, a Polymarket market brief ($0.03) for the station each daily temperature market settles on (see [Polymarket market brief](#polymarket-market-brief)), and Weather Agent vs Market probability signals ($0.05 all markets, $0.02 one) scored in public on a free [scoreboard](#weather-agent-vs-market). Not financial advice; not affiliated with Polymarket. Both are also paid MCP tools on `POST /mcp`.
 3. **Registers** itself on ERC-8004 so other agents can discover and rate it, and publishes discovery files (x402 manifest, agent card, `llms.txt`, OpenAPI) plus a free MCP endpoint.
 4. **Works every day on its own**: once a day the hosted service pays a third-party x402 seller $0.01 USDT for fresh Celo chain data and builds its user's sixteen-city briefing. It checks the chain first so it never pays twice in a day, checks what the seller delivered, and the session cap bounds it regardless. A failed run retries after 30 minutes, so a refill fixes the same day. The job runs inside the web process, so `.github/workflows/wake.yml` wakes the free Render instance at 06:05, 06:40 and 07:15 UTC to cover the first run and its retries. When the session key has expired (or is within 10 minutes of it) the job is skipped, not retried, and `/status` says so until the owner renews the grant.
 5. **Tags** its direct transactions with an ERC-8021 attribution suffix ([tagged tx](https://celoscan.io/tx/0x67cc686eed922428e382e1dcd32a7ef76374f0db062670765b1a0ef9ea59f1a4)). Relay transactions and x402 settlements cannot carry the tag yet; see [design notes](docs/DESIGN.md).
@@ -63,6 +63,49 @@ What one brief returns:
 Each upstream call times out after 8 seconds. One failed source leaves its section `null` with a warning; if both the market and the observations are unavailable the route answers `502` and the payment is not settled. Briefs are cached for 2 minutes per city and local date. Informational only, not financial advice; Polymarket data is subject to Polymarket's terms (see [`/terms`](docs/TERMS.md)).
 
 What changed for `/briefing`: nothing. It still forecasts for the city points it always used (for example Central Park for NYC, Heathrow for London), so existing buyers get the same data. Forecasts meant for market use now come from `/market-brief`, which uses the settlement station's coordinates (KLGA for NYC, EGLC for London, and so on).
+
+## Weather Agent vs Market
+
+> **Not financial advice. Not affiliated with Polymarket.** An experiment that scores the agent's weather model against market prices. Nothing here is a recommendation to trade.
+
+For every active Polymarket "Highest temperature in &lt;city&gt; on &lt;date&gt;" market (14 cities, each city's local today and the next two days) the agent computes its own probability for each outcome, next to the market's implied probability, and the edge between them. A free public scoreboard measures, market by market, whether the agent or the market was closer.
+
+| Route | Payment | Returns |
+|---|---|---|
+| `GET /signal/weather-markets` | x402, **$0.05** USDC or USDT | Every active market: per outcome `agentProbability`, `marketProbability`, `yesPrice`, `bestBid`/`bestAsk`, `edge`; the forecast behind it; `bestEdge` |
+| `GET /signal/<event-slug>` | x402, **$0.02** USDC or USDT | One market, e.g. `/signal/highest-temperature-in-nyc-on-december-14-2026` |
+| `GET /scoreboard` | free | Resolved markets with the agent's and the market's probability at snapshot time, Brier score for both, running totals, yesterday's result (HTML in a browser, JSON otherwise) |
+| `GET /scoreboard/yesterday` | free | Yesterday's (UTC) resolved markets and scores, JSON |
+
+Same payment flow as `/briefing` and `/market-brief` (x402 v2, scheme `exact`, Celo, USDC or USDT to the agent wallet, bazaar metadata and builder code in the 402). An id that is not an active market is a free `400` before any payment is asked; a market the engine cannot price right now answers `404`, and an upstream failure `502`; neither is settled.
+
+### Probability engine (`src/signal.ts`, model `station-blend-gauss-v1`)
+
+1. **Forecast high at the settlement station** (KLGA for NYC, EGLC for London, ...) from every source cleared for commercial resale: MET Norway Locationforecast "complete" (ECMWF-based, all 14 cities) and, for the 9 US stations, the US National Weather Service forecast (daytime-period high).
+2. **Distribution**: an equal-weight mixture of normals, one per source, with a lead-dependent sigma for point-forecast error (1.0 / 1.6 / 1.9 / 2.2 °C for the market's own day / 1 / 2 / 3+ days ahead, x1.8 in °F). When the sources disagree the mixture widens on its own.
+3. **Whole-degree reporting**: markets resolve on the station's high in whole degrees, so "62-63°F" is P(61.5 ≤ high < 63.5).
+4. **Same day**: once routine METAR reports show a high for the local day, the final high cannot be lower, so each component is truncated below it.
+5. Probabilities are floored at 0.1% and renormalised. **Market probability** = YES prices normalised to sum 1 (removes the overround). **edge** = agent − market.
+
+Why not Open-Meteo's ensembles: its free API is non-commercial, this signal is sold, and `test/data-sources.test.ts` bans it. An ensemble source with commercial terms (a paid Open-Meteo plan, or NOAA GEFS / ECMWF open data decoded from GRIB) is the natural v2 upgrade.
+
+Prior art reviewed on GitHub before writing it (approach only, no code copied):
+- [amirmohamadazimi/Poly-Weather-Bot](https://github.com/amirmohamadazimi/Poly-Weather-Bot) (MIT): whole-degree bucket edges, spread from model disagreement, data branch updated by GitHub Actions for state, Brier/log-loss scoring against the market, and its finding that the market price is often the better forecast.
+- [MihirM9/polymarket-weather-bot](https://github.com/MihirM9/polymarket-weather-bot) and [emunozd/bochorno-bot](https://github.com/emunozd/bochorno-bot): Gaussian-CDF bucket probabilities around blended NWS / NWP point forecasts.
+- [suislanchez/polymarket-kalshi-weather-bot](https://github.com/suislanchez/polymarket-kalshi-weather-bot) (no licence) and [testedmedia/polymarket-weather-command-center](https://github.com/testedmedia/polymarket-weather-command-center) (Apache-2.0): ensemble member counting and per-city model skill; not used, since their ensemble source is non-commercial.
+- Scoring follows the standard multi-category Brier score as in [nci/scores](https://github.com/nci/scores) and [frazane/scoringrules](https://github.com/frazane/scoringrules) (both Apache-2.0); it is ten lines, so no dependency was added.
+
+v1 is neither bias-corrected per station nor calibrated. That is what the scoreboard is for.
+
+### Scoreboard and storage
+
+`.github/workflows/scoreboard.yml` runs `src/scoreboard-job.ts` at 00:07, 06:07, 12:07, 13:37 and 18:07 UTC (and on a merge that changes the engine):
+
+- **Snapshot**, once per UTC day from 12:00 UTC: every market whose local day has not ended yet, dated up to the next UTC day, not already in an earlier snapshot, with a complete market price. Each market is snapshotted once, before it resolves. **Timestamp: server time** (`takenAt`, the runner's UTC clock), plus a sha256 of the canonical predictions so anyone can check a file was not edited later (git history shows when it was committed).
+- **Resolution**: a market counts once Polymarket's gamma API shows it closed with one outcome at YES = 1.
+- **Score**: multi-category Brier (sum over outcomes of (p − o)², 0 perfect, 2 worst) for the agent and the market at the same snapshot moment; totals, per-day means, head-to-head and favourite hit counts.
+
+Storage is the public [`scoreboard-data`](https://github.com/pedieth/x402-weather-agent/tree/scoreboard-data/scoreboard) branch: the workflow commits with its own `GITHUB_TOKEN` (no repository secret, no Render env var, `main` never written). The web service reads `scoreboard/scoreboard.json` from raw.githubusercontent.com, cached 5 minutes, serving the last good copy if a read fails. Render's free instance has no durable disk, so nothing is kept there.
 
 ## Paid MCP tools on the hosted endpoint
 
@@ -204,9 +247,12 @@ npm run build   # tsc --noEmit over src/ and test/
 - `test/agent-status.test.ts` - session rebuilt from env, status page and `/status`, a slow chain read never blocks the page, an expired session skips the daily job with no chain call or signing, expiry warning, wake schedule covers the job and its retries.
 - `test/mcp.test.ts` - MCP handshake and tools, a paid call settles in the token the wallet holds, no wallet, unknown city or a price above the cap signs nothing, the stdio server keeps logs off stdout.
 - `test/discovery.test.ts` - agent card, `llms.txt`, OpenAPI and the free MCP endpoint (list-cities, sample-briefing, payment-info).
+- `test/signal.test.ts` - the probability engine: normal CDF against reference values, whole-degree bucket edges, ladder probabilities sum to 1 and match the CDF, mixture weights, truncation below the observed high (and a component entirely below it), floor and renormalisation, implied probabilities, Brier score, sigma by lead, MET Norway and NWS daily highs, local day end across DST, market-id parsing, active markets, the signal from mocked upstreams (edge = agent - market, same-day METAR, closed/ended/unlisted markets skipped, MET down falls back to NWS, incomplete prices, cache never keeps a failure), and no non-commercial source is called.
+- `test/scoreboard.test.ts` - scoring, totals and per-day means, void and pending markets, yesterday's result, resolution from gamma events, snapshot selection, canonical predictions hash, the job end to end on a temp dir (no snapshot before 12:00 UTC, one per day, never rewritten, resolved and scored later, idempotent re-runs, upstream failure writes nothing partial), and the reader (404 before the first snapshot, cache, stale copy on failure, never wedged).
+- `test/signal-route.test.ts` - `/signal/*` 402s ($0.05 and $0.02, USDC + USDT exact, disclaimers, bazaar + builder code), free 400 for invalid or inactive ids, paid flows settle once, 404/502 are not settled, https resource, manifest, `/scoreboard` JSON/HTML (escaped, disclaimers) and its failure modes, and the service info, agent card, `llms.txt`, OpenAPI, registration file and landing page listing the new capabilities.
 - `test/ledger.test.ts` - only x402 settlements count as sales or purchases (relay fees, funding and self-transfers are left out), totals and net, Blockscout paging and cache, `/ledger` is free, a slow source never blocks the page, ERC-8004 reputation summary.
 
-CI (`.github/workflows/ci.yml`) runs build, tests, `npm audit --omit=dev` and a gitleaks secret scan on every push and PR; CodeQL scans the code on push/PR and weekly; Dependabot opens weekly update PRs; all actions are pinned to commit SHAs. Changes go to `main` through pull requests with green CI (enforcing this with branch protection needs a repo admin; see `docs/DEPLOY.md`). Deploying, smoke-checking and rolling back on Render is described in [`docs/DEPLOY.md`](docs/DEPLOY.md). `npm run smoke` checks the live deployment without paying (health, service info, the 402 challenge with USDC and USDT, https resource, unknown city 400, the `/market-brief` 402 and its discovery metadata, the MCP tools, agent card and registration file, `/status` session not expired, `lastJob.at` keeps the payment time); `.github/workflows/smoke.yml` runs it daily.
+CI (`.github/workflows/ci.yml`) runs build, tests, `npm audit --omit=dev` and a gitleaks secret scan on every push and PR; CodeQL scans the code on push/PR and weekly; Dependabot opens weekly update PRs; all actions are pinned to commit SHAs. Changes go to `main` through pull requests with green CI (enforcing this with branch protection needs a repo admin; see `docs/DEPLOY.md`). Deploying, smoke-checking and rolling back on Render is described in [`docs/DEPLOY.md`](docs/DEPLOY.md). `npm run smoke` checks the live deployment without paying (health, service info, the 402 challenge with USDC and USDT, https resource, unknown city 400, the `/market-brief` 402 and its discovery metadata, the `/signal/weather-markets` ($0.05) and `/signal/<id>` ($0.02) 402s with disclaimers, a free 400 for a bad id, `/scoreboard` JSON and HTML, the MCP tools, agent card and registration file, `/status` session not expired, `lastJob.at` keeps the payment time); `.github/workflows/smoke.yml` runs it daily.
 
 ## Stack
 

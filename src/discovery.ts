@@ -34,6 +34,7 @@ export function x402Manifest(origin: string, payTo: string, accepts: unknown) {
     freeResources: [
       { resource: `${origin}/sample`, description: "Free sample London briefing, same shape as paid." },
       { resource: `${origin}/status`, description: "Agent wallet, identity, session and daily job status." },
+      { resource: `${origin}/scoreboard`, description: "Weather Agent vs Market scoreboard: agent vs market probabilities at snapshot time, Brier scores, running totals. Not financial advice. Not affiliated with Polymarket." },
       { resource: `${origin}/mcp`, description: "MCP endpoint (streamable HTTP, JSON-RPC): free tools plus x402-paid get_weather_briefing ($0.01) and get_market_brief ($0.03)." },
       { resource: `${origin}${REGISTRATION_PATH}`, description: "ERC-8004 registration file." },
     ],
@@ -47,7 +48,7 @@ export function x402Manifest(origin: string, payTo: string, accepts: unknown) {
 export function agentCard(origin: string, payTo: string) {
   return {
     name: "x402 Weather Agent",
-    description: "An agent that sells a two-day weather briefing for 16 cities at $0.01 a call and a Polymarket temperature-market brief at $0.03 a call, in USDC or USDT on Celo over x402, and buys data the same way under a capped session key. Skills are called over the x402 HTTP endpoints or the MCP endpoint listed below.",
+    description: "An agent that sells a two-day weather briefing for 16 cities at $0.01 a call, a Polymarket temperature-market brief at $0.03 a call, and Weather Agent vs Market probability signals ($0.05 for all active markets, $0.02 per market), in USDC or USDT on Celo over x402, publishes a free scoreboard of its probabilities against the market's, and buys data the same way under a capped session key. Skills are called over the x402 HTTP endpoints or the MCP endpoint listed below.",
     url: origin,
     protocolVersion: A2A_PROTOCOL_VERSION,
     iconUrl: `${origin}/logo.png`,
@@ -73,6 +74,20 @@ export function agentCard(origin: string, payTo: string) {
         examples: [`GET ${origin}/market-brief?city=NYC`, `GET ${origin}/market-brief?city=London`],
       },
       {
+        id: "weather-market-signal",
+        name: "Weather Agent vs Market signal",
+        description: `For every active Polymarket "Highest temperature" market (${MARKET_CITIES.join(", ")}; local today and the next two days): the agent's probability per outcome from the settlement station's forecast high (MET Norway, plus NWS for US stations), the market's implied probability and the edge. $0.05 for all markets, $0.02 for one market by event slug, over x402. Not financial advice. Not affiliated with Polymarket.`,
+        tags: ["weather", "polymarket", "probability", "prediction-markets", "x402", "celo"],
+        examples: [`GET ${origin}/signal/weather-markets`, `GET ${origin}/signal/highest-temperature-in-nyc-on-december-14-2026`],
+      },
+      {
+        id: "scoreboard",
+        name: "Weather Agent vs Market scoreboard",
+        description: "Free: resolved markets with the agent's and the market's probability at snapshot time, Brier scores for both, running totals and yesterday's result. Not financial advice. Not affiliated with Polymarket.",
+        tags: ["weather", "polymarket", "brier", "forecast-verification"],
+        examples: [`GET ${origin}/scoreboard`, `GET ${origin}/scoreboard/yesterday`],
+      },
+      {
         id: "mcp-tools",
         name: "MCP tools",
         description: "MCP endpoint (streamable HTTP) with free tools (list-cities, sample-briefing, payment-info) and x402-paid tools get_weather_briefing ($0.01) and get_market_brief ($0.03), paid with the x402 MCP transport.",
@@ -83,6 +98,9 @@ export function agentCard(origin: string, payTo: string) {
     endpoints: {
       briefing: `${origin}/briefing?city=NYC`,
       marketBrief: `${origin}/market-brief?city=NYC`,
+      signals: `${origin}/signal/weather-markets`,
+      signal: `${origin}/signal/{marketId}`,
+      scoreboard: `${origin}/scoreboard`,
       registration: `${origin}${REGISTRATION_PATH}`,
       sample: `${origin}/sample`,
       status: `${origin}/status`,
@@ -95,10 +113,16 @@ export function agentCard(origin: string, payTo: string) {
       scheme: "exact",
       network: NETWORK,
       price: IS_MAINNET ? "$0.01 USDC or USDT" : "$0.01 USDC",
-      prices: { briefing: IS_MAINNET ? "$0.01 USDC or USDT" : "$0.01 USDC", marketBrief: IS_MAINNET ? "$0.03 USDC or USDT" : "$0.03 USDC" },
+      prices: {
+        briefing: IS_MAINNET ? "$0.01 USDC or USDT" : "$0.01 USDC",
+        marketBrief: IS_MAINNET ? "$0.03 USDC or USDT" : "$0.03 USDC",
+        signals: IS_MAINNET ? "$0.05 USDC or USDT" : "$0.05 USDC",
+        signal: IS_MAINNET ? "$0.02 USDC or USDT" : "$0.02 USDC",
+      },
       payTo,
     },
     identity: { standard: "ERC-8004", agentId: 10170, network: NETWORK },
+    disclaimer: "Not financial advice. Not affiliated with Polymarket.",
   };
 }
 
@@ -112,6 +136,9 @@ export function llmsTxt(origin: string) {
     `- [Free sample briefing](${origin}/sample): London briefing, same JSON shape as paid.`,
     `- [Paid briefing](${origin}/briefing?city=NYC): x402 payment required. Cities: ${Object.keys(CITIES).join(", ")}.`,
     `- [Paid market brief](${origin}/market-brief?city=NYC): $0.03 over x402. Polymarket "Highest temperature" brief for the station each market settles on (${MARKET_CITIES.map((c) => `${c} ${SETTLEMENT_STATIONS[c].icao}`).join(", ")}): observed high so far today from METAR, forecast high, bracket prices, and which bracket each falls in. Not financial advice.`,
+    `- [Paid Weather Agent vs Market signal](${origin}/signal/weather-markets): $0.05 over x402 for every active Polymarket temperature market (or $0.02 for one: ${origin}/signal/<event-slug>). Agent probability per outcome from the station forecast high (MET Norway, plus NWS for US stations), market implied probability, edge.`,
+    `- [Free scoreboard](${origin}/scoreboard): agent vs market probabilities at snapshot time, Brier scores, running totals, yesterday's result (JSON with Accept: application/json; ${origin}/scoreboard/yesterday).`,
+    "- Not financial advice. Not affiliated with Polymarket.",
     `- [ERC-8004 registration](${origin}${REGISTRATION_PATH}): agent 10170 on Celo.`,
     `- [Agent status](${origin}/status): wallet balances, ERC-8004 identity, session limits, daily job.`,
     `- [x402 discovery manifest](${origin}/.well-known/x402): machine-readable payment requirements.`,
@@ -172,6 +199,22 @@ export function openApi(origin: string) {
           },
         },
       },
+      "/signal/weather-markets": {
+        get: {
+          summary: "Paid Weather Agent vs Market signals for every active Polymarket temperature market (x402, $0.05)",
+          description: "Agent probability per outcome, market implied probability and edge. Not financial advice. Not affiliated with Polymarket.",
+          responses: { "200": { description: "Signals after payment" }, "402": { description: "Payment required" }, "502": { description: "Upstream unavailable (payment not settled)" } },
+        },
+      },
+      "/signal/{marketId}": {
+        get: {
+          summary: "Paid Weather Agent vs Market signal for one market (x402, $0.02)",
+          parameters: [{ name: "marketId", in: "path", required: true, schema: { type: "string", example: "highest-temperature-in-nyc-on-december-14-2026" } }],
+          responses: { "200": { description: "Signal after payment" }, "400": { description: "Not an active highest-temperature market id (free, before payment)" }, "402": { description: "Payment required" }, "404": { description: "Market cannot be priced now (payment not settled)" }, "502": { description: "Upstream unavailable (payment not settled)" } },
+        },
+      },
+      "/scoreboard": { get: { summary: "Free Weather Agent vs Market scoreboard (Brier scores, running totals)", responses: { "200": { description: "Scoreboard (HTML for browsers, JSON otherwise)" } } } },
+      "/scoreboard/yesterday": { get: { summary: "Free: yesterday's resolved markets and scores", responses: { "200": { description: "Yesterday's result" } } } },
       "/status": { get: { summary: "Agent wallet, identity, session and daily job status", responses: { "200": { description: "Status" } } } },
       "/health": { get: { summary: "Liveness probe", responses: { "200": { description: "OK" } } } },
     },
