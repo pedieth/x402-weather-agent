@@ -38,7 +38,11 @@ export interface JobReport {
   // "skipped": nothing was attempted (the session key has expired or is about
   // to). Not retried the same day; it needs the owner to renew the grant.
   status: "paid" | "already-paid" | "failed" | "skipped";
+  // When the job's outcome happened, ISO 8601 UTC. For "already-paid" this is
+  // the onchain payment's block time, not the time of the check.
   at: string;
+  // "already-paid" only: when the chain was checked, ISO 8601 UTC.
+  checkedAt?: string;
   tx?: string;
   amount?: string;
   seller?: string;
@@ -62,7 +66,15 @@ const client = createPublicClient({ chain: celo, transport: http(RPC_URL, { time
 
 // Was a USDT payment to the data seller already made today (UTC)? Scans the
 // day's blocks in 5,000-block windows (the public RPC's getLogs limit).
-export async function paidToday(wallet: Address): Promise<{ tx: string; block: number } | null> {
+export interface ExistingPayment {
+  tx: string;
+  block: number;
+  // When the payment landed: the ISO 8601 UTC timestamp of its block, or
+  // undefined when the block could not be read.
+  at?: string;
+}
+
+export async function paidToday(wallet: Address): Promise<ExistingPayment | null> {
   const latest = await client.getBlockNumber();
   const head = await client.getBlock({ blockNumber: latest });
   const secondsToday = Number(head.timestamp) % 86400;
@@ -73,7 +85,12 @@ export async function paidToday(wallet: Address): Promise<{ tx: string; block: n
     const logs = await client.getLogs({ address: USDT, event: transfer, args: { from: wallet, to: DATA_SELLER_PAY_TO }, fromBlock: start, toBlock: end });
     if (logs.length) {
       const l = logs[logs.length - 1];
-      return { tx: l.transactionHash!, block: Number(l.blockNumber) };
+      let at: string | undefined;
+      try {
+        const b = l.blockNumber === latest ? head : await client.getBlock({ blockNumber: l.blockNumber! });
+        at = new Date(Number(b.timestamp) * 1000).toISOString();
+      } catch {}
+      return { tx: l.transactionHash!, block: Number(l.blockNumber), at };
     }
   }
   return null;
@@ -179,7 +196,29 @@ function withTimeout<T>(p: Promise<T>, ms: number, message: string): Promise<T> 
 // authorization could be signed while valid and settled after it lapsed.
 export const SESSION_MARGIN_MS = 10 * 60_000;
 
-export async function runDailyJob(session: Session, now: () => number = Date.now): Promise<JobReport> {
+// The already-paid report for a payment found onchain. `at` is when that
+// payment was made (its block time), not when this check ran: a restart re-runs
+// the job, finds the day's payment and must not restamp it with the current
+// time. `checkedAt` records the check itself.
+export function alreadyPaidReport(date: string, existing: ExistingPayment, nowMs: number): JobReport {
+  const checkedAt = new Date(nowMs).toISOString();
+  return {
+    date,
+    status: "already-paid",
+    at: existing.at ?? checkedAt,
+    checkedAt,
+    tx: existing.tx,
+    block: existing.block,
+    amount: "0.01 USDT",
+    seller: "Chainstack Celo RPC via buy",
+  };
+}
+
+export async function runDailyJob(
+  session: Session,
+  now: () => number = Date.now,
+  deps: { paidToday?: (wallet: Address) => Promise<ExistingPayment | null>; ensureAgentUri?: (session: Session) => Promise<string | null> } = {},
+): Promise<JobReport> {
   const date = utcDay(new Date(now()));
   // An expired session cannot pay or update the ERC-8004 record, so skip the
   // whole run (no chain reads, no signing) instead of failing and retrying
@@ -197,9 +236,9 @@ export async function runDailyJob(session: Session, now: () => number = Date.now
     return last;
   }
   try {
-    const existing = await paidToday(session.walletAddress);
+    const existing = await (deps.paidToday ?? paidToday)(session.walletAddress);
     if (existing) {
-      last = { date, status: "already-paid", at: new Date().toISOString(), tx: existing.tx, block: existing.block, amount: "0.01 USDT", seller: "Chainstack Celo RPC via buy" };
+      last = alreadyPaidReport(date, existing, now());
       return last;
     }
     const { tx, block, delivery } = await buyBlockNumber(session);
@@ -214,7 +253,7 @@ export async function runDailyJob(session: Session, now: () => number = Date.now
     console.error(`daily job ${date} failed: ${last.error}`);
   }
   try {
-    const uriTx = await withTimeout(ensureAgentUri(session), 120_000, "ERC-8004 update timed out after 120s");
+    const uriTx = await withTimeout((deps.ensureAgentUri ?? ensureAgentUri)(session), 120_000, "ERC-8004 update timed out after 120s");
     if (uriTx) console.log(`ERC-8004 record updated to ${PUBLIC_URL}: ${uriTx}`);
   } catch (e: any) {
     console.error(`ERC-8004 update failed: ${String(e?.message ?? e).slice(0, 200)}`);
