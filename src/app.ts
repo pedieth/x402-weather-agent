@@ -39,6 +39,7 @@ import { termsHtml } from "./terms.js";
 import type { AgentStatus } from "./agent-status.js";
 import type { Ledger } from "./ledger.js";
 import { publicUrl } from "./public-url.js";
+import { readWeverProof, weverProofContentType } from "./wever-proof.js";
 import { miniPayHtml } from "./minipay-page.js";
 import { RedeemedStore, verifyMiniPayPayment, viemChainReader, type ChainReader } from "./minipay.js";
 import { x402Manifest, agentCard, llmsTxt, openApi, handleMcp } from "./discovery.js";
@@ -427,6 +428,11 @@ export function createApp({ facilitator, basePayments = basePaymentsEnabled(), b
   // it merges the discovery manifest with the exact accepts from the live 402.
   app.get("/.well-known/agent-card.json", (c) => c.json(agentCard(originOf(c), payTo, baseOn)));
   app.get("/.well-known/agent-registration.json", (c) => c.json(registrationFile(CANONICAL_ORIGIN)));
+  app.get("/.well-known/wever-router.json", (c) => {
+    const proof = readWeverProof();
+    if (!proof) return c.text("not found", 404);
+    return c.body(proof, 200, { "content-type": weverProofContentType(proof), "cache-control": "no-store" });
+  });
   app.get("/llms.txt", (c) => c.text(llmsTxt(originOf(c))));
   app.get("/openapi.json", (c) => c.json(openApi(originOf(c))));
   // Streamable HTTP: this server sends no server-initiated messages, so the
@@ -579,7 +585,36 @@ export function createApp({ facilitator, basePayments = basePaymentsEnabled(), b
   app.use("/market-brief", mirror402);
   app.use("/signal/*", mirror402);
 
-  app.use(paymentMiddleware(buildRoutes(payTo, baseOn), server));
+  if (!baseOn) {
+    app.use(paymentMiddleware(buildRoutes(payTo, false), server));
+  } else {
+    // Base is advertised only while CDP actually answers getSupported
+    // with the Base kind. If CDP is down, signal routes fall back to
+    // Celo-only accepts instead of failing route initialization (which
+    // would take Celo payments down too). Cached 60s.
+    const celoServer = new x402ResourceServer(facilitator);
+    celoServer.register("eip155:*", new ExactEvmScheme());
+    celoServer.registerExtension(bazaarResourceServerExtension);
+    celoServer.registerExtension(builderCodeResourceServerExtension);
+    let withBase: ReturnType<typeof paymentMiddleware> | null = null; // lazy: constructing it initializes routes against getSupported
+    const celoOnly = paymentMiddleware(buildRoutes(payTo, false), celoServer);
+    let baseCheck: { at: number; ok: boolean } | null = null;
+    const baseAvailable = async () => {
+      if (baseCheck && Date.now() - baseCheck.at < 60_000) return baseCheck.ok;
+      let ok = false;
+      try {
+        const supported: any = await baseFac!.getSupported();
+        ok = (supported.kinds ?? []).some((k: any) => k.scheme === "exact" && k.network === BASE_NETWORK);
+      } catch { ok = false; }
+      baseCheck = { at: Date.now(), ok };
+      return ok;
+    };
+    app.use(async (c, next) => {
+      const useBase = c.req.path.startsWith("/signal") && (await baseAvailable());
+      if (useBase && !withBase) withBase = paymentMiddleware(buildRoutes(payTo, true), server);
+      return (useBase ? withBase! : celoOnly)(c, next);
+    });
+  }
 
   // x402 discovery manifest. The accepts are read from the 402 challenge that
   // /briefing itself returns (same middleware, same config), so the manifest

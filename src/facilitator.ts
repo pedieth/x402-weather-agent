@@ -84,15 +84,10 @@ export function routingFacilitator(celo: FacilitatorClient, base: FacilitatorCli
       const [a, b] = await Promise.allSettled([celo.getSupported(), base.getSupported()]);
       if (a.status === "rejected" && b.status === "rejected") throw a.reason;
       const ok = [a, b].filter((r): r is PromiseFulfilledResult<any> => r.status === "fulfilled").map((r) => r.value);
-      // Always declare both networks: route initialization must not fail
-      // (taking Celo down with it) just because one facilitator is
-      // unreachable at startup. A down facilitator then only fails its
-      // own network's verify/settle, at payment time.
-      const declared = [
-        { x402Version: 2, scheme: "exact", network: "eip155:42220" },
-        { x402Version: 2, scheme: "exact", network: BASE_NETWORK },
-      ];
-      const kinds = [...declared, ...ok.flatMap((v) => v.kinds ?? [])].filter(
+      // Only kinds from facilitators that actually answered: a down CDP
+      // drops Base from the 402 instead of advertising unsettleable
+      // payments, while Celo keeps working.
+      const kinds = ok.flatMap((v) => v.kinds ?? []).filter(
         (k, i, all) => all.findIndex((x) => x.scheme === k.scheme && x.network === k.network && x.x402Version === k.x402Version) === i,
       );
       return {
