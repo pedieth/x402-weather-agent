@@ -20,6 +20,7 @@
 // The private key is never logged.
 import { createPublicClient, createWalletClient, encodeFunctionData, http, keccak256, parseAbi, toBytes, type Address, type Hex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
+import { Attribution } from "ox/erc8021";
 import { base, celo, celoSepolia } from "viem/chains";
 import { createClient, NATIVE_TOKEN, type Session } from "@altananetwork/sdk";
 import { BASE_CHAIN_ID, BASE_COMMIT_CONTRACT, BASE_COMMIT_DEPLOY_BLOCK, BASE_COMMIT_SENDER, BASE_RPC_URL, CHAIN_ID, COMMIT_CONTRACT, IS_MAINNET, NETWORK_CONFIG, RPC_URL, SELLER_PAY_TO, baseCommitEnabled } from "./config.js";
@@ -324,6 +325,24 @@ export async function readBaseOnchainCommit(day: string, deps: CommitDeps = {}):
   return readOnchainCommit(day, bd);
 }
 
+// Base Builder Codes (ERC-8021) attribution for the Base commit tx only.
+// Optional BASE_BUILDER_CODE (e.g. bc_xxxxxxxx from Base Dashboard). When
+// set and valid, the ERC-8021 schema 0 data suffix (codes as ASCII, 1-byte
+// length, schema 0x00, 16-byte 0x8021 marker) is appended to the commit
+// calldata. The contract ignores trailing calldata. When unset or invalid,
+// no suffix is passed and the tx is byte-for-byte what it was before.
+// https://docs.base.org/specifications/builder-codes/for-app-developers
+export function baseBuilderCodeSuffix(env: NodeJS.ProcessEnv = process.env): Hex | undefined {
+  const code = env.BASE_BUILDER_CODE?.trim();
+  if (!code) return undefined;
+  // One printable ASCII code, no comma (the schema 0 separator), fits the 1-byte length.
+  if (!/^[\x21-\x7e]{1,255}$/.test(code) || code.includes(",")) {
+    console.warn("BASE_BUILDER_CODE is not a single printable ASCII code; sending the Base commit without attribution");
+    return undefined;
+  }
+  return Attribution.toDataSuffix({ codes: [code] }) as Hex;
+}
+
 // Sends the Base commit from the dedicated signer EOA and waits for the
 // receipt: only a successful receipt counts, anything else throws so the
 // job retries. The signer key comes from the host environment only.
@@ -340,11 +359,13 @@ export async function sendBaseCommitTx(
     throw new Error("Base signer key does not match the pinned COMMIT_BASE_SENDER");
   }
   const wallet = createWalletClient({ account, chain: base, transport: http(BASE_RPC_URL, { timeout: 10_000 }) });
+  const dataSuffix = baseBuilderCodeSuffix(env);
   const tx = await wallet.writeContract({
     address: BASE_COMMIT_CONTRACT,
     abi: COMMIT_ABI,
     functionName: "commit",
     args: [day, hash],
+    ...(dataSuffix ? { dataSuffix } : {}),
   });
   const receipt = await baseClient.waitForTransactionReceipt({ hash: tx, timeout: 60_000 });
   if (receipt.status !== "success") throw new Error("Base commit transaction reverted");

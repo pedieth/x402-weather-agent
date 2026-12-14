@@ -234,6 +234,8 @@ const res = await wrapFetchWithPayment(fetch, client)("https://x402-weather-agen
 
 Hosting notes: start command `npm start` (= `tsx src/seller.ts`); the server binds `0.0.0.0` and `process.env.PORT`; health check path `/health`. Env: `X402_NETWORK=mainnet`, `SELLER_PAY_TO`, `X402_API_KEY`. Optional, for the daily job: `AGENT_SESSION_PRIVATE_KEY` (the session key only, never the admin key) and `AGENT_SESSION_EXPIRY` (unix seconds); `AGENT_JOB_HOUR` (UTC, default 6) and `AGENT_JOB=off` to disable. Behind a proxy the `resource` URL in the 402 response is built from `X-Forwarded-Proto` / `X-Forwarded-Host`; set `PUBLIC_BASE_URL` (for example `https://x402-weather-agent.onrender.com`) if your proxy does not send them.
 
+Optional `BASE_BUILDER_CODE` (your Base Builder Code, for example `bc_xxxxxxxx`): when set, the daily Base commit tx carries the ERC-8021 attribution suffix in its calldata; unset leaves the tx unchanged (Celo commit and payments never use it).
+
 ## Tests
 
 ```bash
