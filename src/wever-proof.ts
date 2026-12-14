@@ -1,7 +1,7 @@
 // Ownership proof for the Wever Labs agent directory listing.
 // Served verbatim at GET /.well-known/wever-router.json. The file holds the
-// exact proof text Wever issued (it is not JSON despite the name), so it is
-// returned byte for byte as text. Missing or empty file means 404, so a stale
+// proof_file object Wever issued ({"proof": "..."}), returned byte for byte;
+// a non-JSON body (the bare proof text) is served as text/plain. Missing or empty file means 404, so a stale
 // or absent proof never breaks the rest of the app.
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -17,5 +17,14 @@ export function readWeverProof(path: string = process.env.WEVER_ROUTER_PROOF_FIL
     return text.trim() ? text : null;
   } catch {
     return null;
+  }
+}
+
+export function weverProofContentType(body: string): string {
+  try {
+    JSON.parse(body);
+    return "application/json; charset=utf-8";
+  } catch {
+    return "text/plain; charset=utf-8";
   }
 }
