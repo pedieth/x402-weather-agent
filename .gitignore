@@ -3,3 +3,4 @@ node_modules
 .session-*.json
 *.log
 reference-x402-example
+.cache
