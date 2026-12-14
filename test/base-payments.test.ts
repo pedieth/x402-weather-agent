@@ -107,12 +107,18 @@ test("Base facilitator down: Celo payment still settles; supported merge tolerat
   const { createBuyerFetch } = await import("../src/buyer-client.js");
   const account = privateKeyToAccount(generatePrivateKey());
   const payFetch = createBuyerFetch(account, { fetch: appFetch(app), maxAmountPerPayment: "50000" });
+  const challenge = decodeHeader((await app.request("/signal/weather-markets")).headers.get("payment-required"));
+  assert.ok(challenge.accepts.every((a: any) => a.network === "eip155:42220"), "CDP down drops Base from 402");
   const res = await payFetch("http://localhost/signal/weather-markets");
   assert.equal(res.status, 200, await res.clone().text());
   assert.equal(celo.calls.settle.length, 1);
   const routing = routingFacilitator(celo.facilitator, { getSupported: async () => { throw new Error("down"); } } as any);
   const supported = await routing.getSupported();
   assert.ok(supported.kinds.some((k: any) => k.network === "eip155:42220"));
+  assert.ok(!supported.kinds.some((k: any) => k.network === BASE_NETWORK), "down CDP must not declare Base");
+  const routing2 = routingFacilitator({ getSupported: async () => { throw new Error("down"); } } as any, mockFacilitator(BASE_NETWORK).facilitator);
+  const supported2 = await routing2.getSupported();
+  assert.ok(!supported2.kinds.some((k: any) => k.network === "eip155:42220"), "down Celo facilitator must not declare Celo");
 });
 
 test("brief failure on a Base payment: not settled", async () => {
