@@ -77,6 +77,10 @@ For every active Polymarket "Highest temperature in &lt;city&gt; on &lt;date&gt;
 | `GET /scoreboard` | free | Resolved markets with the agent's and the market's probability at snapshot time, Brier score for both, running totals, yesterday's result (HTML in a browser, JSON otherwise) |
 | `GET /scoreboard/yesterday` | free | Yesterday's (UTC) resolved markets and scores, JSON |
 
+### Base payments for signals (flagged, default off)
+
+With `BASE_PAYMENTS=true` and CDP credentials (`CDP_API_KEY_ID`, `CDP_API_KEY_SECRET`) set, both signal routes also accept USDC on Base mainnet (`eip155:8453`, USDC `0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913`) at the same prices, listed first in the 402 response; the Celo USDC and USDT options stay second and unchanged. Base is the primary network for signals, Celo second. `payTo` on Base is the same agent wallet, pinned in `src/config.ts`, never taken from the request. Base payments verify and settle through the Coinbase CDP x402 facilitator (`https://api.cdp.coinbase.com/platform/v2/x402`, JWT auth signed locally, no new dependency); a routing facilitator sends each payment to its own network's facilitator, so a CDP outage cannot block Celo payments. Without CDP credentials the Base option is not advertised. The flag is off by default; enabling it is an owner decision (set the three env vars on Render and redeploy). Briefing and market-brief payments stay Celo-only.
+
 Same payment flow as `/briefing` and `/market-brief` (x402 v2, scheme `exact`, Celo, USDC or USDT to the agent wallet, bazaar metadata and builder code in the 402). An id that is not an active market is a free `400` before any payment is asked; a market the engine cannot price right now answers `404`, and an upstream failure `502`; neither is settled.
 
 ### Probability engine (`src/signal.ts`, model `station-blend-gauss-v1`)
