@@ -6,7 +6,7 @@
   <img src="assets/logo.png" alt="x402 Weather Agent" width="120">
 </p>
 
-An agent that pays per request for weather data over [x402](https://x402.org) - and sells weather briefings and Weather Agent vs Market signals the same way. Signals take USDC on Base first, or USDC or USDT on Celo; briefings and market briefs take USDC or USDT on Celo.
+An agent that pays per request for weather data over [x402](https://x402.org) - and sells weather briefings and Weather Agent vs Market signals the same way. Signals, briefings and market briefs take USDC on Base first, or USDC or USDT on Celo.
 
 Built for Celo's Agents Open for Business hackathon (Nov 20 - Dec 7, 2026), Altana Smart Agentic Wallets track. Live on Celo mainnet.
 
@@ -39,7 +39,7 @@ I built it to get a daily weather briefing for Polymarket weather markets. The a
 
 ## Polymarket market brief
 
-`GET /market-brief?city=NYC` ($0.03 over x402, USDC or USDT, scheme `exact`) is built for Polymarket's daily "Highest temperature in <city>" markets. Those markets do not settle on a city-centre forecast: each resolves on the routine METAR reports of one airport station, so the brief works from that station.
+`GET /market-brief?city=NYC` ($0.03 over x402, USDC on Base first, or USDC or USDT on Celo, scheme `exact`) is built for Polymarket's daily "Highest temperature in <city>" markets. Those markets do not settle on a city-centre forecast: each resolves on the routine METAR reports of one airport station, so the brief works from that station.
 
 | City | Station | City | Station |
 |---|---|---|---|
@@ -77,7 +77,7 @@ For every active Polymarket "Highest temperature in &lt;city&gt; on &lt;date&gt;
 | `GET /scoreboard` | free | Resolved markets with the agent's and the market's probability at snapshot time, Brier score for both, running totals, yesterday's result (HTML in a browser, JSON otherwise) |
 | `GET /scoreboard/yesterday` | free | Yesterday's (UTC) resolved markets and scores, JSON |
 
-Same payment flow as `/briefing` and `/market-brief` (x402 v2, scheme `exact`, bazaar metadata and builder code in the 402), with one difference: the signal routes list Base USDC first and Celo USDC or USDT second, both paying the agent wallet. Briefing and market-brief routes remain Celo-only. An id that is not an active market is a free `400` before any payment is asked; a market the engine cannot price right now answers `404`, and an upstream failure `502`; neither is settled.
+Same payment flow as `/briefing` and `/market-brief` (x402 v2, scheme `exact`, bazaar metadata and builder code in the 402), and the same accepts order: Base USDC first and Celo USDC or USDT second, both paying the agent wallet. An id that is not an active market is a free `400` before any payment is asked; a market the engine cannot price right now answers `404`, and an upstream failure `502`; neither is settled.
 
 ### Probability engine (`src/signal.ts`, model `station-blend-gauss-v1`)
 
@@ -201,8 +201,8 @@ Base URL: https://x402-weather-agent.onrender.com (Celo mainnet, `eip155:42220`)
 | `GET /llms.txt` | free | Agent-readable service summary |
 | `GET /openapi.json` | free | OpenAPI schema |
 | `POST /mcp` | free tools; paid tools over x402 | MCP JSON-RPC endpoint (Streamable HTTP) with free tools (list-cities, sample-briefing, payment-info) and x402-paid tools `get_weather_briefing` ($0.01) and `get_market_brief` ($0.03); see [Paid MCP tools](#paid-mcp-tools-on-the-hosted-endpoint) |
-| `GET /briefing?city=NYC` | x402, $0.01 (USDC `0xcebA9300f2b948710d2653dD7B07f33A8B32118C` or USDT `0x48065fbBE25f71C9282ddf5e1cD6D6A887483D5e`, scheme `exact`, EIP-3009) | JSON weather briefing for one city: current temperature, today's and tomorrow's high and low, chance of rain. Unknown cities get a free `400` before any payment is asked; a bare `/briefing` with no city returns the normal `402`, so crawlers can read the price. The 402 also carries the x402 Bazaar discovery extension (input and output schema) |
-| `GET /market-brief?city=NYC` | x402, $0.03 (USDC or USDT, scheme `exact`) | Polymarket "Highest temperature" brief for the market's settlement station: observed high so far today (METAR), forecast high, brackets with prices, and which bracket each falls in. Cities without a market get a free `400`; a bare `/market-brief` returns the `402` for NYC. See [Polymarket market brief](#polymarket-market-brief) |
+| `GET /briefing?city=NYC` | x402, $0.01 (USDC on Base `0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913` first, or USDC `0xcebA9300f2b948710d2653dD7B07f33A8B32118C` or USDT `0x48065fbBE25f71C9282ddf5e1cD6D6A887483D5e` on Celo, scheme `exact`, EIP-3009) | JSON weather briefing for one city: current temperature, today's and tomorrow's high and low, chance of rain. Unknown cities get a free `400` before any payment is asked; a bare `/briefing` with no city returns the normal `402`, so crawlers can read the price. The 402 also carries the x402 Bazaar discovery extension (input and output schema) |
+| `GET /market-brief?city=NYC` | x402, $0.03 (USDC on Base first, or USDC or USDT on Celo, scheme `exact`) | Polymarket "Highest temperature" brief for the market's settlement station: observed high so far today (METAR), forecast high, brackets with prices, and which bracket each falls in. Cities without a market get a free `400`; a bare `/market-brief` returns the `402` for NYC. See [Polymarket market brief](#polymarket-market-brief) |
 
 Cities (16, case-insensitive): `NYC, Chicago, Miami, Houston, LA, Boston, SF, Denver, Seattle, Atlanta, London, Toronto, Paris, Tokyo, Dubai, Istanbul`. US cities are in Fahrenheit; London, Toronto, Paris, Tokyo, Dubai and Istanbul are in Celsius. Forecasts are cached for 10 minutes, and never across the city's local midnight. Each upstream call times out after 8 seconds; an NWS forecast that is slow, failing or not updated for 12 hours falls back to MET Norway. The other cities have no second source (Open-Meteo's free API is non-commercial, so it is not used), so a MET Norway outage returns `502`, which is never settled.
 

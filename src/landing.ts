@@ -117,6 +117,8 @@ export function landingHtml(opts: { network: string; payTo: string; cities: stri
   const { network, payTo, cities, mainnet, baseUrl, status, ledger, basePayments } = opts;
   const signalTokens = basePayments ? "USDC on Base, or USDC or USDT on Celo" : mainnet ? "USDC or USDT" : "USDC";
   const tokens = mainnet ? "USDC or USDT" : "USDC";
+  // Paid HTTP routes (briefing, market brief, signals) take Base USDC first when enabled.
+  const paidTokens = basePayments ? "USDC on Base, or USDC or USDT on Celo" : tokens;
   const base = esc(baseUrl.replace(/\/$/, ""));
   const proofRows = mainnet
     ? PROOF.map(
@@ -139,9 +141,9 @@ ${PAGE_CSS}</style>
 <h1>x402 Weather Agent</h1>
 <p>An autonomous agent on Celo that pays for its own data and sells a finished weather briefing, one request at a time, over x402. It spends from an Altana smart wallet under a session key with a daily cap, a contract allowlist and an expiry set by its owner.</p>
 <div class="badges">
-<span class="badge"><b>Live</b> on ${basePayments ? "Base mainnet (signals), Celo mainnet" : mainnet ? "Celo mainnet" : "Celo Sepolia"}</span>
+<span class="badge"><b>Live</b> on ${basePayments ? "Base mainnet, Celo mainnet" : mainnet ? "Celo mainnet" : "Celo Sepolia"}</span>
 <span class="badge">x402 v2, exact scheme</span>
-<span class="badge">$0.01 per briefing in ${tokens}</span>
+<span class="badge">$0.01 per briefing in ${paidTokens}</span>
 ${mainnet ? '<span class="badge">ERC-8004 agent #10170</span>' : ""}
 <span class="badge">Altana session key</span>
 </div>
@@ -157,7 +159,7 @@ ${mainnet ? '<span class="badge">ERC-8004 agent #10170</span>' : ""}
 <h2>How it works</h2>
 <div class="grid">
 <div class="card"><div class="step">1. BUY</div><h3>Pays for its inputs</h3><p>When it needs data, the agent answers an x402 402 challenge and signs the payment with its session key. Spend caps are enforced onchain, not by trust.</p></div>
-<div class="card"><div class="step">2. SELL</div><h3>Charges for its output</h3><p>Any agent can call <code>/briefing</code>, receive a 402 with the price, pay in ${tokens}, and get the briefing. The Celo facilitator verifies and settles.</p></div>
+<div class="card"><div class="step">2. SELL</div><h3>Charges for its output</h3><p>Any agent can call <code>/briefing</code>, receive a 402 with the price, pay in ${paidTokens}, and get the briefing. ${basePayments ? "The Coinbase CDP facilitator verifies and settles Base payments, the Celo facilitator Celo payments." : "The Celo facilitator verifies and settles."}</p></div>
 <div class="card"><div class="step">3. IDENTITY</div><h3>Discoverable and accountable</h3><p>Registered on ERC-8004 so other agents can find and rate it. Direct transactions carry an ERC-8021 attribution tag.</p></div>
 </div>
 
@@ -183,8 +185,8 @@ ${ledgerSection(ledger, mainnet)}
 <tr><td><code>POST /mcp</code></td><td>free</td><td>MCP JSON-RPC endpoint with free tools (list-cities, sample-briefing, payment-info)</td></tr>
 <tr><td><code>GET /minipay</code></td><td>$0.01 transfer</td><td>Mini App page for the MiniPay wallet: pays with a plain USDT or USDC transfer, then <code>POST /minipay/briefing</code> checks it onchain and returns the briefing</td></tr>
 <tr><td><code>GET /terms</code></td><td>free</td><td>Terms of service, support and refunds</td></tr>
-<tr><td><code>GET /briefing?city=NYC</code></td><td>x402, $0.01 ${tokens}</td><td>JSON briefing for one city</td></tr>
-<tr><td><code>GET /market-brief?city=NYC</code></td><td>x402, $0.03 ${tokens}</td><td>Polymarket temperature brief for the station the market settles on</td></tr>
+<tr><td><code>GET /briefing?city=NYC</code></td><td>x402, $0.01 ${paidTokens}</td><td>JSON briefing for one city</td></tr>
+<tr><td><code>GET /market-brief?city=NYC</code></td><td>x402, $0.03 ${paidTokens}</td><td>Polymarket temperature brief for the station the market settles on</td></tr>
 <tr><td><code>GET /signal/weather-markets</code></td><td>x402, $0.05 ${signalTokens}</td><td>Weather Agent vs Market: the agent's probability, the market's implied probability and the edge for every active Polymarket temperature market</td></tr>
 <tr><td><code>GET /signal/&lt;market-slug&gt;</code></td><td>x402, $0.02 ${signalTokens}</td><td>The same for one market, e.g. <code>/signal/highest-temperature-in-nyc-on-december-14-2026</code></td></tr>
 <tr><td><a href="/scoreboard"><code>GET /scoreboard</code></a></td><td>free</td><td>Agent vs market at snapshot time, Brier scores, running totals and yesterday's result</td></tr>

@@ -13,9 +13,9 @@
 //   GET /llms.txt        -> free, agent-readable service summary
 //   GET /openapi.json    -> free, OpenAPI schema
 //   POST /mcp            -> free, MCP JSON-RPC endpoint, free tools only (rate limited)
-//   GET /briefing?city=  -> x402-paid, $0.01 USDC or USDT on Celo
-//   GET /market-brief?city= -> x402-paid, $0.03 USDC or USDT on Celo: Polymarket
-//                           temperature brief for the market's settlement station
+//   GET /briefing?city=  -> x402-paid, $0.01 USDC on Base (BASE_PAYMENTS), or USDC or USDT on Celo
+//   GET /market-brief?city= -> x402-paid, $0.03 USDC on Base (BASE_PAYMENTS), or USDC or USDT
+//                           on Celo: Polymarket temperature brief for the market's settlement station
 //   GET /.well-known/agent-registration.json -> free, ERC-8004 registration file
 //   GET /logo.png, /logo.svg -> free, agent image
 //   GET /minipay         -> free, Mini App page for the MiniPay wallet
@@ -176,10 +176,11 @@ function acceptsFor(payTo: string, amount: string) {
   ];
 }
 
-// /signal accepts: Base USDC first (primary), then the Celo options,
-// when BASE_PAYMENTS is on. Flag off: exactly the Celo accepts as before.
-// payTo on Base is pinned in config, never taken from the request.
-function acceptsForSignal(payTo: string, amount: string, basePayments: boolean) {
+// Paid route accepts (/briefing, /market-brief, /signal): Base USDC first
+// (primary), then the Celo options, when BASE_PAYMENTS is on. Flag off:
+// exactly the Celo accepts as before. payTo on Base is pinned in config,
+// never taken from the request.
+function acceptsWithBase(payTo: string, amount: string, basePayments: boolean) {
   const celo = acceptsFor(payTo, amount);
   if (!basePayments) return celo;
   return [
@@ -196,25 +197,25 @@ function acceptsForSignal(payTo: string, amount: string, basePayments: boolean) 
 export function buildRoutes(payTo: string = SELLER_PAY_TO, basePayments: boolean = basePaymentsEnabled()) {
   return {
     "GET /briefing": {
-      accepts: acceptsFor(payTo, BRIEFING_PRICE),
+      accepts: acceptsWithBase(payTo, BRIEFING_PRICE, basePayments),
       description: BRIEFING_DESCRIPTION,
       mimeType: "application/json",
       ...SERVICE_META,
-      tags: ["weather", "forecast", "celo", "x402"],
+      tags: basePayments ? ["weather", "forecast", "base", "celo", "x402"] : ["weather", "forecast", "celo", "x402"],
       extensions: { ...BRIEFING_DISCOVERY, ...BUILDER_CODE_EXTENSION },
     },
     "GET /market-brief": {
-      accepts: acceptsFor(payTo, MARKET_BRIEF_PRICE),
+      accepts: acceptsWithBase(payTo, MARKET_BRIEF_PRICE, basePayments),
       description: MARKET_BRIEF_DESCRIPTION,
       mimeType: "application/json",
       ...SERVICE_META,
-      tags: ["weather", "polymarket", "metar", "celo", "x402"],
+      tags: basePayments ? ["weather", "polymarket", "metar", "base", "celo", "x402"] : ["weather", "polymarket", "metar", "celo", "x402"],
       extensions: { ...MARKET_BRIEF_DISCOVERY, ...BUILDER_CODE_EXTENSION },
     },
     // Order matters: the first matching pattern sets the price, so the fixed
     // path comes before the per-market pattern.
     "GET /signal/weather-markets": {
-      accepts: acceptsForSignal(payTo, SIGNAL_ALL_PRICE, basePayments),
+      accepts: acceptsWithBase(payTo, SIGNAL_ALL_PRICE, basePayments),
       description: SIGNAL_ALL_DESCRIPTION,
       mimeType: "application/json",
       ...SERVICE_META,
@@ -222,7 +223,7 @@ export function buildRoutes(payTo: string = SELLER_PAY_TO, basePayments: boolean
       extensions: { ...SIGNAL_ALL_DISCOVERY, ...BUILDER_CODE_EXTENSION },
     },
     "GET /signal/:marketId": {
-      accepts: acceptsForSignal(payTo, SIGNAL_MARKET_PRICE, basePayments),
+      accepts: acceptsWithBase(payTo, SIGNAL_MARKET_PRICE, basePayments),
       description: SIGNAL_MARKET_DESCRIPTION,
       mimeType: "application/json",
       ...SERVICE_META,
@@ -245,7 +246,7 @@ const LOGO_SVG = readAsset("logo.svg");
 
 export interface AppOptions {
   facilitator: FacilitatorClient;
-  // Base payments on /signal (BASE_PAYMENTS flag). baseFacilitator is the
+  // Base payments on the paid routes (BASE_PAYMENTS flag). baseFacilitator is the
   // CDP client; injectable for tests. Base is listed only when the flag is
   // on AND a Base facilitator exists, so it is never advertised unsettleable.
   basePayments?: boolean;
@@ -299,10 +300,10 @@ export function createApp({ facilitator, basePayments = basePaymentsEnabled(), b
   const info = () => ({
     service: "x402-weather-agent",
     network: NETWORK,
-    price: IS_MAINNET ? "$0.01 USDC or USDT per briefing" : "$0.01 USDC per briefing",
+    price: baseOn ? "$0.01 USDC on Base, or USDC or USDT on Celo, per briefing" : IS_MAINNET ? "$0.01 USDC or USDT per briefing" : "$0.01 USDC per briefing",
     prices: {
-      "/briefing": IS_MAINNET ? "$0.01 USDC or USDT" : "$0.01 USDC",
-      "/market-brief": IS_MAINNET ? "$0.03 USDC or USDT" : "$0.03 USDC",
+      "/briefing": baseOn ? "$0.01 USDC on Base, or USDC or USDT on Celo" : IS_MAINNET ? "$0.01 USDC or USDT" : "$0.01 USDC",
+      "/market-brief": baseOn ? "$0.03 USDC on Base, or USDC or USDT on Celo" : IS_MAINNET ? "$0.03 USDC or USDT" : "$0.03 USDC",
       "/signal/weather-markets": baseOn ? "$0.05 USDC on Base, or USDC or USDT on Celo" : IS_MAINNET ? "$0.05 USDC or USDT" : "$0.05 USDC",
       "/signal/:marketId": baseOn ? "$0.02 USDC on Base, or USDC or USDT on Celo" : IS_MAINNET ? "$0.02 USDC or USDT" : "$0.02 USDC",
     },
@@ -322,10 +323,8 @@ export function createApp({ facilitator, basePayments = basePaymentsEnabled(), b
       "POST /mcp": "MCP JSON-RPC endpoint (streamable HTTP): free tools list-cities, sample-briefing, payment-info; x402-paid tools get_weather_briefing ($0.01) and get_market_brief ($0.03)",
       "GET /minipay": "free - Mini App page for the MiniPay wallet (pays with a plain $0.01 USDT or USDC transfer)",
       "POST /minipay/briefing": "body {tx, city} - the briefing for a verified $0.01 USDT or USDC transfer to payTo, one per transaction, within 30 minutes",
-      "GET /briefing?city=NYC": IS_MAINNET ? "x402 payment required ($0.01 USDC or USDT, scheme exact)" : "x402 payment required ($0.01 USDC, scheme exact)",
-      "GET /market-brief?city=NYC": IS_MAINNET
-        ? "x402 payment required ($0.03 USDC or USDT, scheme exact) - Polymarket temperature brief for the market's settlement station"
-        : "x402 payment required ($0.03 USDC, scheme exact) - Polymarket temperature brief for the market's settlement station",
+      "GET /briefing?city=NYC": `x402 payment required (${baseOn ? "$0.01 USDC on Base, or USDC or USDT on Celo" : IS_MAINNET ? "$0.01 USDC or USDT" : "$0.01 USDC"}, scheme exact)`,
+      "GET /market-brief?city=NYC": `x402 payment required (${baseOn ? "$0.03 USDC on Base, or USDC or USDT on Celo" : IS_MAINNET ? "$0.03 USDC or USDT" : "$0.03 USDC"}, scheme exact) - Polymarket temperature brief for the market's settlement station`,
       "GET /signal/weather-markets": `x402 payment required (${IS_MAINNET ? "$0.05 USDC or USDT" : "$0.05 USDC"}, scheme exact) - Weather Agent vs Market: agent probability, market implied probability and edge for every active Polymarket temperature market`,
       "GET /signal/:marketId": `x402 payment required (${IS_MAINNET ? "$0.02 USDC or USDT" : "$0.02 USDC"}, scheme exact) - the same for one market, by Polymarket event slug (e.g. /signal/highest-temperature-in-nyc-on-december-14-2026)`,
       "GET /scoreboard": "free - Weather Agent vs Market scoreboard: resolved markets, agent vs market probability at snapshot time, Brier scores and running totals (HTML in a browser, JSON otherwise)",
@@ -417,7 +416,7 @@ export function createApp({ facilitator, basePayments = basePaymentsEnabled(), b
   app.get("/sample", async (c) => {
     try {
       const sample = (await briefing("London")) as Record<string, unknown>;
-      return c.json({ ...sample, sample: true, note: IS_MAINNET ? "Free sample briefing for London. Paid briefings cover 16 cities for $0.01 USDC or USDT on Celo via x402." : "Free sample briefing for London. Paid briefings cover 16 cities for $0.01 USDC on Celo Sepolia via x402." });
+      return c.json({ ...sample, sample: true, note: baseOn ? "Free sample briefing for London. Paid briefings cover 16 cities for $0.01 USDC on Base, or USDC or USDT on Celo, via x402." : IS_MAINNET ? "Free sample briefing for London. Paid briefings cover 16 cities for $0.01 USDC or USDT on Celo via x402." : "Free sample briefing for London. Paid briefings cover 16 cities for $0.01 USDC on Celo Sepolia via x402." });
     } catch (e: any) {
       return c.json({ error: e.message }, 502);
     }
@@ -585,11 +584,13 @@ export function createApp({ facilitator, basePayments = basePaymentsEnabled(), b
   app.use("/market-brief", mirror402);
   app.use("/signal/*", mirror402);
 
+  // Paid paths that list Base USDC first when Base payments are on.
+  const BASE_PAID_PATHS = /^\/(briefing|market-brief|signal)(\/|$)/;
   if (!baseOn) {
     app.use(paymentMiddleware(buildRoutes(payTo, false), server));
   } else {
     // Base is advertised only while CDP actually answers getSupported
-    // with the Base kind. If CDP is down, signal routes fall back to
+    // with the Base kind. If CDP is down, the paid routes fall back to
     // Celo-only accepts instead of failing route initialization (which
     // would take Celo payments down too). Cached 60s.
     const celoServer = new x402ResourceServer(facilitator);
@@ -610,7 +611,7 @@ export function createApp({ facilitator, basePayments = basePaymentsEnabled(), b
       return ok;
     };
     app.use(async (c, next) => {
-      const useBase = c.req.path.startsWith("/signal") && (await baseAvailable());
+      const useBase = BASE_PAID_PATHS.test(c.req.path) && (await baseAvailable());
       if (useBase && !withBase) withBase = paymentMiddleware(buildRoutes(payTo, true), server);
       return (useBase ? withBase! : celoOnly)(c, next);
     });
