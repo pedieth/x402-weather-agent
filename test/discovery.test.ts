@@ -26,3 +26,18 @@ test("mcp tools list and call, no paid bypass", async () => {
   const bad: any = await (await post({ jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "briefing", arguments: {} } })).json();
   assert.ok(bad.error);
 });
+test("discovery copy puts Base first when Base payments are on, and stays Celo-only when off", async () => {
+  const { agentCard, llmsTxt, openApi, x402Manifest } = await import("../src/discovery.js");
+  const card: any = agentCard("https://example.com", "0x0000000000000000000000000000000000000001", true);
+  assert.ok(card.description.indexOf("Base") > -1 && card.description.indexOf("Base") < card.description.indexOf("Celo"));
+  const signal = card.skills.find((s: any) => s.id === "weather-market-signal");
+  assert.deepEqual(signal.tags.slice(-2), ["base", "celo"]);
+  const llms = llmsTxt("https://example.com", true);
+  assert.ok(llms.indexOf("Base") < llms.indexOf("Celo"));
+  const spec: any = openApi("https://example.com", true);
+  assert.ok(spec.info.description.indexOf("Base") < spec.info.description.indexOf("Celo"));
+  const manifest: any = x402Manifest("https://example.com", "0x0000000000000000000000000000000000000001", [], true);
+  assert.ok(manifest.description.indexOf("Base") < manifest.description.indexOf("Celo"));
+  const offCard: any = agentCard("https://example.com", "0x0000000000000000000000000000000000000001", false);
+  assert.equal(offCard.description.includes("Base"), false);
+});

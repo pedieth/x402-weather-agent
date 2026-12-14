@@ -6,7 +6,7 @@
   <img src="assets/logo.png" alt="x402 Weather Agent" width="120">
 </p>
 
-An agent that pays per request for weather data over [x402](https://x402.org) on Celo - and sells its briefing the same way.
+An agent that pays per request for weather data over [x402](https://x402.org) - and sells weather briefings and Weather Agent vs Market signals the same way. Signals take USDC on Base first, or USDC or USDT on Celo; briefings and market briefs take USDC or USDT on Celo.
 
 Built for Celo's Agents Open for Business hackathon (Nov 20 - Dec 7, 2026), Altana Smart Agentic Wallets track. Live on Celo mainnet.
 
@@ -72,12 +72,12 @@ For every active Polymarket "Highest temperature in &lt;city&gt; on &lt;date&gt;
 
 | Route | Payment | Returns |
 |---|---|---|
-| `GET /signal/weather-markets` | x402, **$0.05** USDC or USDT | Every active market: per outcome `agentProbability`, `marketProbability`, `yesPrice`, `bestBid`/`bestAsk`, `edge`; the forecast behind it; `bestEdge` |
-| `GET /signal/<event-slug>` | x402, **$0.02** USDC or USDT | One market, e.g. `/signal/highest-temperature-in-nyc-on-december-14-2026` |
+| `GET /signal/weather-markets` | x402, **$0.05** USDC on Base, or USDC or USDT on Celo | Every active market: per outcome `agentProbability`, `marketProbability`, `yesPrice`, `bestBid`/`bestAsk`, `edge`; the forecast behind it; `bestEdge` |
+| `GET /signal/<event-slug>` | x402, **$0.02** USDC on Base, or USDC or USDT on Celo | One market, e.g. `/signal/highest-temperature-in-nyc-on-december-14-2026` |
 | `GET /scoreboard` | free | Resolved markets with the agent's and the market's probability at snapshot time, Brier score for both, running totals, yesterday's result (HTML in a browser, JSON otherwise) |
 | `GET /scoreboard/yesterday` | free | Yesterday's (UTC) resolved markets and scores, JSON |
 
-Same payment flow as `/briefing` and `/market-brief` (x402 v2, scheme `exact`, Celo, USDC or USDT to the agent wallet, bazaar metadata and builder code in the 402). An id that is not an active market is a free `400` before any payment is asked; a market the engine cannot price right now answers `404`, and an upstream failure `502`; neither is settled.
+Same payment flow as `/briefing` and `/market-brief` (x402 v2, scheme `exact`, bazaar metadata and builder code in the 402), with one difference: the signal routes list Base USDC first and Celo USDC or USDT second, both paying the agent wallet. Briefing and market-brief routes remain Celo-only. An id that is not an active market is a free `400` before any payment is asked; a market the engine cannot price right now answers `404`, and an upstream failure `502`; neither is settled.
 
 ### Probability engine (`src/signal.ts`, model `station-blend-gauss-v1`)
 
@@ -107,7 +107,7 @@ v1 is neither bias-corrected per station nor calibrated. That is what the scoreb
 
 - **On-chain commit** (gated by `COMMIT_ONCHAIN=true`, default off): after the day's snapshot is written, the hosted service hashes the exact snapshot file (RFC 8785 JSON Canonicalization Scheme, keccak256 of the canonical bytes, so non-JS verifiers with an RFC 8785 implementation match byte for byte) and commits the hash to the [`PredictionCommit`](contracts/PredictionCommit.sol) contract on Celo (`0x1c00d303207a0385013aa75c556e7ecd2bc016fc`) from the agent wallet under its session key, before the markets resolve. The contract allows one commit per sender per day and the first hash wins, so a snapshot cannot be edited after the fact. `/scoreboard` shows each day's commit with a Celoscan link, and `GET /verify?day=YYYY-MM-DD` recomputes the hash from the stored snapshot and compares it with the chain. Idempotent (the chain is checked before sending, and the on-chain hash is re-read after sending) and failure-safe (low gas or RPC errors are logged and retried with exponential backoff, never blocking the service; commits more than 2 hours after the snapshot, or after any market closes, are refused). The relay fee is paid in native CELO so it does not eat the USDC/USDT daily limits. The session key needs a call permission for the contract, which is included only behind the flag (`src/agent-session.ts`, `src/grant-session.ts`) so the live grant is unchanged while the flag is off; enabling means re-granting with `COMMIT_ONCHAIN=true npx tsx src/grant-session.ts`, updating `AGENT_SESSION_EXPIRY` on Render, then setting `COMMIT_ONCHAIN=true` there and redeploying.
 
-### Base payments for signals (flagged, default off)
+### Base payments and commit for signals (live since 2026-12-14)
 
 - **Base commit** (gated by `COMMIT_ONCHAIN_BASE=true`, default off): the same daily snapshot hash is also committed to the same `PredictionCommit` contract on Base mainnet, Base first in `GET /verify?day=YYYY-MM-DD` (`chains: [base, celo]`, each with hash, tx, explorer link and match; the original top-level Celo fields are unchanged). Same rules as Celo: no commits more than 2 hours after the snapshot or after any market closes, relay result must be CONFIRMED, the on-chain hash is re-read and compared, failures back off and never block the other chain or the service. Log searches start at the deploy block, never block 0. The job stays off until `COMMIT_BASE_CONTRACT`, `COMMIT_BASE_DEPLOY_BLOCK` and `COMMIT_BASE_SENDER` are pinned in config after deployment. Deploy with `npx tsx src/deploy-base-commit.ts` (dry run by default; `--send` deploys from the owner EOA because the agent smart wallet has no code or ETH on Base yet, the contract is permissionless and commits come from the dedicated Base signer). Enabling means: deploy, verify source on Basescan, pin address and block, dedicated low-balance Base commit signer is pinned as `BASE_COMMIT_SENDER` 0xfb51d3b6A81da65244761650a7caA2792844D1bb (the Altana relay does not serve Base mainnet, checked 2026-12-14, so the session key cannot execute there; never put the owner key on Render), fund that signer with 0.0005 ETH on Base (covers 30 days of commits with a wide buffer at current gas), set only its key as `COMMIT_BASE_SIGNER_PRIVATE_KEY` on Render, then set the flag. The Altana session grant is unchanged. Celo payments, the Celo commit and the ERC-8004 identity are unchanged.
 
