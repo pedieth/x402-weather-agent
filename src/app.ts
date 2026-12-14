@@ -38,6 +38,7 @@ import { termsHtml } from "./terms.js";
 import type { AgentStatus } from "./agent-status.js";
 import type { Ledger } from "./ledger.js";
 import { publicUrl } from "./public-url.js";
+import { readWeverProof } from "./wever-proof.js";
 import { miniPayHtml } from "./minipay-page.js";
 import { RedeemedStore, verifyMiniPayPayment, viemChainReader, type ChainReader } from "./minipay.js";
 import { x402Manifest, agentCard, llmsTxt, openApi, handleMcp } from "./discovery.js";
@@ -402,6 +403,11 @@ export function createApp({ facilitator, payTo = SELLER_PAY_TO, briefing = build
   // it merges the discovery manifest with the exact accepts from the live 402.
   app.get("/.well-known/agent-card.json", (c) => c.json(agentCard(originOf(c), payTo)));
   app.get("/.well-known/agent-registration.json", (c) => c.json(registrationFile(CANONICAL_ORIGIN)));
+  app.get("/.well-known/wever-router.json", (c) => {
+    const proof = readWeverProof();
+    if (!proof) return c.text("not found", 404);
+    return c.body(proof, 200, { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" });
+  });
   app.get("/llms.txt", (c) => c.text(llmsTxt(originOf(c))));
   app.get("/openapi.json", (c) => c.json(openApi(originOf(c))));
   // Streamable HTTP: this server sends no server-initiated messages, so the

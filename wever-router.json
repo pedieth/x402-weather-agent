@@ -1,0 +1,2 @@
+Wever Router V1 listing activation
+{"action":"claim","challenge":"3feee7cb-98f0-4761-93de-e266c3a5f5b8","endpoint":"https://x402-weather-agent.onrender.com/mcp","expires_at":"2026-12-14T06:51:36.918Z","intent_sha256":"72127978f70b07ce9eb284532d5e1b8ff1056f0f85b0a59d56d259dd2e6826d2","listing_id":"dir_dad97b7ef0cda284da6f0c633c6302925873064ee71acacfdea54df8e6b08b7c","terms_version":"wever-listing-activation-2026-12-11","version":0,"website":"https://x402-weather-agent.onrender.com/"}
