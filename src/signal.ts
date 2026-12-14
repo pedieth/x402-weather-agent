@@ -292,7 +292,7 @@ const metUrlFor = (lat: number, lon: number) => `${MET_COMPLETE_API}?lat=${Numbe
 // NWS /points (lat/lon -> forecast URL) does not change; kept for the process.
 const nwsForecastUrls = new Map<string, string>();
 
-async function fetchSources(doFetch: typeof fetch, city: string, now: number = Date.now()): Promise<{ sources: SourceHighs[]; warnings: string[] }> {
+async function fetchSources(doFetch: typeof fetch, city: string, now: number): Promise<{ sources: SourceHighs[]; warnings: string[] }> {
   const st = SETTLEMENT_STATIONS[city];
   const tz = CITIES[city].tz;
   const warnings: string[] = [];
