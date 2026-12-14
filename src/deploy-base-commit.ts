@@ -18,7 +18,7 @@
 import { createPublicClient, createWalletClient, http, keccak256, formatEther } from "viem";
 import { base } from "viem/chains";
 import { privateKeyToAccount } from "viem/accounts";
-import { BASE_RPC_URL, SELLER_PAY_TO } from "./config.js";
+import { BASE_COMMIT_CONTRACT, BASE_RPC_URL, SELLER_PAY_TO } from "./config.js";
 import { PREDICTION_COMMIT_BYTECODE } from "./prediction-commit-bytecode.js";
 import { COMMIT_ABI } from "./commit.js";
 
@@ -28,8 +28,8 @@ if (keccak256(PREDICTION_COMMIT_BYTECODE) !== EXPECTED_BYTECODE_HASH) {
   console.error("bytecode does not match the pinned hash; recompile from contracts/PredictionCommit.sol and review before deploying");
   process.exit(1);
 }
-if (process.env.COMMIT_BASE_CONTRACT) {
-  console.error(`COMMIT_BASE_CONTRACT already set (${process.env.COMMIT_BASE_CONTRACT}); refusing to deploy a second contract`);
+if (BASE_COMMIT_CONTRACT) {
+  console.error(`Base PredictionCommit already pinned (${BASE_COMMIT_CONTRACT}); refusing to deploy a second contract`);
   process.exit(1);
 }
 const pub = createPublicClient({ chain: base, transport: http(BASE_RPC_URL) });

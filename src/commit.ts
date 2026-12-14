@@ -264,7 +264,20 @@ export async function commitSnapshotDay(day: string, session: Session | null, de
       if (!session) throw new Error("no session configured");
       return sendCommitTx(session, d, h);
     });
-    const tx = await send(day, hash);
+    let tx: string;
+    try {
+      tx = await send(day, hash);
+    } catch (sendError) {
+      // Receipt/relay timeout: the tx may still have landed. Re-read
+      // commits(sender, day) first; a matching hash means committed,
+      // never resend (the contract would revert a second commit).
+      resetCommitCache(day);
+      const landed = await readOnchainCommit(day, deps).catch(() => null);
+      if (landed && landed.hash.toLowerCase() === hash.toLowerCase()) {
+        return { status: "committed", day, hash, tx: landed.tx, celoscan: landed.celoscan };
+      }
+      throw sendError;
+    }
     // Do not trust the relay alone: clear the day's cache, re-read the
     // chain, and report committed only if the on-chain hash matches.
     resetCommitCache(day);
@@ -288,8 +301,8 @@ export async function commitSnapshotDay(day: string, session: Session | null, de
 // /verify; Celo second and unchanged.
 const baseClient = createPublicClient({ chain: base, transport: http(BASE_RPC_URL, { timeout: 10_000 }) });
 
-export function baseCommitDeps(deps: CommitDeps = {}): CommitDeps | null {
-  if (!BASE_COMMIT_CONTRACT || !BASE_COMMIT_DEPLOY_BLOCK) return null;
+export function baseCommitDeps(deps: CommitDeps = {}, sender: string | null = BASE_COMMIT_SENDER): CommitDeps | null {
+  if (!BASE_COMMIT_CONTRACT || !BASE_COMMIT_DEPLOY_BLOCK || !sender) return null;
   const { readOnchain: _celoRead, sendCommit: _celoSend, ...rest } = deps;
   return {
     ...rest,
@@ -299,7 +312,7 @@ export function baseCommitDeps(deps: CommitDeps = {}): CommitDeps | null {
     logWindow: 10000n, // Base public RPC log range cap
     blockSeconds: 2,
     cacheKey: "base",
-    wallet: deps.wallet ?? BASE_COMMIT_SENDER ?? SELLER_PAY_TO,
+    wallet: deps.wallet ?? (sender as `0x${string}`),
     chain: deps.chain ?? (baseClient as unknown as NonNullable<CommitDeps["chain"]>),
   };
 }

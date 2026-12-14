@@ -103,34 +103,37 @@ export const COMMIT_CONTRACT = getAddress(
 );
 
 // Base mainnet daily commit (PR B). Behind COMMIT_ONCHAIN_BASE=true
-// (default off). The contract address and deploy block are pinned here
-// once deployed; until then they come from the environment and the job
-// stays off even with the flag on, so nothing can commit to a wrong or
-// zero address. Log searches start at the deploy block, never block 0.
+// (default off). Contract, deploy block and signer are pinned here like
+// Celo (deployed 2026-12-14, tx
+// 0x91599b613ba7333ed2e3a686362b64efe51db9a1d3485f907dea5041c7581b4b,
+// source verified exact match on Sourcify/Basescan). Environment
+// overrides exist for tests only. Log searches start at the deploy
+// block, never block 0.
 export const BASE_CHAIN_ID = 8453;
 export const BASE_RPC_URL = process.env.BASE_RPC_URL ?? "https://mainnet.base.org";
-export const BASE_COMMIT_CONTRACT = (
+export const BASE_COMMIT_CONTRACT = getAddress(
   process.env.COMMIT_BASE_CONTRACT && /^0x[0-9a-fA-F]{40}$/.test(process.env.COMMIT_BASE_CONTRACT) && !/^0x0{40}$/i.test(process.env.COMMIT_BASE_CONTRACT)
-    ? getAddress(process.env.COMMIT_BASE_CONTRACT as `0x${string}`)
-    : null
-) as ReturnType<typeof getAddress> | null;
+    ? (process.env.COMMIT_BASE_CONTRACT as `0x${string}`)
+    : "0xFACb148Ab204C1AFa9F223393EdF2b9352780E79",
+);
 export const BASE_COMMIT_DEPLOY_BLOCK = (() => {
   const n = Number(process.env.COMMIT_BASE_DEPLOY_BLOCK);
-  return Number.isSafeInteger(n) && n > 0 ? BigInt(n) : null;
+  return Number.isSafeInteger(n) && n > 0 ? BigInt(n) : 70389421n;
 })();
 export const baseCommitConfigured = () => !!(BASE_COMMIT_CONTRACT && BASE_COMMIT_DEPLOY_BLOCK && BASE_COMMIT_SENDER);
 export const baseCommitEnabled = (env: NodeJS.ProcessEnv = process.env) =>
   env.COMMIT_ONCHAIN_BASE === "true" && IS_MAINNET && baseCommitConfigured();
 
-// Base commits are sent by a dedicated low-balance signer EOA, not the
-// Altana smart wallet: the Altana relay does not serve Base mainnet
+// Base commits are sent directly by the signer EOA at the agent
+// address (funded with ETH on Base), not via Altana: the Altana relay
+// does not serve Base mainnet
 // (wallet_getCapabilities lists Celo, BNB and Ethereum only, checked
 // 2026-12-14), so the session key cannot execute there. The signer holds
 // only commit gas; its address is pinned here and /verify reads commits
 // under it. The private key lives only in COMMIT_BASE_SIGNER_PRIVATE_KEY
 // on the host, never in the repo.
-export const BASE_COMMIT_SENDER = (
+export const BASE_COMMIT_SENDER = getAddress(
   process.env.COMMIT_BASE_SENDER && /^0x[0-9a-fA-F]{40}$/.test(process.env.COMMIT_BASE_SENDER) && !/^0x0{40}$/i.test(process.env.COMMIT_BASE_SENDER)
-    ? getAddress(process.env.COMMIT_BASE_SENDER as `0x${string}`)
-    : null
-) as ReturnType<typeof getAddress> | null;
+    ? (process.env.COMMIT_BASE_SENDER as `0x${string}`)
+    : "0x604052C4C5E1b179B24F470aC9eBdFcC2E8ADc51",
+);
