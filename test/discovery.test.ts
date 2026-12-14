@@ -41,3 +41,29 @@ test("discovery copy puts Base first when Base payments are on, and stays Celo-o
   const offCard: any = agentCard("https://example.com", "0x0000000000000000000000000000000000000001", false);
   assert.equal(offCard.description.includes("Base"), false);
 });
+
+test("with Base payments on, discovery copy no longer calls briefings or market briefs Celo-only", async () => {
+  const { agentCard, llmsTxt, openApi, x402Manifest } = await import("../src/discovery.js");
+  const { registrationFile } = await import("../src/registration.js");
+  // The phrasings that used to scope briefings and market briefs to Celo.
+  const celoOnly = /\) on Celo|briefs on Celo|cities on Celo|USDT on Celo, all over/;
+  const card: any = agentCard("https://example.com", "0x0000000000000000000000000000000000000001", true);
+  const llms = llmsTxt("https://example.com", true);
+  const spec: any = openApi("https://example.com", true);
+  const manifest: any = x402Manifest("https://example.com", "0x0000000000000000000000000000000000000001", [], true);
+  const reg: any = registrationFile("https://example.com");
+  for (const [name, text] of [["agent card", card.description], ["llms.txt", llms.split("\n")[2]], ["openapi", spec.info.description], ["manifest", manifest.description], ["registration", reg.description]] as const) {
+    assert.doesNotMatch(text, celoOnly, name);
+    assert.match(text, /USDC on Base first, or USDC or USDT on Celo/, name);
+  }
+  assert.match(card.payment.prices.briefing, /^\$0\.01 USDC on Base, or USDC or USDT on Celo$/);
+  assert.match(card.payment.prices.marketBrief, /^\$0\.03 USDC on Base, or USDC or USDT on Celo$/);
+  for (const id of ["weather-briefing", "market-brief"]) {
+    const tags: string[] = card.skills.find((s: any) => s.id === id).tags;
+    assert.ok(tags.includes("base") && tags.indexOf("base") < tags.indexOf("celo"), id);
+  }
+  assert.match(llms, /Paid briefing\]\([^)]*\): \$0\.01 over x402 \(USDC on Base first/);
+  assert.match(llms, /Paid market brief\]\([^)]*\): \$0\.03 over x402 \(USDC on Base first/);
+  const off = llmsTxt("https://example.com", false);
+  assert.equal(off.includes("Base"), false);
+});

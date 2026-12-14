@@ -12,7 +12,7 @@ export function x402Manifest(origin: string, payTo: string, accepts: unknown, ba
   return {
     x402Version: 2,
     name: "x402-weather-agent",
-    description: basePayments ? "Weather Agent vs Market signals ($0.05 for all markets, $0.02 per market) in USDC on Base first, or USDC or USDT on Celo, plus daily weather briefings for 16 cities ($0.01) and Polymarket market briefs ($0.03) on Celo, sold per request over x402." : "Daily weather briefings for 16 cities, sold per request over x402 on Celo.",
+    description: basePayments ? "Weather Agent vs Market signals ($0.05 for all markets, $0.02 per market), daily weather briefings for 16 cities ($0.01) and Polymarket market briefs ($0.03), all in USDC on Base first, or USDC or USDT on Celo, sold per request over x402." : "Daily weather briefings for 16 cities, sold per request over x402 on Celo.",
     resources: [
       {
         resource: `${origin}/briefing`,
@@ -48,7 +48,7 @@ export function x402Manifest(origin: string, payTo: string, accepts: unknown, ba
 export function agentCard(origin: string, payTo: string, basePayments = false) {
   return {
     name: "x402 Weather Agent",
-    description: basePayments ? "An agent that sells Weather Agent vs Market probability signals ($0.05 for all active markets, $0.02 per market) in USDC on Base first, or USDC or USDT on Celo, plus a two-day weather briefing for 16 cities at $0.01 a call and a Polymarket temperature-market brief at $0.03 a call in USDC or USDT on Celo, all over x402. It publishes a free scoreboard of its probabilities against the market's, commits each day's snapshot hash on Base and Celo, and buys data the same way under a capped session key. Skills are called over the x402 HTTP endpoints or the MCP endpoint listed below." : "An agent that sells a two-day weather briefing for 16 cities at $0.01 a call, a Polymarket temperature-market brief at $0.03 a call, and Weather Agent vs Market probability signals ($0.05 for all active markets, $0.02 per market), in USDC or USDT on Celo over x402, publishes a free scoreboard of its probabilities against the market's, and buys data the same way under a capped session key. Skills are called over the x402 HTTP endpoints or the MCP endpoint listed below.",
+    description: basePayments ? "An agent that sells Weather Agent vs Market probability signals ($0.05 for all active markets, $0.02 per market), a two-day weather briefing for 16 cities at $0.01 a call and a Polymarket temperature-market brief at $0.03 a call, all in USDC on Base first, or USDC or USDT on Celo, over x402. It publishes a free scoreboard of its probabilities against the market's, commits each day's snapshot hash on Base and Celo, and buys data the same way under a capped session key. Skills are called over the x402 HTTP endpoints or the MCP endpoint listed below." : "An agent that sells a two-day weather briefing for 16 cities at $0.01 a call, a Polymarket temperature-market brief at $0.03 a call, and Weather Agent vs Market probability signals ($0.05 for all active markets, $0.02 per market), in USDC or USDT on Celo over x402, publishes a free scoreboard of its probabilities against the market's, and buys data the same way under a capped session key. Skills are called over the x402 HTTP endpoints or the MCP endpoint listed below.",
     url: origin,
     protocolVersion: A2A_PROTOCOL_VERSION,
     iconUrl: `${origin}/logo.png`,
@@ -63,14 +63,14 @@ export function agentCard(origin: string, payTo: string, basePayments = false) {
         id: "weather-briefing",
         name: "Weather briefing",
         description: "Current temperature, today and tomorrow high and low, and rain chance for one city.",
-        tags: ["weather", "x402", "celo", "micropayments"],
+        tags: basePayments ? ["weather", "x402", "base", "celo", "micropayments"] : ["weather", "x402", "celo", "micropayments"],
         examples: [`GET ${origin}/briefing?city=NYC`, `GET ${origin}/sample`],
       },
       {
         id: "market-brief",
         name: "Polymarket temperature market brief",
         description: `For one city's Polymarket "Highest temperature" market, at the station it settles on: observed high so far today (METAR), forecast high, the day's brackets with current prices, and which bracket each high falls in. $0.03 over x402. Informational only, not financial advice. Cities: ${MARKET_CITIES.join(", ")}.`,
-        tags: ["weather", "polymarket", "metar", "prediction-markets", "x402", "celo"],
+        tags: basePayments ? ["weather", "polymarket", "metar", "prediction-markets", "x402", "base", "celo"] : ["weather", "polymarket", "metar", "prediction-markets", "x402", "celo"],
         examples: [`GET ${origin}/market-brief?city=NYC`, `GET ${origin}/market-brief?city=London`],
       },
       {
@@ -111,13 +111,13 @@ export function agentCard(origin: string, payTo: string, basePayments = false) {
     payment: {
       protocol: "x402",
       scheme: "exact",
-      // Base first (primary for /signal), Celo second, when enabled.
+      // Base first (primary for every paid HTTP route), Celo second, when enabled.
       network: NETWORK,
       networks: basePayments ? [BASE_NETWORK, NETWORK] : [NETWORK],
-      price: IS_MAINNET ? "$0.01 USDC or USDT" : "$0.01 USDC",
+      price: basePayments ? "$0.01 USDC on Base, or USDC or USDT on Celo" : IS_MAINNET ? "$0.01 USDC or USDT" : "$0.01 USDC",
       prices: {
-        briefing: IS_MAINNET ? "$0.01 USDC or USDT" : "$0.01 USDC",
-        marketBrief: IS_MAINNET ? "$0.03 USDC or USDT" : "$0.03 USDC",
+        briefing: basePayments ? "$0.01 USDC on Base, or USDC or USDT on Celo" : IS_MAINNET ? "$0.01 USDC or USDT" : "$0.01 USDC",
+        marketBrief: basePayments ? "$0.03 USDC on Base, or USDC or USDT on Celo" : IS_MAINNET ? "$0.03 USDC or USDT" : "$0.03 USDC",
         signals: basePayments ? "$0.05 USDC on Base, or USDC or USDT on Celo" : IS_MAINNET ? "$0.05 USDC or USDT" : "$0.05 USDC",
         signal: basePayments ? "$0.02 USDC on Base, or USDC or USDT on Celo" : IS_MAINNET ? "$0.02 USDC or USDT" : "$0.02 USDC",
       },
@@ -133,13 +133,13 @@ export function llmsTxt(origin: string, basePayments = false) {
   return [
     "# x402 Weather Agent",
     "",
-    basePayments ? "> Weather Agent vs Market signals in USDC on Base first, or USDC or USDT on Celo ($0.05 for all markets, $0.02 per market), plus daily weather briefings for 16 cities on Celo for $0.01 USDC or USDT, sold per request over x402. Free sample and status endpoints for agents." : "> Daily weather briefings for 16 cities, sold per request over x402 on Celo for $0.01 USDC or USDT. Free sample and status endpoints for agents.",
+    basePayments ? "> Weather Agent vs Market signals ($0.05 for all markets, $0.02 per market), daily weather briefings for 16 cities ($0.01) and Polymarket market briefs ($0.03), all in USDC on Base first, or USDC or USDT on Celo, sold per request over x402. Free sample and status endpoints for agents." : "> Daily weather briefings for 16 cities, sold per request over x402 on Celo for $0.01 USDC or USDT. Free sample and status endpoints for agents.",
     "",
     "## Endpoints",
     `- [Free sample briefing](${origin}/sample): London briefing, same JSON shape as paid.`,
-    `- [Paid briefing](${origin}/briefing?city=NYC): x402 payment required. Cities: ${Object.keys(CITIES).join(", ")}.`,
-    `- [Paid market brief](${origin}/market-brief?city=NYC): $0.03 over x402. Polymarket "Highest temperature" brief for the station each market settles on (${MARKET_CITIES.map((c) => `${c} ${SETTLEMENT_STATIONS[c].icao}`).join(", ")}): observed high so far today from METAR, forecast high, bracket prices, and which bracket each falls in. Not financial advice.`,
-    `- [Paid Weather Agent vs Market signal](${origin}/signal/weather-markets): $0.05 over x402 for every active Polymarket temperature market (or $0.02 for one: ${origin}/signal/<event-slug>). Agent probability per outcome from the station forecast high (MET Norway, plus NWS for US stations), market implied probability, edge.`,
+    `- [Paid briefing](${origin}/briefing?city=NYC): $0.01 over x402${basePayments ? " (USDC on Base first, or USDC or USDT on Celo)" : ""}. Cities: ${Object.keys(CITIES).join(", ")}.`,
+    `- [Paid market brief](${origin}/market-brief?city=NYC): $0.03 over x402${basePayments ? " (USDC on Base first, or USDC or USDT on Celo)" : ""}. Polymarket "Highest temperature" brief for the station each market settles on (${MARKET_CITIES.map((c) => `${c} ${SETTLEMENT_STATIONS[c].icao}`).join(", ")}): observed high so far today from METAR, forecast high, bracket prices, and which bracket each falls in. Not financial advice.`,
+    `- [Paid Weather Agent vs Market signal](${origin}/signal/weather-markets): $0.05 over x402${basePayments ? " (USDC on Base first, or USDC or USDT on Celo)" : ""} for every active Polymarket temperature market (or $0.02 for one: ${origin}/signal/<event-slug>). Agent probability per outcome from the station forecast high (MET Norway, plus NWS for US stations), market implied probability, edge.`,
     `- [Free scoreboard](${origin}/scoreboard): agent vs market probabilities at snapshot time, Brier scores, running totals, yesterday's result (JSON with Accept: application/json; ${origin}/scoreboard/yesterday).`,
     "- Not financial advice. Not affiliated with Polymarket.",
     `- [ERC-8004 registration](${origin}${REGISTRATION_PATH}): agent 10170 on Celo.`,
@@ -174,7 +174,7 @@ export function openApi(origin: string, basePayments = false) {
   };
   return {
     openapi: "3.1.0",
-    info: { title: "x402 Weather Agent", version: "1.1.0", description: basePayments ? "Weather Agent vs Market signals in USDC on Base first, or USDC or USDT on Celo; weather briefings and market briefs on Celo. Sold per request over x402." : "Weather briefings sold per request over x402 on Celo." },
+    info: { title: "x402 Weather Agent", version: "1.1.0", description: basePayments ? "Weather Agent vs Market signals, weather briefings and market briefs in USDC on Base first, or USDC or USDT on Celo. Sold per request over x402." : "Weather briefings sold per request over x402 on Celo." },
     servers: [{ url: origin }],
     paths: {
       "/sample": { get: { summary: "Free sample London briefing", responses: { "200": { description: "Briefing", content: { "application/json": { schema: briefing } } } } } },
