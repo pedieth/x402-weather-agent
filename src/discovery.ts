@@ -3,7 +3,7 @@
 // plain JSON/text documents plus a minimal MCP JSON-RPC endpoint exposing
 // only free tools (sample, cities, payment info). Paid briefings still go
 // through the x402 payment middleware; MCP never bypasses payment.
-import { NETWORK, IS_MAINNET } from "./config.js";
+import { NETWORK, IS_MAINNET, BASE_NETWORK, BASE_PAY_TO } from "./config.js";
 import { CITIES } from "./briefing.js";
 import { MARKET_CITIES, SETTLEMENT_STATIONS } from "./stations.js";
 import { A2A_PROTOCOL_VERSION, REGISTRATION_PATH } from "./registration.js";
@@ -45,7 +45,7 @@ export function x402Manifest(origin: string, payTo: string, accepts: unknown) {
   };
 }
 
-export function agentCard(origin: string, payTo: string) {
+export function agentCard(origin: string, payTo: string, basePayments = false) {
   return {
     name: "x402 Weather Agent",
     description: "An agent that sells a two-day weather briefing for 16 cities at $0.01 a call, a Polymarket temperature-market brief at $0.03 a call, and Weather Agent vs Market probability signals ($0.05 for all active markets, $0.02 per market), in USDC or USDT on Celo over x402, publishes a free scoreboard of its probabilities against the market's, and buys data the same way under a capped session key. Skills are called over the x402 HTTP endpoints or the MCP endpoint listed below.",
@@ -111,15 +111,18 @@ export function agentCard(origin: string, payTo: string) {
     payment: {
       protocol: "x402",
       scheme: "exact",
+      // Base first (primary for /signal), Celo second, when enabled.
       network: NETWORK,
+      networks: basePayments ? [BASE_NETWORK, NETWORK] : [NETWORK],
       price: IS_MAINNET ? "$0.01 USDC or USDT" : "$0.01 USDC",
       prices: {
         briefing: IS_MAINNET ? "$0.01 USDC or USDT" : "$0.01 USDC",
         marketBrief: IS_MAINNET ? "$0.03 USDC or USDT" : "$0.03 USDC",
-        signals: IS_MAINNET ? "$0.05 USDC or USDT" : "$0.05 USDC",
-        signal: IS_MAINNET ? "$0.02 USDC or USDT" : "$0.02 USDC",
+        signals: basePayments ? "$0.05 USDC on Base, or USDC or USDT on Celo" : IS_MAINNET ? "$0.05 USDC or USDT" : "$0.05 USDC",
+        signal: basePayments ? "$0.02 USDC on Base, or USDC or USDT on Celo" : IS_MAINNET ? "$0.02 USDC or USDT" : "$0.02 USDC",
       },
       payTo,
+      payToByNetwork: basePayments ? { [BASE_NETWORK]: BASE_PAY_TO, [NETWORK]: payTo } : { [NETWORK]: payTo },
     },
     identity: { standard: "ERC-8004", agentId: 10170, network: NETWORK },
     disclaimer: "Not financial advice. Not affiliated with Polymarket.",

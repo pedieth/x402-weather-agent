@@ -27,7 +27,8 @@ import type { FacilitatorClient } from "@x402/core/server";
 import { bazaarResourceServerExtension, declareDiscoveryExtension } from "@x402/extensions/bazaar";
 import { builderCodeResourceServerExtension, declareBuilderCodeExtension } from "@x402/extensions/builder-code";
 import { readFileSync } from "node:fs";
-import { NETWORK, USDC, USDT, USDC_DOMAIN, USDT_DOMAIN, BRIEFING_PRICE, MARKET_BRIEF_PRICE, SIGNAL_ALL_PRICE, SIGNAL_MARKET_PRICE, BUILDER_CODE, CANONICAL_ORIGIN, SELLER_PAY_TO, IS_MAINNET } from "./config.js";
+import { NETWORK, USDC, USDT, USDC_DOMAIN, USDT_DOMAIN, BRIEFING_PRICE, MARKET_BRIEF_PRICE, SIGNAL_ALL_PRICE, SIGNAL_MARKET_PRICE, BUILDER_CODE, CANONICAL_ORIGIN, SELLER_PAY_TO, IS_MAINNET, BASE_NETWORK, BASE_USDC, BASE_USDC_DOMAIN, BASE_PAY_TO, basePaymentsEnabled } from "./config.js";
+import { createBaseFacilitator, routingFacilitator } from "./facilitator.js";
 import { buildBriefing, CITIES, resolveCity } from "./briefing.js";
 import { buildMarketBrief } from "./market.js";
 import { MARKET_CITIES, resolveMarketCity, SETTLEMENT_STATIONS } from "./stations.js";
@@ -175,7 +176,24 @@ function acceptsFor(payTo: string, amount: string) {
   ];
 }
 
-export function buildRoutes(payTo: string = SELLER_PAY_TO) {
+// /signal accepts: Base USDC first (primary), then the Celo options,
+// when BASE_PAYMENTS is on. Flag off: exactly the Celo accepts as before.
+// payTo on Base is pinned in config, never taken from the request.
+function acceptsForSignal(payTo: string, amount: string, basePayments: boolean) {
+  const celo = acceptsFor(payTo, amount);
+  if (!basePayments) return celo;
+  return [
+    {
+      scheme: "exact",
+      network: BASE_NETWORK,
+      payTo: BASE_PAY_TO,
+      price: { asset: BASE_USDC, amount, extra: { name: BASE_USDC_DOMAIN.name, version: BASE_USDC_DOMAIN.version } },
+    },
+    ...celo,
+  ];
+}
+
+export function buildRoutes(payTo: string = SELLER_PAY_TO, basePayments: boolean = basePaymentsEnabled()) {
   return {
     "GET /briefing": {
       accepts: acceptsFor(payTo, BRIEFING_PRICE),
@@ -196,19 +214,19 @@ export function buildRoutes(payTo: string = SELLER_PAY_TO) {
     // Order matters: the first matching pattern sets the price, so the fixed
     // path comes before the per-market pattern.
     "GET /signal/weather-markets": {
-      accepts: acceptsFor(payTo, SIGNAL_ALL_PRICE),
+      accepts: acceptsForSignal(payTo, SIGNAL_ALL_PRICE, basePayments),
       description: SIGNAL_ALL_DESCRIPTION,
       mimeType: "application/json",
       ...SERVICE_META,
-      tags: ["weather", "polymarket", "probability", "celo", "x402"],
+      tags: basePayments ? ["weather", "polymarket", "probability", "base", "celo", "x402"] : ["weather", "polymarket", "probability", "celo", "x402"],
       extensions: { ...SIGNAL_ALL_DISCOVERY, ...BUILDER_CODE_EXTENSION },
     },
     "GET /signal/:marketId": {
-      accepts: acceptsFor(payTo, SIGNAL_MARKET_PRICE),
+      accepts: acceptsForSignal(payTo, SIGNAL_MARKET_PRICE, basePayments),
       description: SIGNAL_MARKET_DESCRIPTION,
       mimeType: "application/json",
       ...SERVICE_META,
-      tags: ["weather", "polymarket", "probability", "celo", "x402"],
+      tags: basePayments ? ["weather", "polymarket", "probability", "base", "celo", "x402"] : ["weather", "polymarket", "probability", "celo", "x402"],
       extensions: { ...SIGNAL_MARKET_DISCOVERY, ...BUILDER_CODE_EXTENSION },
     },
   };
@@ -227,6 +245,11 @@ const LOGO_SVG = readAsset("logo.svg");
 
 export interface AppOptions {
   facilitator: FacilitatorClient;
+  // Base payments on /signal (BASE_PAYMENTS flag). baseFacilitator is the
+  // CDP client; injectable for tests. Base is listed only when the flag is
+  // on AND a Base facilitator exists, so it is never advertised unsettleable.
+  basePayments?: boolean;
+  baseFacilitator?: FacilitatorClient | null;
   payTo?: string;
   briefing?: (city: string) => Promise<unknown>;
   // Polymarket market brief for a city (src/market.ts). Injectable for tests.
@@ -254,8 +277,10 @@ export interface AppOptions {
   now?: () => number;
 }
 
-export function createApp({ facilitator, payTo = SELLER_PAY_TO, briefing = buildBriefing, marketBrief = (city: string) => buildMarketBrief(city), signals = (only?: { city: string; date: string }) => buildSignals({}, only), scoreboard = () => readScoreboard(), status, ledger, chain, commitEnabled = process.env.COMMIT_ONCHAIN === "true", readCommit = readOnchainCommit, verify = verifyDay, redeemed = new RedeemedStore(), now = Date.now }: AppOptions) {
-  const server = new x402ResourceServer(facilitator);
+export function createApp({ facilitator, basePayments = basePaymentsEnabled(), baseFacilitator, payTo = SELLER_PAY_TO, briefing = buildBriefing, marketBrief = (city: string) => buildMarketBrief(city), signals = (only?: { city: string; date: string }) => buildSignals({}, only), scoreboard = () => readScoreboard(), status, ledger, chain, commitEnabled = process.env.COMMIT_ONCHAIN === "true", readCommit = readOnchainCommit, verify = verifyDay, redeemed = new RedeemedStore(), now = Date.now }: AppOptions) {
+  const baseFac = basePayments ? (baseFacilitator ?? createBaseFacilitator()) : null;
+  const baseOn = !!(basePayments && baseFac);
+  const server = new x402ResourceServer(baseOn ? routingFacilitator(facilitator, baseFac!) : facilitator);
   server.register("eip155:*", new ExactEvmScheme());
   server.registerExtension(bazaarResourceServerExtension);
   server.registerExtension(builderCodeResourceServerExtension);
@@ -278,8 +303,8 @@ export function createApp({ facilitator, payTo = SELLER_PAY_TO, briefing = build
     prices: {
       "/briefing": IS_MAINNET ? "$0.01 USDC or USDT" : "$0.01 USDC",
       "/market-brief": IS_MAINNET ? "$0.03 USDC or USDT" : "$0.03 USDC",
-      "/signal/weather-markets": IS_MAINNET ? "$0.05 USDC or USDT" : "$0.05 USDC",
-      "/signal/:marketId": IS_MAINNET ? "$0.02 USDC or USDT" : "$0.02 USDC",
+      "/signal/weather-markets": baseOn ? "$0.05 USDC on Base, or USDC or USDT on Celo" : IS_MAINNET ? "$0.05 USDC or USDT" : "$0.05 USDC",
+      "/signal/:marketId": baseOn ? "$0.02 USDC on Base, or USDC or USDT on Celo" : IS_MAINNET ? "$0.02 USDC or USDT" : "$0.02 USDC",
     },
     payTo,
     routes: {
@@ -401,7 +426,7 @@ export function createApp({ facilitator, payTo = SELLER_PAY_TO, briefing = build
   const originOf = (c: any) => new URL(publicUrl(c.req.raw)).origin;
   // /.well-known/x402 is registered once, after the payment middleware below:
   // it merges the discovery manifest with the exact accepts from the live 402.
-  app.get("/.well-known/agent-card.json", (c) => c.json(agentCard(originOf(c), payTo)));
+  app.get("/.well-known/agent-card.json", (c) => c.json(agentCard(originOf(c), payTo, baseOn)));
   app.get("/.well-known/agent-registration.json", (c) => c.json(registrationFile(CANONICAL_ORIGIN)));
   app.get("/.well-known/wever-router.json", (c) => {
     const proof = readWeverProof();
@@ -478,7 +503,7 @@ export function createApp({ facilitator, payTo = SELLER_PAY_TO, briefing = build
     if (!wantsHtml) return c.json(info());
     const origin = new URL(publicUrl(c.req.raw)).origin;
     const [st, led] = await Promise.all([readStatus(), readLedger()]);
-    return c.html(landingHtml({ network: NETWORK, payTo, cities: Object.keys(CITIES), mainnet: IS_MAINNET, baseUrl: origin, status: st, ledger: led }));
+    return c.html(landingHtml({ network: NETWORK, payTo, cities: Object.keys(CITIES), mainnet: IS_MAINNET, baseUrl: origin, status: st, ledger: led, basePayments: baseOn }));
   });
 
   // Reject unknown cities BEFORE the payment step, so nobody is asked to pay
@@ -560,7 +585,36 @@ export function createApp({ facilitator, payTo = SELLER_PAY_TO, briefing = build
   app.use("/market-brief", mirror402);
   app.use("/signal/*", mirror402);
 
-  app.use(paymentMiddleware(buildRoutes(payTo), server));
+  if (!baseOn) {
+    app.use(paymentMiddleware(buildRoutes(payTo, false), server));
+  } else {
+    // Base is advertised only while CDP actually answers getSupported
+    // with the Base kind. If CDP is down, signal routes fall back to
+    // Celo-only accepts instead of failing route initialization (which
+    // would take Celo payments down too). Cached 60s.
+    const celoServer = new x402ResourceServer(facilitator);
+    celoServer.register("eip155:*", new ExactEvmScheme());
+    celoServer.registerExtension(bazaarResourceServerExtension);
+    celoServer.registerExtension(builderCodeResourceServerExtension);
+    let withBase: ReturnType<typeof paymentMiddleware> | null = null; // lazy: constructing it initializes routes against getSupported
+    const celoOnly = paymentMiddleware(buildRoutes(payTo, false), celoServer);
+    let baseCheck: { at: number; ok: boolean } | null = null;
+    const baseAvailable = async () => {
+      if (baseCheck && Date.now() - baseCheck.at < 60_000) return baseCheck.ok;
+      let ok = false;
+      try {
+        const supported: any = await baseFac!.getSupported();
+        ok = (supported.kinds ?? []).some((k: any) => k.scheme === "exact" && k.network === BASE_NETWORK);
+      } catch { ok = false; }
+      baseCheck = { at: Date.now(), ok };
+      return ok;
+    };
+    app.use(async (c, next) => {
+      const useBase = c.req.path.startsWith("/signal") && (await baseAvailable());
+      if (useBase && !withBase) withBase = paymentMiddleware(buildRoutes(payTo, true), server);
+      return (useBase ? withBase! : celoOnly)(c, next);
+    });
+  }
 
   // x402 discovery manifest. The accepts are read from the 402 challenge that
   // /briefing itself returns (same middleware, same config), so the manifest
@@ -592,7 +646,7 @@ export function createApp({ facilitator, payTo = SELLER_PAY_TO, briefing = build
     // is pinned to the exact accepts from the live 402 challenge; if a probe
     // cannot produce a challenge, the manifest falls back to the accepts built
     // from the same route config instead of failing.
-    const routes = buildRoutes(payTo);
+    const routes = buildRoutes(payTo, baseOn);
     const manifest = x402Manifest(origin, payTo, routes["GET /briefing"].accepts);
     const marketManifest = x402Manifest(origin, payTo, routes["GET /market-brief"].accepts);
     const signalAllManifest = x402Manifest(origin, payTo, routes["GET /signal/weather-markets"].accepts);

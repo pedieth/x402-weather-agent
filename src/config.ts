@@ -137,3 +137,15 @@ export const BASE_COMMIT_SENDER = getAddress(
     ? (process.env.COMMIT_BASE_SENDER as `0x${string}`)
     : "0x604052C4C5E1b179B24F470aC9eBdFcC2E8ADc51",
 );
+// Base mainnet as the primary network for /signal payments (PR A).
+// Behind BASE_PAYMENTS=true (default off); Celo stays second and unchanged.
+export const BASE_NETWORK = "eip155:8453" as const;
+export const BASE_CHAIN_ID = 8453;
+export const BASE_USDC = getAddress("0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913");
+export const BASE_USDC_DOMAIN = { name: "USD Coin", version: "2" };
+// Pinned in config, never taken from the request: the same owner address
+// that receives Celo payments.
+export const BASE_PAY_TO = getAddress("0x604052C4C5E1b179B24F470aC9eBdFcC2E8ADc51");
+export const BASE_FACILITATOR_URL = "https://api.cdp.coinbase.com/platform/v2/x402";
+export const basePaymentsEnabled = (env: NodeJS.ProcessEnv = process.env) =>
+  env.BASE_PAYMENTS === "true" && IS_MAINNET;
