@@ -1,0 +1,440 @@
+{
+ "version": 1,
+ "model": "station-blend-gauss-v2",
+ "generatedAt": "2026-12-14T19:14:12.867Z",
+ "window": {
+  "start": "2026-10-01",
+  "end": "2026-11-30"
+ },
+ "method": "Daily high error (forecast minus observed, C) per settlement station, source and lead. Observed: max routine METAR temperature in the station's local day (IEM ASOS archive, same reading rules as the live service). Forecast: max hourly 2 m temperature in the local day from the Open-Meteo previous-runs archive, ECMWF IFS 0.25 standing in for MET Norway and NCEP NBM CONUS for the NWS. Lead 0/1/2 = latest run / about 1 / about 2 days earlier. Bias shrunk by n/(n+10); sigma pooled with the all-station sd (weight 10). Fewer than 20 days: no entry. Regenerate with scripts/calibrate.ts.",
+ "minDays": 20,
+ "defaults": {
+  "sigmaC": [
+   1.156,
+   1.366,
+   1.491,
+   1.612
+  ]
+ },
+ "stations": {
+  "KLGA": {
+   "MET Norway": [
+    {
+     "bias": -0.444,
+     "sigma": 0.841,
+     "n": 61
+    },
+    {
+     "bias": -0.842,
+     "sigma": 1.107,
+     "n": 61
+    },
+    {
+     "bias": -0.937,
+     "sigma": 1.196,
+     "n": 61
+    }
+   ],
+   "NWS": [
+    {
+     "bias": -0.575,
+     "sigma": 0.968,
+     "n": 61
+    },
+    {
+     "bias": -0.637,
+     "sigma": 1.113,
+     "n": 61
+    },
+    {
+     "bias": -0.618,
+     "sigma": 1.166,
+     "n": 61
+    }
+   ]
+  },
+  "KORD": {
+   "MET Norway": [
+    {
+     "bias": -0.638,
+     "sigma": 0.671,
+     "n": 61
+    },
+    {
+     "bias": -1.145,
+     "sigma": 1.238,
+     "n": 61
+    },
+    {
+     "bias": -1.239,
+     "sigma": 1.393,
+     "n": 61
+    }
+   ],
+   "NWS": [
+    {
+     "bias": -0.204,
+     "sigma": 0.955,
+     "n": 61
+    },
+    {
+     "bias": -0.332,
+     "sigma": 1.11,
+     "n": 61
+    },
+    {
+     "bias": -0.568,
+     "sigma": 1.285,
+     "n": 61
+    }
+   ]
+  },
+  "KMIA": {
+   "MET Norway": [
+    {
+     "bias": -0.67,
+     "sigma": 0.906,
+     "n": 61
+    },
+    {
+     "bias": -1.242,
+     "sigma": 1.017,
+     "n": 61
+    },
+    {
+     "bias": -1.245,
+     "sigma": 1.062,
+     "n": 61
+    }
+   ],
+   "NWS": [
+    {
+     "bias": -0.451,
+     "sigma": 0.763,
+     "n": 61
+    },
+    {
+     "bias": -0.469,
+     "sigma": 0.889,
+     "n": 61
+    },
+    {
+     "bias": -0.582,
+     "sigma": 0.98,
+     "n": 61
+    }
+   ]
+  },
+  "KHOU": {
+   "MET Norway": [
+    {
+     "bias": -0.552,
+     "sigma": 0.993,
+     "n": 61
+    },
+    {
+     "bias": -0.694,
+     "sigma": 1.424,
+     "n": 61
+    },
+    {
+     "bias": -0.785,
+     "sigma": 1.597,
+     "n": 61
+    }
+   ],
+   "NWS": [
+    {
+     "bias": -0.403,
+     "sigma": 1.374,
+     "n": 61
+    },
+    {
+     "bias": -0.486,
+     "sigma": 1.51,
+     "n": 61
+    },
+    {
+     "bias": -0.525,
+     "sigma": 1.686,
+     "n": 61
+    }
+   ]
+  },
+  "KLAX": {
+   "MET Norway": [
+    {
+     "bias": 1.234,
+     "sigma": 2.005,
+     "n": 61
+    },
+    {
+     "bias": 1.138,
+     "sigma": 2.253,
+     "n": 61
+    },
+    {
+     "bias": 1.259,
+     "sigma": 2.325,
+     "n": 61
+    }
+   ],
+   "NWS": [
+    {
+     "bias": -0.615,
+     "sigma": 1.455,
+     "n": 61
+    },
+    {
+     "bias": -0.749,
+     "sigma": 1.589,
+     "n": 61
+    },
+    {
+     "bias": -0.934,
+     "sigma": 1.685,
+     "n": 61
+    }
+   ]
+  },
+  "KSFO": {
+   "MET Norway": [
+    {
+     "bias": 0.485,
+     "sigma": 1.807,
+     "n": 61
+    },
+    {
+     "bias": 0.662,
+     "sigma": 2.058,
+     "n": 61
+    },
+    {
+     "bias": 0.573,
+     "sigma": 2.085,
+     "n": 61
+    }
+   ],
+   "NWS": [
+    {
+     "bias": 0.1,
+     "sigma": 1.733,
+     "n": 61
+    },
+    {
+     "bias": 0.01,
+     "sigma": 1.793,
+     "n": 61
+    },
+    {
+     "bias": -0.075,
+     "sigma": 1.852,
+     "n": 61
+    }
+   ]
+  },
+  "KDEN": {
+   "MET Norway": [
+    {
+     "bias": 0.254,
+     "sigma": 0.776,
+     "n": 61
+    },
+    {
+     "bias": 0.244,
+     "sigma": 1.331,
+     "n": 61
+    },
+    {
+     "bias": 0.263,
+     "sigma": 1.499,
+     "n": 61
+    }
+   ],
+   "NWS": [
+    {
+     "bias": -0.518,
+     "sigma": 1.327,
+     "n": 61
+    },
+    {
+     "bias": -0.479,
+     "sigma": 1.357,
+     "n": 61
+    },
+    {
+     "bias": -0.537,
+     "sigma": 1.572,
+     "n": 61
+    }
+   ]
+  },
+  "KSEA": {
+   "MET Norway": [
+    {
+     "bias": -0.875,
+     "sigma": 0.976,
+     "n": 61
+    },
+    {
+     "bias": -0.644,
+     "sigma": 1.142,
+     "n": 61
+    },
+    {
+     "bias": -0.831,
+     "sigma": 1.446,
+     "n": 61
+    }
+   ],
+   "NWS": [
+    {
+     "bias": -0.541,
+     "sigma": 1.213,
+     "n": 61
+    },
+    {
+     "bias": -0.587,
+     "sigma": 1.368,
+     "n": 61
+    },
+    {
+     "bias": -0.623,
+     "sigma": 1.422,
+     "n": 61
+    }
+   ]
+  },
+  "KATL": {
+   "MET Norway": [
+    {
+     "bias": -0.431,
+     "sigma": 0.697,
+     "n": 61
+    },
+    {
+     "bias": -0.811,
+     "sigma": 1.144,
+     "n": 61
+    },
+    {
+     "bias": -0.51,
+     "sigma": 1.56,
+     "n": 61
+    }
+   ],
+   "NWS": [
+    {
+     "bias": -0.158,
+     "sigma": 1.036,
+     "n": 61
+    },
+    {
+     "bias": -0.185,
+     "sigma": 1.257,
+     "n": 61
+    },
+    {
+     "bias": -0.199,
+     "sigma": 1.408,
+     "n": 61
+    }
+   ]
+  },
+  "EGLC": {
+   "MET Norway": [
+    {
+     "bias": -0.737,
+     "sigma": 0.732,
+     "n": 61
+    },
+    {
+     "bias": -0.889,
+     "sigma": 0.944,
+     "n": 61
+    },
+    {
+     "bias": -0.77,
+     "sigma": 0.999,
+     "n": 61
+    }
+   ]
+  },
+  "CYYZ": {
+   "MET Norway": [
+    {
+     "bias": -0.452,
+     "sigma": 0.966,
+     "n": 61
+    },
+    {
+     "bias": -0.854,
+     "sigma": 1.335,
+     "n": 61
+    },
+    {
+     "bias": -0.945,
+     "sigma": 1.422,
+     "n": 61
+    }
+   ]
+  },
+  "LFPB": {
+   "MET Norway": [
+    {
+     "bias": -0.735,
+     "sigma": 0.922,
+     "n": 61
+    },
+    {
+     "bias": -0.644,
+     "sigma": 1.216,
+     "n": 61
+    },
+    {
+     "bias": -0.758,
+     "sigma": 1.345,
+     "n": 61
+    }
+   ]
+  },
+  "RJTT": {
+   "MET Norway": [
+    {
+     "bias": -0.485,
+     "sigma": 1.572,
+     "n": 61
+    },
+    {
+     "bias": -0.694,
+     "sigma": 1.567,
+     "n": 61
+    },
+    {
+     "bias": -0.823,
+     "sigma": 1.759,
+     "n": 61
+    }
+   ]
+  },
+  "LTFM": {
+   "MET Norway": [
+    {
+     "bias": -0.335,
+     "sigma": 0.719,
+     "n": 61
+    },
+    {
+     "bias": -0.406,
+     "sigma": 1.056,
+     "n": 61
+    },
+    {
+     "bias": -0.293,
+     "sigma": 1.06,
+     "n": 61
+    }
+   ]
+  }
+ }
+}

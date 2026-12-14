@@ -79,7 +79,12 @@ ${snaps ? `<table><tr><th>Day</th><th>Taken at</th><th>Markets</th><th>Predictio
 
 <h2>The live signal</h2>
 <p>The same model, live, for every active market: <code>GET /signal/weather-markets</code> (x402, ${esc(prices.all)}) or one market by its Polymarket slug: <code>GET /signal/highest-temperature-in-nyc-on-&lt;month&gt;-&lt;day&gt;-&lt;year&gt;</code> (x402, ${esc(prices.one)}). Each outcome has the agent's probability, the market's implied probability and the edge between them. JSON of this page: <code>/scoreboard</code> with <code>Accept: application/json</code>; yesterday only: <code>/scoreboard/yesterday</code>.</p>
-<p>Model: ${esc(sb.model)}. ${esc(sb.scoring)}</p>
+<p>Model: ${esc(sb.model)} (experimental). ${esc(sb.scoring)}</p>
+${
+  (sb.byModel ?? []).length > 1
+    ? `<p>By the model that made each snapshot: ${(sb.byModel ?? []).map((m) => `${esc(m.model)}: ${m.markets} market${m.markets === 1 ? "" : "s"}, agent Brier ${num(m.agentBrier)}, market ${num(m.marketBrier)}`).join("; ")}.</p>`
+    : ""
+}
 
 <footer>
 <p>${esc(SIGNAL_DISCLAIMER)}</p>

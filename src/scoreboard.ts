@@ -40,6 +40,10 @@ export interface SnapshotMarket {
   leadHours: number;
   observedHigh: number | null;
   outcomes: SnapshotOutcome[];
+  // Each source's raw forecast high (market unit) behind the probabilities,
+  // so the per-station calibration can later be refit on the live inputs.
+  // Not part of predictionsHash. Absent in snapshots before model v2.
+  forecastSources?: Record<string, number>;
 }
 
 export interface Snapshot {
@@ -92,6 +96,7 @@ export function snapshotMarkets(signals: MarketSignal[], now: number, already: S
       closesAt: s.closesAt,
       leadHours: s.leadHours,
       observedHigh: s.observedHigh,
+      ...(s.forecast?.sources && Object.keys(s.forecast.sources).length ? { forecastSources: s.forecast.sources } : {}),
       outcomes: s.outcomes.map((o) => ({ label: o.label, agent: o.agentProbability, market: o.marketProbability!, yesPrice: o.yesPrice })),
     });
   }
@@ -157,6 +162,7 @@ export interface ScoredMarket {
   agentFavorite: string; // outcome the agent rated most likely
   marketFavorite: string;
   better: "agent" | "market" | "tie";
+  model?: string; // model that made the snapshot
 }
 
 export interface DayScore {
@@ -173,6 +179,8 @@ export interface Scoreboard {
   model: string;
   scoring: string;
   totals: { markets: number; agentBrier: number | null; marketBrier: number | null; agentWins: number; marketWins: number; ties: number; agentFavoriteHits: number; marketFavoriteHits: number };
+  // Totals per model that made the snapshots (a model change starts a new row).
+  byModel?: { model: string; markets: number; agentBrier: number; marketBrier: number; agentWins: number; marketWins: number }[];
   days: DayScore[]; // newest first
   resolved: ScoredMarket[]; // newest first
   pending: { marketId: string; date: string; snapshotDay: string; closesAt: string }[];
@@ -185,7 +193,7 @@ export interface Scoreboard {
 const r4 = (x: number) => Math.round(x * 1e4) / 1e4;
 const argmax = (xs: number[]) => xs.reduce((best, x, i) => (x > xs[best] ? i : best), 0);
 
-export function scoreMarket(m: SnapshotMarket, snap: Pick<Snapshot, "day" | "takenAt">, winner: string): ScoredMarket | undefined {
+export function scoreMarket(m: SnapshotMarket, snap: Pick<Snapshot, "day" | "takenAt"> & { model?: string }, winner: string): ScoredMarket | undefined {
   const idx = m.outcomes.findIndex((o) => o.label === winner);
   if (idx < 0) return undefined;
   const agent = m.outcomes.map((o) => o.agent);
@@ -207,6 +215,7 @@ export function scoreMarket(m: SnapshotMarket, snap: Pick<Snapshot, "day" | "tak
     agentFavorite: m.outcomes[argmax(agent)].label,
     marketFavorite: m.outcomes[argmax(market)].label,
     better: Math.abs(a - k) < 1e-9 ? "tie" : a < k ? "agent" : "market",
+    ...(snap.model ? { model: snap.model } : {}),
   };
 }
 
@@ -254,6 +263,17 @@ export function buildScoreboard(snapshots: Snapshot[], resolutions: Record<strin
       agentFavoriteHits: resolved.filter((r) => r.agentFavorite === r.winner).length,
       marketFavoriteHits: resolved.filter((r) => r.marketFavorite === r.winner).length,
     },
+    byModel: [...new Set(resolved.map((r) => r.model ?? "unknown"))].sort().map((model) => {
+      const rs = resolved.filter((r) => (r.model ?? "unknown") === model);
+      return {
+        model,
+        markets: rs.length,
+        agentBrier: mean(rs.map((r) => r.agentBrier))!,
+        marketBrier: mean(rs.map((r) => r.marketBrier))!,
+        agentWins: rs.filter((r) => r.better === "agent").length,
+        marketWins: rs.filter((r) => r.better === "market").length,
+      };
+    }),
     days,
     resolved,
     pending: pending.sort((a, b) => a.closesAt.localeCompare(b.closesAt)),

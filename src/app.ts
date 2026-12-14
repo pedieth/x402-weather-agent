@@ -110,7 +110,7 @@ const MARKET_BRIEF_DISCOVERY = declareDiscoveryExtension({
   },
 });
 
-export const SIGNAL_ALL_DESCRIPTION = `Weather Agent vs Market: for every active Polymarket "Highest temperature in <city>" market (${MARKET_CITIES.length} cities, local today and the next two days), the agent's probability for each outcome from the settlement station's forecast high (MET Norway, plus the US National Weather Service for US stations) with a lead-dependent error model and whole-degree reporting, the market's implied probability (YES prices normalised) and the edge. Not financial advice. Not affiliated with Polymarket.`;
+export const SIGNAL_ALL_DESCRIPTION = `Weather Agent vs Market: for every active Polymarket "Highest temperature in <city>" market (${MARKET_CITIES.length} cities, local today and the next two days), the agent's probability for each outcome from the settlement station's forecast high (MET Norway, plus the US National Weather Service for US stations) with a per-station calibrated error model, same-day conditioning on the observed METAR high and whole-degree reporting, the market's implied probability (YES prices normalised) and the edge. Not financial advice. Not affiliated with Polymarket.`;
 export const SIGNAL_MARKET_DESCRIPTION = `Weather Agent vs Market for one Polymarket temperature market, by its event slug (e.g. highest-temperature-in-nyc-on-december-14-2026): the agent's probability per outcome, the market's implied probability and the edge. Not financial advice. Not affiliated with Polymarket.`;
 
 const SIGNAL_OUTCOME_EXAMPLE = { label: "62-63°F", low: 62, high: 63, agentProbability: 0.2743, marketProbability: 0.5419, yesPrice: 0.55, bestBid: 0.53, bestAsk: 0.57, edge: -0.2676 };
@@ -129,12 +129,12 @@ const SIGNAL_MARKET_EXAMPLE = {
   warnings: [],
 };
 const SIGNAL_ALL_DISCOVERY = declareDiscoveryExtension({
-  output: { example: { generatedAt: "2026-12-13T19:30:00.000Z", model: "station-blend-gauss-v1", markets: [SIGNAL_MARKET_EXAMPLE], skipped: [], disclaimer: "Not financial advice. Not affiliated with Polymarket." } },
+  output: { example: { generatedAt: "2026-12-13T19:30:00.000Z", model: "station-blend-gauss-v2", markets: [SIGNAL_MARKET_EXAMPLE], skipped: [], disclaimer: "Not financial advice. Not affiliated with Polymarket." } },
 });
 const SIGNAL_MARKET_DISCOVERY = declareDiscoveryExtension({
   pathParams: { marketId: "highest-temperature-in-nyc-on-december-14-2026" },
   pathParamsSchema: { properties: { marketId: { type: "string", description: "Polymarket event slug of a highest-temperature market" } }, required: ["marketId"] },
-  output: { example: { generatedAt: "2026-12-13T19:30:00.000Z", model: "station-blend-gauss-v1", market: SIGNAL_MARKET_EXAMPLE, disclaimer: "Not financial advice. Not affiliated with Polymarket." } },
+  output: { example: { generatedAt: "2026-12-13T19:30:00.000Z", model: "station-blend-gauss-v2", market: SIGNAL_MARKET_EXAMPLE, disclaimer: "Not financial advice. Not affiliated with Polymarket." } },
 } as any);
 
 // ERC-8021 attribution: the agent's builder code in every 402 response.

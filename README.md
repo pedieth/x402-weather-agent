@@ -79,15 +79,20 @@ For every active Polymarket "Highest temperature in &lt;city&gt; on &lt;date&gt;
 
 Same payment flow as `/briefing` and `/market-brief` (x402 v2, scheme `exact`, bazaar metadata and builder code in the 402), and the same accepts order: Base USDC first and Celo USDC or USDT second, both paying the agent wallet. An id that is not an active market is a free `400` before any payment is asked; a market the engine cannot price right now answers `404`, and an upstream failure `502`; neither is settled.
 
-### Probability engine (`src/signal.ts`, model `station-blend-gauss-v1`)
+### Probability engine (`src/signal.ts` and `src/model-v2.ts`, model `station-blend-gauss-v2`)
 
-1. **Forecast high at the settlement station** (KLGA for NYC, EGLC for London, ...) from every source cleared for commercial resale: MET Norway Locationforecast "complete" (ECMWF-based, all 14 cities) and, for the 9 US stations, the US National Weather Service forecast (daytime-period high).
-2. **Distribution**: an equal-weight mixture of normals, one per source, with a lead-dependent sigma for point-forecast error (1.0 / 1.6 / 1.9 / 2.2 °C for the market's own day / 1 / 2 / 3+ days ahead, x1.8 in °F). When the sources disagree the mixture widens on its own.
-3. **Whole-degree reporting**: markets resolve on the station's high in whole degrees, so "62-63°F" is P(61.5 ≤ high < 63.5).
-4. **Same day**: once routine METAR reports show a high for the local day, the final high cannot be lower, so each component is truncated below it.
-5. Probabilities are floored at 0.1% and renormalised. **Market probability** = YES prices normalised to sum 1 (removes the overround). **edge** = agent − market.
+1. **Forecast high at the settlement station** (KLGA for NYC, EGLC for London, ...) from every source cleared for commercial resale: MET Norway Locationforecast "complete" (ECMWF-based, all 14 cities) and, for the 9 US stations, the US National Weather Service forecast (daytime-period high, plus the hourly forecast for the same-day model).
+2. **Per-station calibration**: each source's high is corrected by the station's mean forecast-minus-observed error for that lead and dressed with the station's own error sigma, from `data/calibration.json`. Stations or leads with fewer than 20 days of history fall back to global defaults. NWS's official daytime high is used without the bias (it already runs warmer than the hourly model max the calibration measures). Regenerate with `npx tsx scripts/calibrate.ts [start] [end]`.
+3. **Distribution**: an equal-weight mixture of normals, one per source. When the sources disagree the mixture widens on its own.
+4. **Whole-degree reporting**: markets resolve on the station's high in whole degrees, so "62-63°F" is P(61.5 ≤ high < 63.5).
+5. **Same day**: once routine METAR reports show a high for the local day (O, at the tenths of a degree the reports carry), the final high is max(O, R), where R is the highest temperature still to come: centred on each source's hourly forecast for the hours left in the local day, nudged by the latest report's gap to the forecast (the gap fades over about 4 hours), with a sigma that shrinks as the afternoon passes the usual peak (factor sqrt(hours until 17:00 local / 8), floored at 0.35). Outcomes below O get 0; the outcome holding O gets P(R below its top edge).
+6. Probabilities are floored at 0.1% and renormalised. **Market probability** = YES prices normalised to sum 1 (removes the overround). **edge** = agent − market.
 
-Why not Open-Meteo's ensembles: its free API is non-commercial, this signal is sold, and `test/data-sources.test.ts` bans it. An ensemble source with commercial terms (a paid Open-Meteo plan, or NOAA GEFS / ECMWF open data decoded from GRIB) is the natural v2 upgrade.
+**Calibration data** (offline only, `scripts/`, never under `src/`): observed highs from the IEM ASOS/METAR archive, historical forecasts from Open-Meteo's previous-runs archive (ECMWF IFS 0.25 standing in for MET Norway, NCEP NBM for NWS, since neither keeps an archive of its point forecasts). Open-Meteo's free API is non-commercial; it is used only to compute these few error statistics offline, and the live signal calls no Open-Meteo endpoint. Snapshots now also store each source's raw high (`forecastSources`), so the calibration can be refit on the live inputs once a few weeks accumulate.
+
+**Backtest**: `npx tsx scripts/backtest.ts [--history START END]` replays the scoreboard snapshots with v1 and v2 (inputs reconstructed from archived model runs and METARs, since snapshots before v2 do not store them) and, with `--history`, scores both models on out-of-sample days with synthetic ladders. Results are in the pull request that introduced v2; the sample is small and the model is experimental.
+
+Why not Open-Meteo's ensembles: its free API is non-commercial, this signal is sold, and `test/data-sources.test.ts` bans it. An ensemble source with commercial terms (a paid Open-Meteo plan, or NOAA GEFS / ECMWF open data decoded from GRIB) is the natural next upgrade.
 
 Prior art reviewed on GitHub before writing it (approach only, no code copied):
 - [amirmohamadazimi/Poly-Weather-Bot](https://github.com/amirmohamadazimi/Poly-Weather-Bot) (MIT): whole-degree bucket edges, spread from model disagreement, data branch updated by GitHub Actions for state, Brier/log-loss scoring against the market, and its finding that the market price is often the better forecast.
@@ -95,7 +100,7 @@ Prior art reviewed on GitHub before writing it (approach only, no code copied):
 - [suislanchez/polymarket-kalshi-weather-bot](https://github.com/suislanchez/polymarket-kalshi-weather-bot) (no licence) and [testedmedia/polymarket-weather-command-center](https://github.com/testedmedia/polymarket-weather-command-center) (Apache-2.0): ensemble member counting and per-city model skill; not used, since their ensemble source is non-commercial.
 - Scoring follows the standard multi-category Brier score as in [nci/scores](https://github.com/nci/scores) and [frazane/scoringrules](https://github.com/frazane/scoringrules) (both Apache-2.0); it is ten lines, so no dependency was added.
 
-v1 is neither bias-corrected per station nor calibrated. That is what the scoreboard is for.
+The calibration comes from a short window of history and proxy forecasts. The scoreboard measures the result; it is an experiment, not a claim of beating the market.
 
 ### Scoreboard and storage
 
