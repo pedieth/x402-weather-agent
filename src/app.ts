@@ -433,8 +433,8 @@ export function createApp({ facilitator, basePayments = basePaymentsEnabled(), b
     if (!proof) return c.text("not found", 404);
     return c.body(proof, 200, { "content-type": weverProofContentType(proof), "cache-control": "no-store" });
   });
-  app.get("/llms.txt", (c) => c.text(llmsTxt(originOf(c))));
-  app.get("/openapi.json", (c) => c.json(openApi(originOf(c))));
+  app.get("/llms.txt", (c) => c.text(llmsTxt(originOf(c), baseOn)));
+  app.get("/openapi.json", (c) => c.json(openApi(originOf(c), baseOn)));
   // Streamable HTTP: this server sends no server-initiated messages, so the
   // optional GET stream is declined with 405 as the MCP spec allows.
   app.get("/mcp", (c) => c.json({ jsonrpc: "2.0", id: null, error: { code: -32000, message: "method not allowed: use POST for MCP JSON-RPC" } }, 405, { allow: "POST" }));
@@ -647,10 +647,10 @@ export function createApp({ facilitator, basePayments = basePaymentsEnabled(), b
     // cannot produce a challenge, the manifest falls back to the accepts built
     // from the same route config instead of failing.
     const routes = buildRoutes(payTo, baseOn);
-    const manifest = x402Manifest(origin, payTo, routes["GET /briefing"].accepts);
-    const marketManifest = x402Manifest(origin, payTo, routes["GET /market-brief"].accepts);
-    const signalAllManifest = x402Manifest(origin, payTo, routes["GET /signal/weather-markets"].accepts);
-    const signalOneManifest = x402Manifest(origin, payTo, routes["GET /signal/:marketId"].accepts);
+    const manifest = x402Manifest(origin, payTo, routes["GET /briefing"].accepts, baseOn);
+    const marketManifest = x402Manifest(origin, payTo, routes["GET /market-brief"].accepts, baseOn);
+    const signalAllManifest = x402Manifest(origin, payTo, routes["GET /signal/weather-markets"].accepts, baseOn);
+    const signalOneManifest = x402Manifest(origin, payTo, routes["GET /signal/:marketId"].accepts, baseOn);
     const sampleId = activeMarketKeys(now()).find((k) => k.city === "NYC" && k.lead === 1)?.marketId;
     const [briefingAccepts, marketAccepts, signalAllAccepts, signalOneAccepts] = await Promise.all([
       challengeAccepts("/briefing"),
