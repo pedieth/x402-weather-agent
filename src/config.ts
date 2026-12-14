@@ -101,3 +101,36 @@ export const USDT_FEE_ADAPTER = getAddress(
 export const COMMIT_CONTRACT = getAddress(
   IS_MAINNET ? "0x1c00d303207a0385013aa75c556e7ecd2bc016fc" : "0x0000000000000000000000000000000000000000",
 );
+
+// Base mainnet daily commit (PR B). Behind COMMIT_ONCHAIN_BASE=true
+// (default off). The contract address and deploy block are pinned here
+// once deployed; until then they come from the environment and the job
+// stays off even with the flag on, so nothing can commit to a wrong or
+// zero address. Log searches start at the deploy block, never block 0.
+export const BASE_CHAIN_ID = 8453;
+export const BASE_RPC_URL = process.env.BASE_RPC_URL ?? "https://mainnet.base.org";
+export const BASE_COMMIT_CONTRACT = (
+  process.env.COMMIT_BASE_CONTRACT && /^0x[0-9a-fA-F]{40}$/.test(process.env.COMMIT_BASE_CONTRACT) && !/^0x0{40}$/i.test(process.env.COMMIT_BASE_CONTRACT)
+    ? getAddress(process.env.COMMIT_BASE_CONTRACT as `0x${string}`)
+    : null
+) as ReturnType<typeof getAddress> | null;
+export const BASE_COMMIT_DEPLOY_BLOCK = (() => {
+  const n = Number(process.env.COMMIT_BASE_DEPLOY_BLOCK);
+  return Number.isSafeInteger(n) && n > 0 ? BigInt(n) : null;
+})();
+export const baseCommitConfigured = () => !!(BASE_COMMIT_CONTRACT && BASE_COMMIT_DEPLOY_BLOCK && BASE_COMMIT_SENDER);
+export const baseCommitEnabled = (env: NodeJS.ProcessEnv = process.env) =>
+  env.COMMIT_ONCHAIN_BASE === "true" && IS_MAINNET && baseCommitConfigured();
+
+// Base commits are sent by a dedicated low-balance signer EOA, not the
+// Altana smart wallet: the Altana relay does not serve Base mainnet
+// (wallet_getCapabilities lists Celo, BNB and Ethereum only, checked
+// 2026-12-14), so the session key cannot execute there. The signer holds
+// only commit gas; its address is pinned here and /verify reads commits
+// under it. The private key lives only in COMMIT_BASE_SIGNER_PRIVATE_KEY
+// on the host, never in the repo.
+export const BASE_COMMIT_SENDER = (
+  process.env.COMMIT_BASE_SENDER && /^0x[0-9a-fA-F]{40}$/.test(process.env.COMMIT_BASE_SENDER) && !/^0x0{40}$/i.test(process.env.COMMIT_BASE_SENDER)
+    ? getAddress(process.env.COMMIT_BASE_SENDER as `0x${string}`)
+    : null
+) as ReturnType<typeof getAddress> | null;

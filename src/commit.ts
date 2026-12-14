@@ -18,10 +18,11 @@
 // The session key needs a call permission for the commit contract; see
 // SESSION_PERMISSIONS in src/agent-session.ts and src/grant-session.ts.
 // The private key is never logged.
-import { createPublicClient, encodeFunctionData, http, keccak256, parseAbi, toBytes, type Address, type Hex } from "viem";
-import { celo, celoSepolia } from "viem/chains";
+import { createPublicClient, createWalletClient, encodeFunctionData, http, keccak256, parseAbi, toBytes, type Address, type Hex } from "viem";
+import { privateKeyToAccount } from "viem/accounts";
+import { base, celo, celoSepolia } from "viem/chains";
 import { createClient, NATIVE_TOKEN, type Session } from "@altananetwork/sdk";
-import { CHAIN_ID, COMMIT_CONTRACT, IS_MAINNET, NETWORK_CONFIG, RPC_URL, SELLER_PAY_TO } from "./config.js";
+import { BASE_CHAIN_ID, BASE_COMMIT_CONTRACT, BASE_COMMIT_DEPLOY_BLOCK, BASE_COMMIT_SENDER, BASE_RPC_URL, CHAIN_ID, COMMIT_CONTRACT, IS_MAINNET, NETWORK_CONFIG, RPC_URL, SELLER_PAY_TO, baseCommitEnabled } from "./config.js";
 import { loadAgentSession } from "./agent-session.js";
 import { RAW_BASE, type Snapshot } from "./scoreboard.js";
 
@@ -32,6 +33,7 @@ export const COMMIT_ABI = parseAbi([
 ]);
 
 export const celoscanTx = (tx: string) => `https://celoscan.io/tx/${tx}`;
+export const basescanTx = (tx: string) => `https://basescan.org/tx/${tx}`;
 
 // Canonical JSON per RFC 8785 (JCS): object keys sorted by UTF-16 code
 // units at every depth, arrays in order, no whitespace, numbers in
@@ -63,6 +65,17 @@ export interface CommitDeps {
   // Sends the commit transaction; resolves with the tx hash.
   sendCommit?: (day: string, hash: Hex) => Promise<string>;
   wallet?: Address;
+  // Per-chain overrides (Base commit, PR B). Defaults are the Celo values,
+  // so existing callers behave exactly as before.
+  contract?: Address;
+  deployBlock?: bigint;
+  explorerTx?: (tx: string) => string;
+  logWindow?: bigint;
+  blockSeconds?: number; // approx seconds per block, for the day-start estimate
+  cacheKey?: string;
+  // Base read override for /verify tests; null contract = not configured.
+  baseRead?: ((day: string) => Promise<OnchainCommit | null>) | null;
+  sendCommitBase?: (day: string, hash: Hex) => Promise<string>;
   // Injectable chain reads for tests (defaults to the Forno public client).
   chain?: {
     readContract: (args: any) => Promise<any>;
@@ -87,8 +100,13 @@ const client = createPublicClient({ chain: IS_MAINNET ? celo : celoSepolia, tran
 // or when nothing is committed yet.
 const commitCache = new Map<string, { at: number; value: OnchainCommit | null }>();
 export function resetCommitCache(day?: string) {
-  if (day) commitCache.delete(day);
-  else commitCache.clear();
+  if (!day) {
+    commitCache.clear();
+    return;
+  }
+  for (const k of [...commitCache.keys()]) {
+    if (k === day || k.endsWith(`:${day}`)) commitCache.delete(k);
+  }
 }
 
 // Find the Committed tx for a day in 5000-block windows (Forno's limit),
@@ -96,17 +114,20 @@ export function resetCommitCache(day?: string) {
 // and stopping at the first hit. Celo is ~1 block/second, so the day
 // start block is estimated from the head timestamp, like paidToday in
 // agent-job.ts; the 600-block margin absorbs the estimate error.
-export async function findCommitTx(day: string, wallet: Address, chain: NonNullable<CommitDeps["chain"]>): Promise<string | null> {
+export async function findCommitTx(day: string, wallet: Address, chain: NonNullable<CommitDeps["chain"]>, deps: CommitDeps = {}): Promise<string | null> {
+  const deployBlock = deps.deployBlock ?? COMMIT_DEPLOY_BLOCK;
+  const logWindow = deps.logWindow ?? LOG_WINDOW;
+  const blockSeconds = BigInt(deps.blockSeconds ?? 1);
   const latest = await chain.getBlockNumber();
   const head = await chain.getBlock({ blockNumber: latest });
   const dayStartSec = BigInt(Math.floor(Date.parse(`${day}T00:00:00.000Z`) / 1000));
-  const approxDayStart = latest - (head.timestamp - dayStartSec);
+  const approxDayStart = latest - (head.timestamp - dayStartSec) / blockSeconds;
   let from = approxDayStart - 600n;
-  if (from < COMMIT_DEPLOY_BLOCK) from = COMMIT_DEPLOY_BLOCK;
-  for (let start = from; start <= latest; start += LOG_WINDOW) {
-    const end = start + LOG_WINDOW - 1n > latest ? latest : start + LOG_WINDOW - 1n;
+  if (from < deployBlock) from = deployBlock;
+  for (let start = from; start <= latest; start += logWindow) {
+    const end = start + logWindow - 1n > latest ? latest : start + logWindow - 1n;
     const logs = await chain.getLogs({
-      address: COMMIT_CONTRACT,
+      address: deps.contract ?? COMMIT_CONTRACT,
       event: COMMIT_ABI[2],
       args: { sender: wallet },
       fromBlock: start,
@@ -121,7 +142,8 @@ export async function findCommitTx(day: string, wallet: Address, chain: NonNulla
 export async function readOnchainCommit(day: string, deps: CommitDeps = {}): Promise<OnchainCommit | null> {
   if (deps.readOnchain) return deps.readOnchain(day);
   const now = (deps.now ?? Date.now)();
-  const hit = commitCache.get(day);
+  const cacheKey = `${deps.cacheKey ?? "celo"}:${day}`;
+  const hit = commitCache.get(cacheKey);
   // A found commit with its tx is final: cache forever. Anything else
   // (nothing yet, or hash known but tx scan failed) only 5 minutes, so a
   // transient RPC failure never hides the tx permanently.
@@ -131,7 +153,7 @@ export async function readOnchainCommit(day: string, deps: CommitDeps = {}): Pro
   let value: OnchainCommit | null = null;
   try {
     const hash = (await chain.readContract({
-      address: COMMIT_CONTRACT,
+      address: deps.contract ?? COMMIT_CONTRACT,
       abi: COMMIT_ABI,
       functionName: "commits",
       args: [wallet, day],
@@ -139,17 +161,17 @@ export async function readOnchainCommit(day: string, deps: CommitDeps = {}): Pro
     if (hash !== ZERO_HASH) {
       let tx: string | null = null;
       try {
-        tx = await findCommitTx(day, wallet, chain as NonNullable<CommitDeps["chain"]>);
+        tx = await findCommitTx(day, wallet, chain as NonNullable<CommitDeps["chain"]>, deps);
       } catch {
         // Hash is known even if the log scan fails; tx stays null and the
         // entry is only cached 5 minutes so the scan is retried.
       }
-      value = { day, hash, tx, celoscan: tx ? celoscanTx(tx) : null };
+      value = { day, hash, tx, celoscan: tx ? (deps.explorerTx ?? celoscanTx)(tx) : null };
     }
   } catch {
     value = null;
   }
-  commitCache.set(day, { at: now, value });
+  commitCache.set(cacheKey, { at: now, value });
   return value;
 }
 
@@ -251,33 +273,165 @@ export async function commitSnapshotDay(day: string, session: Session | null, de
       throw new Error("commit sent but on-chain hash does not match yet");
     }
     const finalTx = landed.tx ?? tx;
-    return { status: "committed", day, hash, tx: finalTx, celoscan: celoscanTx(finalTx) };
+    return { status: "committed", day, hash, tx: finalTx, celoscan: (deps.explorerTx ?? celoscanTx)(finalTx) };
   } catch (e: any) {
     return { status: "failed", day, error: String(e?.message ?? e).slice(0, 200) };
   }
 }
 
+
+// ---- Base mainnet commit (PR B) ----
+// Same snapshot hash, same rules as Celo (no late commits, receipt checked
+// through the relay gate, on-chain hash re-read, never throws), behind
+// COMMIT_ONCHAIN_BASE=true (default off) and only once the contract
+// address + deploy block are pinned in config. Base is listed first in
+// /verify; Celo second and unchanged.
+const baseClient = createPublicClient({ chain: base, transport: http(BASE_RPC_URL, { timeout: 10_000 }) });
+
+export function baseCommitDeps(deps: CommitDeps = {}): CommitDeps | null {
+  if (!BASE_COMMIT_CONTRACT || !BASE_COMMIT_DEPLOY_BLOCK) return null;
+  const { readOnchain: _celoRead, sendCommit: _celoSend, ...rest } = deps;
+  return {
+    ...rest,
+    contract: BASE_COMMIT_CONTRACT,
+    deployBlock: BASE_COMMIT_DEPLOY_BLOCK,
+    explorerTx: basescanTx,
+    logWindow: 10000n, // Base public RPC log range cap
+    blockSeconds: 2,
+    cacheKey: "base",
+    wallet: deps.wallet ?? BASE_COMMIT_SENDER ?? SELLER_PAY_TO,
+    chain: deps.chain ?? (baseClient as unknown as NonNullable<CommitDeps["chain"]>),
+  };
+}
+
+export async function readBaseOnchainCommit(day: string, deps: CommitDeps = {}): Promise<OnchainCommit | null> {
+  if (deps.baseRead !== undefined) return deps.baseRead ? deps.baseRead(day) : null;
+  const bd = baseCommitDeps(deps);
+  if (!bd) return null;
+  return readOnchainCommit(day, bd);
+}
+
+// Sends the Base commit from the dedicated signer EOA and waits for the
+// receipt: only a successful receipt counts, anything else throws so the
+// job retries. The signer key comes from the host environment only.
+export async function sendBaseCommitTx(
+  day: string,
+  hash: Hex,
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<string> {
+  if (!BASE_COMMIT_CONTRACT || !BASE_COMMIT_SENDER) throw new Error("Base commit contract or sender not configured");
+  const key = env.COMMIT_BASE_SIGNER_PRIVATE_KEY?.trim();
+  if (!key || !/^0x[0-9a-fA-F]{64}$/.test(key)) throw new Error("COMMIT_BASE_SIGNER_PRIVATE_KEY not configured");
+  const account = privateKeyToAccount(key as Hex);
+  if (account.address.toLowerCase() !== BASE_COMMIT_SENDER.toLowerCase()) {
+    throw new Error("Base signer key does not match the pinned COMMIT_BASE_SENDER");
+  }
+  const wallet = createWalletClient({ account, chain: base, transport: http(BASE_RPC_URL, { timeout: 10_000 }) });
+  const tx = await wallet.writeContract({
+    address: BASE_COMMIT_CONTRACT,
+    abi: COMMIT_ABI,
+    functionName: "commit",
+    args: [day, hash],
+  });
+  const receipt = await baseClient.waitForTransactionReceipt({ hash: tx, timeout: 60_000 });
+  if (receipt.status !== "success") throw new Error("Base commit transaction reverted");
+  return tx;
+}
+
+export async function commitSnapshotDayBase(day: string, session: Session | null, deps: CommitDeps = {}): Promise<CommitResult> {
+  const bd = baseCommitDeps(deps);
+  if (!bd) return { status: "failed", day, error: "Base commit contract not configured" };
+  return commitSnapshotDay(day, session, {
+    ...bd,
+    readOnchain: (d) => readOnchainCommit(d, bd),
+    sendCommit: deps.sendCommitBase ?? ((d: string, h: Hex) => sendBaseCommitTx(d, h)),
+  });
+}
+
+// Commit one day on every enabled chain. A failure on one chain never
+// blocks the other: both always run, results are reported per chain.
+export async function commitDayAllChains(
+  day: string,
+  session: Session | null,
+  opts: { celo: boolean; base: boolean },
+  deps: CommitDeps = {},
+): Promise<{ base?: CommitResult; celo?: CommitResult }> {
+  const [baseRes, celoRes] = await Promise.allSettled([
+    opts.base ? commitSnapshotDayBase(day, session, deps) : Promise.resolve(undefined),
+    opts.celo ? commitSnapshotDay(day, session, deps) : Promise.resolve(undefined),
+  ]);
+  const unwrap = (r: PromiseSettledResult<CommitResult | undefined>): CommitResult | undefined =>
+    r.status === "fulfilled" ? r.value : { status: "failed", day, error: String((r.reason as any)?.message ?? r.reason).slice(0, 200) };
+  return { base: unwrap(baseRes), celo: unwrap(celoRes) };
+}
+
 // Recompute a day's hash from the stored snapshot and compare with chain.
 export async function verifyDay(day: string, deps: CommitDeps = {}) {
-  const [snapshot, onchain] = await Promise.all([fetchSnapshot(day, deps), readOnchainCommit(day, deps)]);
+  const [snapshot, onchain, baseOnchain] = await Promise.all([
+    fetchSnapshot(day, deps),
+    readOnchainCommit(day, deps),
+    Promise.race([
+      readBaseOnchainCommit(day, deps).catch(() => null),
+      new Promise<null>((r) => setTimeout(() => r(null), 3000).unref?.()),
+    ]),
+  ]);
   const recomputedHash = snapshot ? snapshotCommitHash(snapshot) : null;
+  const matchOf = (o: OnchainCommit | null) =>
+    !!recomputedHash && !!o && recomputedHash.toLowerCase() === o.hash.toLowerCase();
   return {
     day,
     snapshotFound: !!snapshot,
     snapshotUrl: `${RAW_BASE}/snapshots/${day}.json`,
     recomputedHash,
+    // Base first (primary), Celo second. Top-level fields below keep the
+    // original Celo meaning for existing consumers.
+    chains: [
+      {
+        chain: "base",
+        network: "eip155:8453",
+        configured: !!(BASE_COMMIT_CONTRACT && BASE_COMMIT_DEPLOY_BLOCK && BASE_COMMIT_SENDER) || deps.baseRead !== undefined,
+        contract: BASE_COMMIT_CONTRACT,
+        hash: baseOnchain?.hash ?? null,
+        tx: baseOnchain?.tx ?? null,
+        explorer: baseOnchain?.tx ? basescanTx(baseOnchain.tx) : null,
+        match: matchOf(baseOnchain),
+      },
+      {
+        chain: "celo",
+        network: "eip155:42220",
+        configured: true,
+        contract: COMMIT_CONTRACT,
+        hash: onchain?.hash ?? null,
+        tx: onchain?.tx ?? null,
+        explorer: onchain?.celoscan ?? null,
+        match: matchOf(onchain),
+      },
+    ],
     onchainHash: onchain?.hash ?? null,
-    match: !!recomputedHash && !!onchain && recomputedHash.toLowerCase() === onchain.hash.toLowerCase(),
+    match: matchOf(onchain),
     tx: onchain?.tx ?? null,
     celoscan: onchain?.celoscan ?? null,
     contract: COMMIT_CONTRACT,
     wallet: deps.wallet ?? SELLER_PAY_TO,
-    how: "keccak256 of the RFC 8785 (JCS) canonical JSON (keys sorted by UTF-16 code units at every depth, no whitespace) of the snapshot file at snapshotUrl, compared with PredictionCommit.commits(wallet, day) on Celo.",
+    how: "keccak256 of the RFC 8785 (JCS) canonical JSON (keys sorted by UTF-16 code units at every depth, no whitespace) of the snapshot file at snapshotUrl, compared with PredictionCommit.commits(wallet, day) on Base first, then Celo.",
   };
 }
 
 let lastCommit: CommitResult | null = null;
 export const lastCommitResult = () => lastCommit;
+let lastByChain: { base?: CommitResult; celo?: CommitResult } = {};
+
+// Idle only when every enabled chain has a terminal result for the day.
+// A failed chain keeps the job ticking (with backoff) even when the other
+// chain already committed, so its commit is retried the same day.
+export function commitJobIdle(
+  day: string,
+  enabled: { celo: boolean; base: boolean },
+  last: { base?: CommitResult; celo?: CommitResult },
+): boolean {
+  const terminal = (r?: CommitResult) => !!r && r.day === day && r.status !== "failed" && r.status !== "no-snapshot";
+  return (!enabled.base || terminal(last.base)) && (!enabled.celo || terminal(last.celo));
+}
 
 // Exponential backoff for failed commits: 5, 10, 20, 40, then 60 minutes
 // (capped). Success and idle states poll every 5 minutes.
@@ -303,32 +457,36 @@ export function createOverlapGuard() {
 // COMMIT_ONCHAIN=true and a session is configured. Failures back off
 // exponentially; the job never crashes the service.
 export function startCommitJob() {
-  if (process.env.COMMIT_ONCHAIN !== "true") {
-    console.log("onchain commit: off (COMMIT_ONCHAIN not true)");
+  const celoOn = process.env.COMMIT_ONCHAIN === "true";
+  const baseOn = baseCommitEnabled();
+  if (!celoOn && !baseOn) {
+    console.log("onchain commit: off (COMMIT_ONCHAIN and COMMIT_ONCHAIN_BASE not true, or Base contract not configured)");
     return;
   }
   const session = IS_MAINNET ? loadAgentSession() : null;
-  if (!session) {
-    console.log("onchain commit: off (no session configured)");
-    return;
+  if (celoOn && !session) {
+    console.log("onchain commit: Celo off (no session configured)");
+    if (!baseOn) return;
   }
   const guard = createOverlapGuard();
   let failures = 0;
   const tick = async (): Promise<number> => {
     const day = await latestSnapshotDay();
-    if (!day || (lastCommit?.day === day && lastCommit.status !== "failed" && lastCommit.status !== "no-snapshot")) {
+    if (!day || commitJobIdle(day, { celo: celoOn, base: baseOn }, lastByChain)) {
       failures = 0;
       return commitBackoffMs(0);
     }
-    const result = await commitSnapshotDay(day, session);
-    lastCommit = result;
-    if (result.status === "committed") console.log(`onchain commit ${day}: ${result.hash} tx ${result.tx}`);
-    if (result.status === "failed") {
-      failures++;
-      console.error(`onchain commit ${day} failed (retry in ${commitBackoffMs(failures) / 60_000}m): ${result.error}`);
-    } else {
-      failures = 0;
+    const results = await commitDayAllChains(day, session, { celo: celoOn, base: baseOn });
+    lastByChain = { ...lastByChain, ...results };
+    lastCommit = results.celo ?? results.base!;
+    for (const [chain, r] of [["base", results.base], ["celo", results.celo]] as const) {
+      if (!r) continue;
+      if (r.status === "committed") console.log(`onchain commit ${chain} ${day}: ${r.hash} tx ${r.tx}`);
+      if (r.status === "failed") console.error(`onchain commit ${chain} ${day} failed: ${r.error}`);
     }
+    const anyFailed = [results.base, results.celo].some((r) => r?.status === "failed");
+    if (anyFailed) failures++;
+    else failures = 0;
     return commitBackoffMs(failures);
   };
   const loop = async () => {
@@ -343,6 +501,6 @@ export function startCommitJob() {
     }
     setTimeout(loop, delay).unref?.();
   };
-  console.log("onchain commit: on, commits the daily snapshot hash to Celo");
+  console.log(`onchain commit: on (${[baseOn ? "Base" : null, celoOn ? "Celo" : null].filter(Boolean).join(" + ")}), commits the daily snapshot hash`);
   setTimeout(loop, 45_000).unref?.();
 }
