@@ -292,7 +292,7 @@ const metUrlFor = (lat: number, lon: number) => `${MET_COMPLETE_API}?lat=${Numbe
 // NWS /points (lat/lon -> forecast URL) does not change; kept for the process.
 const nwsForecastUrls = new Map<string, string>();
 
-async function fetchSources(doFetch: typeof fetch, city: string): Promise<{ sources: SourceHighs[]; warnings: string[] }> {
+async function fetchSources(doFetch: typeof fetch, city: string, now: number = Date.now()): Promise<{ sources: SourceHighs[]; warnings: string[] }> {
   const st = SETTLEMENT_STATIONS[city];
   const tz = CITIES[city].tz;
   const warnings: string[] = [];
@@ -308,7 +308,7 @@ async function fetchSources(doFetch: typeof fetch, city: string): Promise<{ sour
         }
         const f = await getJson(doFetch, url);
         const updated = Date.parse(String(f?.properties?.updateTime ?? f?.properties?.generatedAt ?? ""));
-        if (Number.isFinite(updated) && Date.now() - updated > 12 * 3600_000) throw new Error("nws forecast is stale");
+        if (Number.isFinite(updated) && now - updated > 12 * 3600_000) throw new Error("nws forecast is stale");
         return { source: "NWS" as const, highs: nwsDailyHighs(f), updatedAt: Number.isFinite(updated) ? new Date(updated).toISOString() : null };
       })()
     : null;
@@ -448,7 +448,7 @@ export async function buildSignals(deps: SignalDeps = {}, only?: { city: string;
   const icaos = cities.map((c) => SETTLEMENT_STATIONS[c].icao);
   const [evR, ensR, metR] = await Promise.allSettled([
     cached(`events|${slugs.join(",")}`, EVENTS_CACHE_MS, now, () => fetchEvents(doFetch, slugs)),
-    Promise.allSettled(cities.map((c) => cached(`fc|${c}`, FORECAST_CACHE_MS, now, () => fetchSources(doFetch, c)))),
+    Promise.allSettled(cities.map((c) => cached(`fc|${c}`, FORECAST_CACHE_MS, now, () => fetchSources(doFetch, c, now)))),
     cached(`metar|${icaos.join(",")}`, METAR_CACHE_MS, now, () => getJson(doFetch, `${METAR_API}/metar?ids=${icaos.join(",")}&format=json&hours=30`)),
   ]);
   if (evR.status === "rejected") throw new Error(`Polymarket gamma API unavailable (${String(evR.reason?.message ?? evR.reason).slice(0, 120)})`);
