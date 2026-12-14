@@ -16,7 +16,7 @@
 // Responses are cached on disk (HISTORY_CACHE, default .cache/history) so
 // re-runs do not hit the upstreams again.
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { localDate } from "../src/briefing.js";
 import { readMetar } from "../src/market.js";
@@ -29,9 +29,11 @@ let lastIem = 0;
 export async function cachedGet(url: string, opts: { text?: boolean; minGapMs?: number } = {}): Promise<any> {
   mkdirSync(CACHE, { recursive: true });
   const file = join(CACHE, createHash("sha256").update(url).digest("hex").slice(0, 32) + (opts.text ? ".txt" : ".json"));
-  if (existsSync(file)) {
+  try {
     const raw = readFileSync(file, "utf8");
     return opts.text ? raw : JSON.parse(raw);
+  } catch {
+    // Not cached yet.
   }
   for (let attempt = 0; attempt < 6; attempt++) {
     if (opts.minGapMs) {

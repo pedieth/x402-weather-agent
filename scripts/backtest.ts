@@ -33,7 +33,7 @@ import { SETTLEMENT_STATIONS, MARKET_CITIES } from "../src/stations.js";
 import { RAW_BASE } from "../src/scoreboard.js";
 import { brierScore, localDayEnd, normalize, US_CITIES, v1Probabilities, addDays, type Member } from "../src/signal.js";
 import { loadCalibration, localHourOf, v2Probabilities, type Calibration, type HourlyPoint, type Outcome, type SourceInput } from "../src/model-v2.js";
-import { PROXY_MODEL, cachedGet, iemReports, singleRun, type HourlySeries, type ObsReport } from "./history.js";
+import { PROXY_MODEL, iemReports, singleRun, type HourlySeries, type ObsReport } from "./history.js";
 
 const toUnit = (c: number, unit: Unit) => (unit === "F" ? (c * 9) / 5 + 32 : c);
 const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : NaN);
@@ -147,7 +147,8 @@ async function scoreboardReplay(cal: Calibration) {
   const rows: { id: string; lead: number; observed: boolean; recorded: number; v1: number; v2: number; market: number }[] = [];
   const obsCache = new Map<string, ObsReport[]>();
   for (const snapInfo of sb.snapshots ?? []) {
-    const snap = await cachedFresh(`${RAW_BASE}/${snapInfo.file}`);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(snapInfo.day))) continue;
+    const snap = await cachedFresh(`${RAW_BASE}/snapshots/${snapInfo.day}.json`);
     const t = Date.parse(snap.takenAt);
     for (const m of snap.markets ?? []) {
       const r = resolutions[m.marketId];
@@ -175,9 +176,11 @@ async function scoreboardReplay(cal: Calibration) {
   return rows;
 }
 
-// Scoreboard files change every day: cache them for an hour only.
+// Scoreboard files change every day: read them live, never from the disk cache.
 async function cachedFresh(url: string) {
-  return cachedGet(`${url}${url.includes("?") ? "&" : "?"}h=${Math.floor(Date.now() / 3600_000)}`);
+  const res = await fetch(url, { signal: AbortSignal.timeout(30_000) });
+  if (!res.ok) throw new Error(`${url} answered ${res.status}`);
+  return res.json();
 }
 
 // ---------------------------------------------------------------- part B
