@@ -9,7 +9,7 @@ setTestEnv("mainnet");
 process.env.COMMIT_BASE_CONTRACT = "0x1111111111111111111111111111111111111111";
 process.env.COMMIT_BASE_DEPLOY_BLOCK = "40000000";
 process.env.COMMIT_BASE_SENDER = "0x2222222222222222222222222222222222222222";
-const { commitDayAllChains, commitSnapshotDayBase, verifyDay, snapshotCommitHash, resetCommitCache, findCommitTx, basescanTx, commitJobIdle, sendBaseCommitTx } =
+const { commitDayAllChains, commitSnapshotDayBase, verifyDay, snapshotCommitHash, resetCommitCache, findCommitTx, basescanTx, commitJobIdle, sendBaseCommitTx, baseCommitDeps } =
   await import("../src/commit.js");
 const { baseCommitEnabled } = await import("../src/config.js");
 const { sessionPermissions } = await import("../src/agent-session.js");
@@ -154,4 +154,23 @@ test("Base sender refuses a missing or mismatched signer key before any network 
     sendBaseCommitTx(DAY, HASH, { COMMIT_BASE_SIGNER_PRIVATE_KEY: generatePrivateKey() } as any),
     /does not match/,
   );
+});
+
+test("receipt timeout but hash landed: committed from re-read, no resend", async () => {
+  resetCommitCache();
+  const state = { sent: false };
+  let sends = 0;
+  const r = await commitSnapshotDayBase(DAY, null, {
+    fetch: fetchOk as any, now: () => NOW, chain: fakeChain(state) as any,
+    sendCommitBase: async () => { sends++; state.sent = true; throw new Error("receipt timeout"); },
+  });
+  assert.equal(r.status, "committed");
+  assert.equal(sends, 1);
+  assert.equal(r.hash, HASH);
+});
+
+test("baseCommitDeps unconfigured when sender missing, no pay-to fallback", () => {
+  assert.equal(baseCommitDeps({}, null), null);
+  const bd = baseCommitDeps({}, "0x2222222222222222222222222222222222222222");
+  assert.equal(bd?.wallet, "0x2222222222222222222222222222222222222222");
 });
