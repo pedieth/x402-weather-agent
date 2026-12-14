@@ -1,0 +1,42 @@
+{
+ "highest-temperature-in-london-on-december-13-2026": {
+  "winner": "12°C",
+  "resolvedAt": "2026-12-14T07:35:27.106Z",
+  "status": "resolved"
+ },
+ "highest-temperature-in-paris-on-december-13-2026": {
+  "winner": "12°C",
+  "resolvedAt": "2026-12-14T07:35:27.106Z",
+  "status": "resolved"
+ },
+ "highest-temperature-in-istanbul-on-december-13-2026": {
+  "winner": "7°C",
+  "resolvedAt": "2026-12-14T07:35:27.106Z",
+  "status": "resolved"
+ },
+ "highest-temperature-in-atlanta-on-december-13-2026": {
+  "winner": "54-55°F",
+  "resolvedAt": "2026-12-14T07:35:27.106Z",
+  "status": "resolved"
+ },
+ "highest-temperature-in-miami-on-december-13-2026": {
+  "winner": "80-81°F",
+  "resolvedAt": "2026-12-14T07:35:27.106Z",
+  "status": "resolved"
+ },
+ "highest-temperature-in-houston-on-december-13-2026": {
+  "winner": "70-71°F",
+  "resolvedAt": "2026-12-14T07:35:27.106Z",
+  "status": "resolved"
+ },
+ "highest-temperature-in-nyc-on-december-13-2026": {
+  "winner": "54-55°F",
+  "resolvedAt": "2026-12-14T07:35:27.106Z",
+  "status": "resolved"
+ },
+ "highest-temperature-in-toronto-on-december-13-2026": {
+  "winner": "12°C",
+  "resolvedAt": "2026-12-14T07:35:27.106Z",
+  "status": "resolved"
+ }
+}
