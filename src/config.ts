@@ -102,10 +102,15 @@ export const COMMIT_CONTRACT = getAddress(
   IS_MAINNET ? "0x1c00d303207a0385013aa75c556e7ecd2bc016fc" : "0x0000000000000000000000000000000000000000",
 );
 
-// Base mainnet as the primary network for /signal payments (PR A).
-// Behind BASE_PAYMENTS=true (default off); Celo stays second and unchanged.
-export const BASE_NETWORK = "eip155:8453" as const;
+// Base mainnet daily commit (PR B). Behind COMMIT_ONCHAIN_BASE=true
+// (default off). Contract, deploy block and signer are pinned here like
+// Celo (deployed 2026-12-14, tx
+// 0x91599b613ba7333ed2e3a686362b64efe51db9a1d3485f907dea5041c7581b4b,
+// source verified exact match on Sourcify/Basescan). Environment
+// overrides exist for tests only. Log searches start at the deploy
+// block, never block 0.
 export const BASE_CHAIN_ID = 8453;
+export const BASE_NETWORK = "eip155:8453" as const;
 export const BASE_USDC = getAddress("0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913");
 export const BASE_USDC_DOMAIN = { name: "USD Coin", version: "2" };
 // Pinned in config, never taken from the request: the same owner address
@@ -114,3 +119,30 @@ export const BASE_PAY_TO = getAddress("0x604052C4C5E1b179B24F470aC9eBdFcC2E8ADc5
 export const BASE_FACILITATOR_URL = "https://api.cdp.coinbase.com/platform/v2/x402";
 export const basePaymentsEnabled = (env: NodeJS.ProcessEnv = process.env) =>
   env.BASE_PAYMENTS === "true" && IS_MAINNET;
+export const BASE_RPC_URL = process.env.BASE_RPC_URL ?? "https://mainnet.base.org";
+export const BASE_COMMIT_CONTRACT = getAddress(
+  process.env.COMMIT_BASE_CONTRACT && /^0x[0-9a-fA-F]{40}$/.test(process.env.COMMIT_BASE_CONTRACT) && !/^0x0{40}$/i.test(process.env.COMMIT_BASE_CONTRACT)
+    ? (process.env.COMMIT_BASE_CONTRACT as `0x${string}`)
+    : "0xFACb148Ab204C1AFa9F223393EdF2b9352780E79",
+);
+export const BASE_COMMIT_DEPLOY_BLOCK = (() => {
+  const n = Number(process.env.COMMIT_BASE_DEPLOY_BLOCK);
+  return Number.isSafeInteger(n) && n > 0 ? BigInt(n) : 70389421n;
+})();
+export const baseCommitConfigured = () => !!(BASE_COMMIT_CONTRACT && BASE_COMMIT_DEPLOY_BLOCK && BASE_COMMIT_SENDER);
+export const baseCommitEnabled = (env: NodeJS.ProcessEnv = process.env) =>
+  env.COMMIT_ONCHAIN_BASE === "true" && IS_MAINNET && baseCommitConfigured();
+
+// Base commits are sent directly by a dedicated signer EOA used only
+// for Base commits (never the owner key), not via Altana: the Altana relay
+// does not serve Base mainnet
+// (wallet_getCapabilities lists Celo, BNB and Ethereum only, checked
+// 2026-12-14), so the session key cannot execute there. The signer holds
+// only commit gas; its address is pinned here and /verify reads commits
+// under it. The private key lives only in COMMIT_BASE_SIGNER_PRIVATE_KEY
+// on the host, never in the repo.
+export const BASE_COMMIT_SENDER = getAddress(
+  process.env.COMMIT_BASE_SENDER && /^0x[0-9a-fA-F]{40}$/.test(process.env.COMMIT_BASE_SENDER) && !/^0x0{40}$/i.test(process.env.COMMIT_BASE_SENDER)
+    ? (process.env.COMMIT_BASE_SENDER as `0x${string}`)
+    : "0xfb51d3b6A81da65244761650a7caA2792844D1bb",
+);
