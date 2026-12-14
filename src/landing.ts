@@ -113,8 +113,9 @@ function ledgerSection(l: Ledger | null | undefined, mainnet: boolean) {
 ${rows ? `<table><tr><th>Date (UTC)</th><th>What</th><th>Amount</th><th>Transaction</th></tr>${rows}</table>` : "<p>No x402 payments yet.</p>"}`;
 }
 
-export function landingHtml(opts: { network: string; payTo: string; cities: string[]; mainnet: boolean; baseUrl: string; status?: AgentStatus | null; ledger?: Ledger | null }) {
-  const { network, payTo, cities, mainnet, baseUrl, status, ledger } = opts;
+export function landingHtml(opts: { network: string; payTo: string; cities: string[]; mainnet: boolean; baseUrl: string; status?: AgentStatus | null; ledger?: Ledger | null; basePayments?: boolean }) {
+  const { network, payTo, cities, mainnet, baseUrl, status, ledger, basePayments } = opts;
+  const signalTokens = basePayments ? "USDC on Base, or USDC or USDT on Celo" : mainnet ? "USDC or USDT" : "USDC";
   const tokens = mainnet ? "USDC or USDT" : "USDC";
   const base = esc(baseUrl.replace(/\/$/, ""));
   const proofRows = mainnet
@@ -138,7 +139,7 @@ ${PAGE_CSS}</style>
 <h1>x402 Weather Agent</h1>
 <p>An autonomous agent on Celo that pays for its own data and sells a finished weather briefing, one request at a time, over x402. It spends from an Altana smart wallet under a session key with a daily cap, a contract allowlist and an expiry set by its owner.</p>
 <div class="badges">
-<span class="badge"><b>Live</b> on ${mainnet ? "Celo mainnet" : "Celo Sepolia"}</span>
+<span class="badge"><b>Live</b> on ${basePayments ? "Base mainnet (signals), Celo mainnet" : mainnet ? "Celo mainnet" : "Celo Sepolia"}</span>
 <span class="badge">x402 v2, exact scheme</span>
 <span class="badge">$0.01 per briefing in ${tokens}</span>
 ${mainnet ? '<span class="badge">ERC-8004 agent #10170</span>' : ""}
@@ -184,8 +185,8 @@ ${ledgerSection(ledger, mainnet)}
 <tr><td><code>GET /terms</code></td><td>free</td><td>Terms of service, support and refunds</td></tr>
 <tr><td><code>GET /briefing?city=NYC</code></td><td>x402, $0.01 ${tokens}</td><td>JSON briefing for one city</td></tr>
 <tr><td><code>GET /market-brief?city=NYC</code></td><td>x402, $0.03 ${tokens}</td><td>Polymarket temperature brief for the station the market settles on</td></tr>
-<tr><td><code>GET /signal/weather-markets</code></td><td>x402, $0.05 ${tokens}</td><td>Weather Agent vs Market: the agent's probability, the market's implied probability and the edge for every active Polymarket temperature market</td></tr>
-<tr><td><code>GET /signal/&lt;market-slug&gt;</code></td><td>x402, $0.02 ${tokens}</td><td>The same for one market, e.g. <code>/signal/highest-temperature-in-nyc-on-december-14-2026</code></td></tr>
+<tr><td><code>GET /signal/weather-markets</code></td><td>x402, $0.05 ${signalTokens}</td><td>Weather Agent vs Market: the agent's probability, the market's implied probability and the edge for every active Polymarket temperature market</td></tr>
+<tr><td><code>GET /signal/&lt;market-slug&gt;</code></td><td>x402, $0.02 ${signalTokens}</td><td>The same for one market, e.g. <code>/signal/highest-temperature-in-nyc-on-december-14-2026</code></td></tr>
 <tr><td><a href="/scoreboard"><code>GET /scoreboard</code></a></td><td>free</td><td>Agent vs market at snapshot time, Brier scores, running totals and yesterday's result</td></tr>
 </table>
 <p style="margin-top:12px"><strong>Weather Agent vs Market</strong> signals and the <a href="/scoreboard">scoreboard</a> are an experiment. Not financial advice. Not affiliated with Polymarket.</p>
