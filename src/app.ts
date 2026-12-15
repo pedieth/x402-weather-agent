@@ -299,7 +299,8 @@ export function createApp({ facilitator, basePayments = basePaymentsEnabled(), b
   app.get("/logo.svg", image(LOGO_SVG, "image/svg+xml"));
   const info = () => ({
     service: "x402-weather-agent",
-    network: NETWORK,
+    network: baseOn ? BASE_NETWORK : NETWORK,
+    networks: baseOn ? [BASE_NETWORK, NETWORK] : [NETWORK],
     price: baseOn ? "$0.01 USDC on Base, or USDC or USDT on Celo, per briefing" : IS_MAINNET ? "$0.01 USDC or USDT per briefing" : "$0.01 USDC per briefing",
     prices: {
       "/briefing": baseOn ? "$0.01 USDC on Base, or USDC or USDT on Celo" : IS_MAINNET ? "$0.01 USDC or USDT" : "$0.01 USDC",
@@ -325,10 +326,10 @@ export function createApp({ facilitator, basePayments = basePaymentsEnabled(), b
       "POST /minipay/briefing": "body {tx, city} - the briefing for a verified $0.01 USDT or USDC transfer to payTo, one per transaction, within 30 minutes",
       "GET /briefing?city=NYC": `x402 payment required (${baseOn ? "$0.01 USDC on Base, or USDC or USDT on Celo" : IS_MAINNET ? "$0.01 USDC or USDT" : "$0.01 USDC"}, scheme exact)`,
       "GET /market-brief?city=NYC": `x402 payment required (${baseOn ? "$0.03 USDC on Base, or USDC or USDT on Celo" : IS_MAINNET ? "$0.03 USDC or USDT" : "$0.03 USDC"}, scheme exact) - Polymarket temperature brief for the market's settlement station`,
-      "GET /signal/weather-markets": `x402 payment required (${IS_MAINNET ? "$0.05 USDC or USDT" : "$0.05 USDC"}, scheme exact) - Weather Agent vs Market: agent probability, market implied probability and their difference for every active Polymarket temperature market`,
-      "GET /signal/:marketId": `x402 payment required (${IS_MAINNET ? "$0.02 USDC or USDT" : "$0.02 USDC"}, scheme exact) - the same for one market, by Polymarket event slug (e.g. /signal/highest-temperature-in-nyc-on-december-14-2026)`,
+      "GET /signal/weather-markets": `x402 payment required (${baseOn ? "$0.05 USDC on Base, or USDC or USDT on Celo" : IS_MAINNET ? "$0.05 USDC or USDT" : "$0.05 USDC"}, scheme exact) - Weather Agent vs Market: agent probability, market implied probability and their difference for every active Polymarket temperature market`,
+      "GET /signal/:marketId": `x402 payment required (${baseOn ? "$0.02 USDC on Base, or USDC or USDT on Celo" : IS_MAINNET ? "$0.02 USDC or USDT" : "$0.02 USDC"}, scheme exact) - the same for one market, by Polymarket event slug (e.g. /signal/highest-temperature-in-nyc-on-december-14-2026)`,
       "GET /scoreboard": "free - Weather Agent vs Market scoreboard: resolved markets, agent vs market probability at snapshot time, Brier scores and running totals (HTML in a browser, JSON otherwise)",
-      "GET /verify?day=YYYY-MM-DD": "free - recompute the day's snapshot hash (RFC 8785 canonical JSON, keccak256) and compare it with the on-chain PredictionCommit on Celo",
+      "GET /verify?day=YYYY-MM-DD": "free - recompute the day's snapshot hash (RFC 8785 canonical JSON, keccak256) and compare it with the on-chain PredictionCommit on Base and Celo",
       "GET /scoreboard/yesterday": "free - yesterday's (UTC) resolved markets and scores, JSON",
     },
     disclaimer: SIGNAL_DISCLAIMER,

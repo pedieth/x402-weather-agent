@@ -192,12 +192,17 @@ test("agent card and homepage show Base first when enabled", async () => {
   const { app } = setup();
   const card = await (await app.request("/.well-known/agent-card.json")).json();
   assert.deepEqual(card.payment.networks, [BASE_NETWORK, "eip155:42220"]);
+  assert.equal(card.payment.network, BASE_NETWORK);
   assert.match(card.payment.prices.signals, /^.*Base.*Celo/);
   const html = await (await app.request("/", { headers: { accept: "text/html" } })).text();
   assert.match(html, /USDC on Base, or USDC or USDT on Celo/);
   assert.match(html, /\$0\.01 USDC on Base, or USDC or USDT on Celo/);
   assert.match(html, /\$0\.03 USDC on Base, or USDC or USDT on Celo/);
   const info = await (await app.request("/", { headers: { accept: "application/json" } })).json();
+  assert.equal(info.network, BASE_NETWORK);
+  assert.deepEqual(info.networks, [BASE_NETWORK, "eip155:42220"]);
+  assert.match(info.routes["GET /signal/weather-markets"], /Base.*Celo/);
+  assert.match(info.routes["GET /verify?day=YYYY-MM-DD"], /Base and Celo/);
   assert.match(info.prices["/signal/weather-markets"], /Base.*Celo/);
   assert.match(info.prices["/briefing"], /Base.*Celo/);
   assert.match(info.prices["/market-brief"], /Base.*Celo/);

@@ -40,7 +40,8 @@ export function x402Manifest(origin: string, payTo: string, accepts: unknown, ba
     ],
     cities: Object.keys(CITIES),
     payTo,
-    network: NETWORK,
+    network: basePayments ? BASE_NETWORK : NETWORK,
+    networks: basePayments ? [BASE_NETWORK, NETWORK] : [NETWORK],
     docs: "https://github.com/pedieth/x402-weather-agent",
   };
 }
@@ -112,7 +113,7 @@ export function agentCard(origin: string, payTo: string, basePayments = false) {
       protocol: "x402",
       scheme: "exact",
       // Base first (primary for every paid HTTP route), Celo second, when enabled.
-      network: NETWORK,
+      network: basePayments ? BASE_NETWORK : NETWORK,
       networks: basePayments ? [BASE_NETWORK, NETWORK] : [NETWORK],
       price: basePayments ? "$0.01 USDC on Base, or USDC or USDT on Celo" : IS_MAINNET ? "$0.01 USDC or USDT" : "$0.01 USDC",
       prices: {
