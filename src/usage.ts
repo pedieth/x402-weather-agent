@@ -304,7 +304,9 @@ export class UsageStats {
         lastSnapshotAt: this.loaded && this.file ? this.file.updatedAt : null,
         file: this.opts.fileUrl ?? null,
         note: persisted
-          ? this.loaded
+          ? this.loaded && !this.file
+            ? "No snapshot has been saved yet; totals cover this process since it booted. The scheduled scoreboard job saves them to the public scoreboard-data branch."
+            : this.loaded
             ? "Totals = the counts saved on the public scoreboard-data branch by the scheduled scoreboard job, plus this process since it booted. Requests made between the last snapshot and a restart are not counted."
             : "The saved counts could not be read yet, so totals cover only this process since it booted; retried every 5 minutes."
           : "In-memory counts since the process booted; they reset on every deploy or restart.",
