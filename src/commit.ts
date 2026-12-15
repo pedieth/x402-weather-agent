@@ -303,6 +303,10 @@ export async function commitSnapshotDay(day: string, session: Session | null, de
 // address + deploy block are pinned in config. Base is listed first in
 // /verify; Celo second and unchanged.
 const baseClient = createPublicClient({ chain: base, transport: http(BASE_RPC_URL, { timeout: 10_000 }) });
+// The public Base RPC refuses eth_getLogs (403), so the tx lookup reads
+// logs through a public node that serves them. Hash reads stay on the
+// configured RPC.
+const baseLogClient = createPublicClient({ chain: base, transport: http("https://base-rpc.publicnode.com", { timeout: 10_000 }) });
 
 export function baseCommitDeps(deps: CommitDeps = {}, sender: string | null = BASE_COMMIT_SENDER): CommitDeps | null {
   if (!BASE_COMMIT_CONTRACT || !BASE_COMMIT_DEPLOY_BLOCK || !sender) return null;
@@ -316,7 +320,7 @@ export function baseCommitDeps(deps: CommitDeps = {}, sender: string | null = BA
     blockSeconds: 2,
     cacheKey: "base",
     wallet: deps.wallet ?? (sender as `0x${string}`),
-    chain: deps.chain ?? (baseClient as unknown as NonNullable<CommitDeps["chain"]>),
+    chain: deps.chain ?? (baseLogClient as unknown as NonNullable<CommitDeps["chain"]>),
   };
 }
 
