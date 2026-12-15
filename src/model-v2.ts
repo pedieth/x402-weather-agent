@@ -26,6 +26,7 @@
 // Not financial advice. Not affiliated with Polymarket.
 import { readFileSync } from "node:fs";
 import type { Unit } from "./briefing.js";
+import { extraBias, type StationBias } from "./station-bias.js";
 
 export const MODEL_V2_ID = "station-blend-gauss-v2";
 
@@ -219,6 +220,9 @@ export interface V2Input {
   sources: SourceInput[];
   observed?: { maxTenthsC: number; latestAt: number | null; latestTenthsC: number | null } | null;
   calibration: Calibration;
+  // Optional rolling per-station bias (src/station-bias.ts), C, added to the
+  // calibrated bias. Absent = off.
+  stationBias?: StationBias;
 }
 
 export interface V2Output {
@@ -233,7 +237,8 @@ export interface V2Output {
 const toUnit = (tenthsC: number, unit: Unit) => (unit === "F" ? (tenthsC * 9) / 50 + 32 : tenthsC / 10);
 
 export function v2Probabilities(input: V2Input, outcomes: Outcome[]): V2Output | null {
-  const { icao, unit, lead, now, dayEnd, localHour, sources, observed, calibration } = input;
+  const { icao, unit, lead, now, dayEnd, localHour, sources, observed, calibration, stationBias } = input;
+  const extra = (source: string, l: number) => extraBias(stationBias, source, l, unit);
   const usable = sources.filter((s) => (typeof s.high === "number" && Number.isFinite(s.high)) || (s.hourly && s.hourly.length));
   const summarise = (components: Component[]) => {
     const w = components.reduce((s, c) => s + c.weight, 0);
@@ -253,7 +258,7 @@ export function v2Probabilities(input: V2Input, outcomes: Outcome[]): V2Output |
       if (!s.hourly?.length) continue;
       anyHourly = true;
       const cal = calibrationFor(calibration, icao, s.source, 0, unit);
-      const mu = restOfDayCentre({ hourly: s.hourly, now, dayEnd, bias: cal.bias, latest });
+      const mu = restOfDayCentre({ hourly: s.hourly, now, dayEnd, bias: cal.bias + extra(s.source, 0), latest });
       // No forecast hour left today: nothing can beat the observed high.
       comps.push({ mu: mu ?? floor - 50 * cal.sigma, sigma: Math.max(cal.sigma * factor, 0.2), weight: 1 });
     }
@@ -266,7 +271,7 @@ export function v2Probabilities(input: V2Input, outcomes: Outcome[]): V2Output |
       .filter((s) => typeof s.high === "number")
       .map((s) => {
         const cal = calibrationFor(calibration, icao, s.source, 0, unit);
-        return { mu: s.high! - (s.dailyBias === false ? 0 : cal.bias), sigma: cal.sigma, weight: 1 };
+        return { mu: s.high! - (s.dailyBias === false ? 0 : cal.bias) - extra(s.source, 0), sigma: cal.sigma, weight: 1 };
       });
     if (!fallback.length) return null;
     const probs = truncatedProbabilities(fallback, outcomes, floor);
@@ -277,7 +282,7 @@ export function v2Probabilities(input: V2Input, outcomes: Outcome[]): V2Output |
     .filter((s) => typeof s.high === "number" && Number.isFinite(s.high))
     .map((s) => {
       const cal = calibrationFor(calibration, icao, s.source, lead, unit);
-      return { mu: s.high! - (s.dailyBias === false ? 0 : cal.bias), sigma: cal.sigma, weight: 1 };
+      return { mu: s.high! - (s.dailyBias === false ? 0 : cal.bias) - extra(s.source, lead), sigma: cal.sigma, weight: 1 };
     });
   if (!comps.length) return null;
   return { probabilities: maxBucketProbabilities(comps, outcomes), components: comps, mode: "full-day", floor: null, ...summarise(comps) };

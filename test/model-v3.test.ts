@@ -133,10 +133,10 @@ test("market blend: convex mix, identity at w = 0 or without a market", () => {
 });
 
 test("model config from the environment: v2 by default, v3 and the blend on request", () => {
-  assert.deepEqual(S.modelConfig({}), { model: "station-blend-gauss-v2", blend: 0, id: "station-blend-gauss-v2" });
-  assert.deepEqual(S.modelConfig({ SIGNAL_MODEL: "station-intraday-v3" }), { model: "station-intraday-v3", blend: 0, id: "station-intraday-v3" });
-  assert.deepEqual(S.modelConfig({ SIGNAL_MODEL: "station-intraday-v3", SIGNAL_MARKET_BLEND: "0.5" }), { model: "station-intraday-v3", blend: 0.5, id: "station-intraday-v3+market0.5" });
-  assert.deepEqual(S.modelConfig({ SIGNAL_MODEL: "nope", SIGNAL_MARKET_BLEND: "abc" }), { model: "station-blend-gauss-v2", blend: 0, id: "station-blend-gauss-v2" });
+  assert.deepEqual(S.modelConfig({}), { model: "station-blend-gauss-v2", blend: 0, stationBias: false, id: "station-blend-gauss-v2" });
+  assert.deepEqual(S.modelConfig({ SIGNAL_MODEL: "station-intraday-v3" }), { model: "station-intraday-v3", blend: 0, stationBias: false, id: "station-intraday-v3" });
+  assert.deepEqual(S.modelConfig({ SIGNAL_MODEL: "station-intraday-v3", SIGNAL_MARKET_BLEND: "0.5" }), { model: "station-intraday-v3", blend: 0.5, stationBias: false, id: "station-intraday-v3+market0.5" });
+  assert.deepEqual(S.modelConfig({ SIGNAL_MODEL: "nope", SIGNAL_MARKET_BLEND: "abc" }), { model: "station-blend-gauss-v2", blend: 0, stationBias: false, id: "station-blend-gauss-v2" });
   assert.equal(S.modelConfig({ SIGNAL_MARKET_BLEND: "7" }).blend, 1);
   assert.ok(S.methodFor(S.modelConfig({ SIGNAL_MODEL: "station-intraday-v3", SIGNAL_MARKET_BLEND: "0.25" })).includes("0.75 x model + 0.25 x market"));
 });

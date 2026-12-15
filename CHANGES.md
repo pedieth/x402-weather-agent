@@ -1,3 +1,37 @@
+# CHANGES: rolling per-station bias, behind a flag (branch `station-bias`)
+
+## Result: off by default
+
+A rolling per-station bias correction was built and backtested walk-forward on held-out days. It made Brier **worse**, so it ships behind `SIGNAL_BIAS=station` and is **off by default**. Nothing changes in the live model unless that variable is set.
+
+## What it is (`src/station-bias.ts`)
+
+- For each settlement station, forecast source and lead (0, 1): residual = forecast daily max - calibrated bias (`data/calibration.json`) - observed METAR max, in C, clipped to +-8.
+- Bias = sum of the last 14 local days' residuals / (n + 7), so a few days barely move it. The model subtracts it where it already removes the calibrated bias (v2 full day and same day, v3 same day).
+- `scripts/station-bias.ts [asOf]` writes `data/station-bias.json` from the same offline archive as the calibration (Open-Meteo previous-runs as a stand-in for MET Norway/NWS, IEM METAR). A table as of 2026-12-15 is committed. It is only read when the flag is on, and it does not refresh itself.
+- With the flag on, the model id gets `+stationbias` (for example `station-blend-gauss-v2+stationbias`), so scoreboard rows show which model made them.
+
+## Backtest (`scripts/backtest-bias.ts`)
+
+- Same 193 resolved Polymarket markets, 2026-12-01..14, 14 settlement cities, each market's own ladder and hourly prices, at 4 snapshot times (772 cases). This is the same set as `scripts/backtest.ts --markets`.
+- No lookahead: at each snapshot the bias uses only the station's local days before the snapshot's own local date. The calibration window ends 2026-11-30.
+- Brier (lower is better). P = share of 2,000 paired bootstrap resamples over market-days in which the bias version is better.
+
+| snapshot | n | v2 | v2+bias | v3 | v3+bias | market | P(v2+bias better) | P(v3+bias better) |
+|---|---|---|---|---|---|---|---|---|
+| D-1 13:00 UTC | 193 | 0.7407 | 0.7413 | 0.7407 | 0.7413 | 0.5890 | 0.380 | 0.380 |
+| D 13:00 UTC | 193 | 0.5407 | 0.5417 | 0.5519 | 0.5496 | 0.4257 | 0.412 | 0.706 |
+| D 10:00 local | 193 | 0.6295 | 0.6361 | 0.6211 | 0.6269 | 0.4650 | 0.018 | 0.217 |
+| D 14:00 local | 193 | 0.2611 | 0.2730 | 0.2772 | 0.2896 | 0.2147 | 0.000 | 0.000 |
+| all | 772 | 0.5430 | 0.5480 | 0.5477 | 0.5518 | 0.4236 | 0.014 | 0.096 |
+
+- Sensitivity check, a 7-day window with shrink 3: all 0.5430 -> 0.5525 (v2) and 0.5477 -> 0.5542 (v3). Also worse.
+- By city (14 days, shrink 7, v2): better at LA (0.655 -> 0.631), SF, Denver and NYC; worse at London (0.424 -> 0.464), Miami, Chicago, Istanbul and the rest. The drift at LA is real (MET Norway residual about -2.1 C as of 2026-12-15), but a station-wide rolling mean adds more noise elsewhere than it removes there.
+- The worst damage is on the same day (14:00 local), where v2's observation nudge already corrects the level. A correction limited to lead >= 1 would at best be neutral (D-1 0.7407 vs 0.7413).
+- Caveat: the residuals come from proxy models (ECMWF IFS for MET Norway, NBM for the NWS official forecast), the same assumption the calibration makes.
+
+---
+
 # CHANGES: free Settlement Checker, any-city weather, Base ledger (branch `settlement-anycity`)
 
 Adoption first: the new things are free (no x402), rate limited (30 requests a minute per client) and cached. Paid routes keep working as before; payment, x402 and commit internals are unchanged.
