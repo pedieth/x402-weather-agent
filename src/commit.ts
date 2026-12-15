@@ -125,8 +125,10 @@ export async function findCommitTx(day: string, wallet: Address, chain: NonNulla
   const approxDayStart = latest - (head.timestamp - dayStartSec) / blockSeconds;
   let from = approxDayStart - 600n;
   if (from < deployBlock) from = deployBlock;
-  for (let start = from; start <= latest; start += logWindow) {
-    const end = start + logWindow - 1n > latest ? latest : start + logWindow - 1n;
+  // Scan newest first: the commit lands shortly after the snapshot, so
+  // the latest window usually holds it and verify stays fast.
+  for (let end = latest; end >= from; end -= logWindow) {
+    const start = end - logWindow + 1n < from ? from : end - logWindow + 1n;
     const logs = await chain.getLogs({
       address: deps.contract ?? COMMIT_CONTRACT,
       event: COMMIT_ABI[2],
@@ -310,7 +312,7 @@ export function baseCommitDeps(deps: CommitDeps = {}, sender: string | null = BA
     contract: BASE_COMMIT_CONTRACT,
     deployBlock: BASE_COMMIT_DEPLOY_BLOCK,
     explorerTx: basescanTx,
-    logWindow: 10000n, // Base public RPC log range cap
+    logWindow: 2000n, // Base public RPC: smaller windows answer faster
     blockSeconds: 2,
     cacheKey: "base",
     wallet: deps.wallet ?? (sender as `0x${string}`),
@@ -406,7 +408,7 @@ export async function verifyDay(day: string, deps: CommitDeps = {}) {
     readOnchainCommit(day, deps),
     Promise.race([
       readBaseOnchainCommit(day, deps).catch(() => null),
-      new Promise<null>((r) => setTimeout(() => r(null), 3000).unref?.()),
+      new Promise<null>((r) => setTimeout(() => r(null), 8000).unref?.()),
     ]),
   ]);
   const recomputedHash = snapshot ? snapshotCommitHash(snapshot) : null;
