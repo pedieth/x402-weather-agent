@@ -10,7 +10,7 @@ const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&l
 export const PAGE_CSS = `:root{--bg:#0f1115;--card:#171a21;--line:#262b35;--text:#e8eaed;--muted:#9aa3b2;--accent:#35d07f;--accent2:#fcff52}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
-main{max-width:920px;margin:0 auto;padding:48px 20px 64px}
+main{max-width:880px;margin:0 auto;padding:56px 20px 56px}
 h1{font-size:34px;line-height:1.2;margin:0 0 12px}
 h2{font-size:20px;margin:40px 0 14px}
 p{margin:0 0 12px;color:var(--muted)}
@@ -23,6 +23,10 @@ a:hover{text-decoration:underline}
 .btn{display:inline-block;padding:10px 16px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--text);font-weight:600}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:#0b0d10}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
+.proof{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:28px 0 8px}
+.proof .card{padding:16px}
+.proof .big{font-size:22px;font-weight:700;color:var(--text);margin:0 0 4px}
+.price{font-size:22px;font-weight:700;color:var(--accent);margin:8px 0 6px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
 .card h3{margin:0 0 6px;font-size:16px}
 .card p{margin:0;font-size:14px}
@@ -115,119 +119,64 @@ ${rows ? `<table><tr><th>Date (UTC)</th><th>What</th><th>Amount</th><th>Transact
 
 export function landingHtml(opts: { network: string; payTo: string; cities: string[]; mainnet: boolean; baseUrl: string; status?: AgentStatus | null; ledger?: Ledger | null; basePayments?: boolean }) {
   const { network, payTo, cities, mainnet, baseUrl, status, ledger, basePayments } = opts;
-  const signalTokens = basePayments ? "USDC on Base, or USDC or USDT on Celo" : mainnet ? "USDC or USDT" : "USDC";
   const tokens = mainnet ? "USDC or USDT" : "USDC";
   // Paid HTTP routes (briefing, market brief, signals) take Base USDC first when enabled.
   const paidTokens = basePayments ? "USDC on Base, or USDC or USDT on Celo" : tokens;
   const base = esc(baseUrl.replace(/\/$/, ""));
-  const proofRows = mainnet
-    ? PROOF.map(
-        (p) =>
-          `<tr><td>${esc(p.label)}</td><td>${esc(p.detail)}</td><td><a href="${CELOSCAN}/tx/${p.tx}" rel="noopener">${p.tx.slice(0, 10)}...${p.tx.slice(-6)}</a></td></tr>`,
-      ).join("")
-    : "";
   return `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>x402 Weather Agent on Celo</title>
-<meta name="description" content="An agent that buys data and sells weather briefings per request over x402 on Celo, paying from an Altana smart wallet.">
+<title>x402 Weather Agent</title>
+<meta name="description" content="Weather briefings and market signals for agents, paid per request over x402 on Base and Celo.">
 <style>
 ${PAGE_CSS}</style>
 </head>
 <body>
 <main>
 <h1>x402 Weather Agent</h1>
-<p>An autonomous agent on Celo that pays for its own data and sells a finished weather briefing, one request at a time, over x402. It spends from an Altana smart wallet under a session key with a daily cap, a contract allowlist and an expiry set by its owner.</p>
+<p>Weather briefings and temperature-market signals for agents. Pay per request over x402, no account and no API key.</p>
 <div class="badges">
-<span class="badge"><b>Live</b> on ${basePayments ? "Base mainnet, Celo mainnet" : mainnet ? "Celo mainnet" : "Celo Sepolia"}</span>
-<span class="badge">x402 v2, exact scheme</span>
-<span class="badge">$0.01 per briefing in ${paidTokens}</span>
+<span class="badge"><b>Live</b> on ${basePayments ? "Base, Celo" : mainnet ? "Celo mainnet" : "Celo Sepolia"}</span>
 ${mainnet ? '<span class="badge">ERC-8004 agent #10170</span>' : ""}
-<span class="badge">Altana session key</span>
+<span class="badge">x402 v2</span>
 </div>
 <div class="cta">
-<a class="btn primary" href="/sample">Free sample briefing</a>
-<a class="btn" href="https://youtu.be/CAu6qM8U3js" rel="noopener">Watch the demo</a>
-<a class="btn" href="https://github.com/pedieth/x402-weather-agent" rel="noopener">Source code</a>
-<a class="btn" href="https://github.com/pedieth/x402-weather-agent/blob/main/docs/DESIGN.md" rel="noopener">Design notes</a>
+<a class="btn primary" href="/sample">Free sample</a>
+<a class="btn" href="/scoreboard">Scoreboard</a>
 <a class="btn" href="/minipay">Pay from MiniPay</a>
-<a class="btn" href="/terms">Terms and support</a>
+<a class="btn" href="https://github.com/pedieth/x402-weather-agent" rel="noopener">Source</a>
 </div>
 
-<h2>How it works</h2>
+<div class="proof">
+<div class="card"><p class="big">4 routes</p><p>Listed in the Coinbase Bazaar catalog</p></div>
+<div class="card"><p class="big">Daily commit</p><p>Predictions recorded on Base and Celo before results. <a href="/verify">Verify</a></p></div>
+<div class="card"><p class="big">Scored in public</p><p>Agent vs market Brier scores on the <a href="/scoreboard">scoreboard</a></p></div>
+<div class="card"><p class="big">From $0.01</p><p>Per request in ${paidTokens}</p></div>
+</div>
+
+<h2>Products</h2>
 <div class="grid">
-<div class="card"><div class="step">1. BUY</div><h3>Pays for its inputs</h3><p>When it needs data, the agent answers an x402 402 challenge and signs the payment with its session key. Spend caps are enforced onchain, not by trust.</p></div>
-<div class="card"><div class="step">2. SELL</div><h3>Charges for its output</h3><p>Any agent can call <code>/briefing</code>, receive a 402 with the price, pay in ${paidTokens}, and get the briefing. ${basePayments ? "The Coinbase CDP facilitator verifies and settles Base payments, the Celo facilitator Celo payments." : "The Celo facilitator verifies and settles."}</p></div>
-<div class="card"><div class="step">3. IDENTITY</div><h3>Discoverable and accountable</h3><p>Registered on ERC-8004 so other agents can find and rate it. Direct transactions carry an ERC-8021 attribution tag.</p></div>
+<div class="card"><h3>Weather briefing</h3><div class="price">$0.01 ${paidTokens}</div><p>Two-day briefing for one of ${cities.length} cities: current temperature, highs, lows and rain.</p><p style="margin-top:10px"><code>GET /briefing?city=NYC</code></p></div>
+<div class="card"><h3>Market brief</h3><div class="price">$0.03 ${paidTokens}</div><p>Polymarket temperature brief at the station the market settles on, with bracket prices.</p><p style="margin-top:10px"><code>GET /market-brief?city=NYC</code></p></div>
+<div class="card"><h3>Agent vs Market</h3><div class="price">$0.02 to $0.05</div><p>Agent probability, market probability and edge for one market or every active market.</p><p style="margin-top:10px"><code>GET /signal/weather-markets</code></p></div>
+</div>
+<p style="margin-top:12px">Signals are an experiment, not financial advice. Not affiliated with Polymarket.</p>
+
+<h2>For agents</h2>
+<div class="card">
+<p><code>POST /mcp</code> for MCP clients. Discovery at <a href="/.well-known/x402"><code>/.well-known/x402</code></a>, <a href="/openapi.json"><code>/openapi.json</code></a> and <a href="/llms.txt"><code>/llms.txt</code></a>. Cities: ${cities.map((c) => esc(c)).join(", ")}.</p>
+<pre style="margin-top:12px">curl -si "${base}/briefing?city=NYC" | grep -i payment-required
+curl -s ${base}/sample</pre>
 </div>
 
 ${statusSection(status, mainnet)}
 
 ${ledgerSection(ledger, mainnet)}
 
-<h2>Who it is for</h2>
-<p>Built for a real daily job: a trader who needs a fast, consistent temperature briefing for the cities used by Polymarket weather markets, plus Paris, Tokyo, Dubai and Istanbul. Today's high and low, tomorrow's range and the chance of rain, in one paid call. Once a day the agent also runs that job for its own user: it pays a third-party x402 seller for fresh Celo chain data from its own wallet, then builds all sixteen briefings.</p>
-
-<h2>Endpoints</h2>
-<table>
-<tr><th>Route</th><th>Payment</th><th>Returns</th></tr>
-<tr><td><code>GET /</code></td><td>free</td><td>This page in a browser, service info as JSON for agents</td></tr>
-<tr><td><code>GET /health</code></td><td>free</td><td>Liveness probe</td></tr>
-<tr><td><code>GET /status</code></td><td>free</td><td>Wallet balances, identity and reputation, session limits and the last daily job, read from Celo</td></tr>
-<tr><td><code>GET /ledger</code></td><td>free</td><td>x402 and MiniPay sales and purchases with totals, read from Celo</td></tr>
-<tr><td><code>GET /sample</code></td><td>free</td><td>Sample London briefing, same shape as the paid briefing</td></tr>
-<tr><td><code>GET /.well-known/x402</code></td><td>free</td><td>x402 discovery manifest with payment requirements</td></tr>
-<tr><td><code>GET /.well-known/agent-card.json</code></td><td>free</td><td>A2A-style agent card</td></tr>
-<tr><td><code>GET /llms.txt</code></td><td>free</td><td>Agent-readable service summary</td></tr>
-<tr><td><code>GET /openapi.json</code></td><td>free</td><td>OpenAPI schema</td></tr>
-<tr><td><code>POST /mcp</code></td><td>free</td><td>MCP JSON-RPC endpoint with free tools (list-cities, sample-briefing, payment-info)</td></tr>
-<tr><td><code>GET /minipay</code></td><td>$0.01 transfer</td><td>Mini App page for the MiniPay wallet: pays with a plain USDT or USDC transfer, then <code>POST /minipay/briefing</code> checks it onchain and returns the briefing</td></tr>
-<tr><td><code>GET /terms</code></td><td>free</td><td>Terms of service, support and refunds</td></tr>
-<tr><td><code>GET /briefing?city=NYC</code></td><td>x402, $0.01 ${paidTokens}</td><td>JSON briefing for one city</td></tr>
-<tr><td><code>GET /market-brief?city=NYC</code></td><td>x402, $0.03 ${paidTokens}</td><td>Polymarket temperature brief for the station the market settles on</td></tr>
-<tr><td><code>GET /signal/weather-markets</code></td><td>x402, $0.05 ${signalTokens}</td><td>Weather Agent vs Market: the agent's probability, the market's implied probability and the edge for every active Polymarket temperature market</td></tr>
-<tr><td><code>GET /signal/&lt;market-slug&gt;</code></td><td>x402, $0.02 ${signalTokens}</td><td>The same for one market, e.g. <code>/signal/highest-temperature-in-nyc-on-december-14-2026</code></td></tr>
-<tr><td><a href="/scoreboard"><code>GET /scoreboard</code></a></td><td>free</td><td>Agent vs market at snapshot time, Brier scores, running totals and yesterday's result</td></tr>
-</table>
-<p style="margin-top:12px"><strong>Weather Agent vs Market</strong> signals and the <a href="/scoreboard">scoreboard</a> are an experiment. Not financial advice. Not affiliated with Polymarket.</p>
-<p style="margin-top:12px">Cities: ${cities.map((c) => `<code>${esc(c)}</code>`).join(", ")}. Network <code>${esc(network)}</code>. Payments go to <span class="mono">${esc(payTo)}</span>.</p>
-
-<h2>Try it</h2>
-<pre># see the price an agent is quoted (HTTP 402 with a PAYMENT-REQUIRED header)
-curl -si "${base}/briefing?city=NYC" | grep -i payment-required
-
-# free sample briefing
-curl -s ${base}/sample
-
-# service info as JSON
-curl -s ${base}/</pre>
-<p>From Claude Desktop or any MCP client: <code>src/mcp.ts</code> adds a free <code>list_cities</code> tool and a paid <code>get_weather_briefing</code> tool that pays from your own wallet. <a href="https://github.com/pedieth/x402-weather-agent#use-it-from-an-mcp-client" rel="noopener">Setup</a>.</p>
-<p>Shape of a paid response (illustrative values). London and Toronto come from MET Norway in Celsius, with <code>precipMmToday</code> and <code>precipMmTomorrow</code> in place of the chance of rain and an <code>attribution</code> field.</p>
-<pre>{
-  "city": "NYC", "unit": "F",
-  "currentTemp": 41.2, "todayMax": 47.8, "todayMin": 36.1,
-  "tomorrowMax": 50.3, "tomorrowMin": 38.4,
-  "precipChanceToday": 10, "precipChanceTomorrow": 35,
-  "source": "US National Weather Service"
-}</pre>
-
-${
-  mainnet
-    ? `<h2>Onchain proof</h2>
-<table>
-<tr><th>What</th><th>Detail</th><th>Transaction</th></tr>
-${proofRows}
-</table>
-<p style="margin-top:12px">Agent wallet: <a class="mono" href="${CELOSCAN}/address/${esc(payTo)}" rel="noopener">${esc(payTo)}</a></p>`
-    : ""
-}
-
 <footer>
-<p>Weather data: US National Weather Service (public domain) for US cities. Data from MET Norway, licensed under <a href="https://api.met.no/doc/License" rel="noopener">CC BY 4.0</a>, for London and Toronto and as a fallback for US cities.</p>
-<p>Weather Agent vs Market signals and scoreboard use the same MET Norway and NWS sources, plus Polymarket market prices. Not financial advice. Not affiliated with Polymarket.</p>
-<p>Built by <a href="https://github.com/pedieth" rel="noopener">pedi</a> for Celo Agents Open for Business, Altana Smart Agentic Wallets track. MIT licensed. <a href="/terms">Terms and support</a>.</p>
+<p>Weather data: US National Weather Service and MET Norway (CC BY 4.0). Payments to <span class="mono">${esc(payTo)}</span> on <code>${esc(network)}</code>. Built by <a href="https://github.com/pedieth" rel="noopener">pedi</a>. <a href="/terms">Terms and support</a>.</p>
 </footer>
 </main>
 </body>
