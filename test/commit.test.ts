@@ -176,17 +176,17 @@ test("log search: 5000-block windows from max(deploy, day start - 600), stops at
   const tx = await findCommitTx(DAY, wallet, chain as any);
   assert.equal(tx, "0x" + "ef".repeat(32));
   assert.equal(ranges.length, 3, "stops at first hit");
-  const expectedFrom = latest - 259_200n - 600n;
-  assert.equal(ranges[0][0], expectedFrom > COMMIT_DEPLOY_BLOCK ? expectedFrom : COMMIT_DEPLOY_BLOCK);
+  // Newest window first, then backwards.
+  assert.equal(ranges[0][1], latest);
   assert.equal(ranges[0][1] - ranges[0][0], 4999n);
-  assert.equal(ranges[1][0], ranges[0][1] + 1n);
+  assert.equal(ranges[1][1], ranges[0][0] - 1n);
 
   // Day start before deploy: search starts at the deploy block.
   ranges.length = 0;
   const early = { ...chain, getBlock: async () => ({ timestamp: BigInt(dayStart + 86_400) }), getBlockNumber: async () => COMMIT_DEPLOY_BLOCK + 100n,
     getLogs: async (a: any) => { ranges.push([a.fromBlock, a.toBlock]); return []; } };
   assert.equal(await findCommitTx(DAY, wallet, early as any), null);
-  assert.equal(ranges[0][0], COMMIT_DEPLOY_BLOCK);
+  assert.equal(ranges[ranges.length - 1][0], COMMIT_DEPLOY_BLOCK);
 });
 
 test("cache: found-with-tx forever, missing/tx-less only 5 minutes", async () => {
