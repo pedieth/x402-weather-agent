@@ -184,7 +184,7 @@ test("signalForMarket: same-day market uses METAR max and latest reading; model 
   assert.deepEqual(obs, { maxTenthsC: 272, latestAt: now - 0.15 * H, latestTenthsC: 267 });
   const r = S.signalForMarket({ city: "Miami", date: "2026-12-13", event, sources: [{ source: "MET Norway", highs: { "2026-12-13": 28.3 }, updatedAt: null, hourly }], observedHigh: 81, observations: obs, calibration: CAL, now });
   const sig = r.signal!;
-  assert.deepEqual(Object.keys(sig).sort(), ["bestEdge", "city", "closesAt", "date", "forecast", "leadHours", "marketId", "observedHigh", "outcomes", "question", "station", "timezone", "unit", "url", "warnings"].sort());
+  assert.deepEqual(Object.keys(sig).sort(), ["bestEdge", "largest_difference", "city", "closesAt", "date", "forecast", "leadHours", "marketId", "observedHigh", "outcomes", "question", "station", "timezone", "unit", "url", "warnings"].sort());
   assert.deepEqual(Object.keys(sig.forecast).sort(), ["high", "lead", "sigma", "sources", "unit"]);
   assert.equal(sig.observedHigh, 81);
   const p = Object.fromEntries(sig.outcomes.map((o) => [o.label, o.agentProbability]));

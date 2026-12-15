@@ -78,7 +78,7 @@ ${recent ? `<table>${head}${recent}</table>` : "<p>No resolved markets yet.</p>"
 ${snaps ? `<table><tr><th>Day</th><th>Taken at</th><th>Markets</th><th>Predictions hash</th><th></th></tr>${snaps}</table>` : "<p>No snapshots yet.</p>"}
 
 <h2>The live signal</h2>
-<p>The same model, live, for every active market: <code>GET /signal/weather-markets</code> (x402, ${esc(prices.all)}) or one market by its Polymarket slug: <code>GET /signal/highest-temperature-in-nyc-on-&lt;month&gt;-&lt;day&gt;-&lt;year&gt;</code> (x402, ${esc(prices.one)}). Each outcome has the agent's probability, the market's implied probability and the edge between them. JSON of this page: <code>/scoreboard</code> with <code>Accept: application/json</code>; yesterday only: <code>/scoreboard/yesterday</code>.</p>
+<p>The same model, live, for every active market: <code>GET /signal/weather-markets</code> (x402, ${esc(prices.all)}) or one market by its Polymarket slug: <code>GET /signal/highest-temperature-in-nyc-on-&lt;month&gt;-&lt;day&gt;-&lt;year&gt;</code> (x402, ${esc(prices.one)}). Each outcome has the agent's probability, the market's implied probability and the difference between them. JSON of this page: <code>/scoreboard</code> with <code>Accept: application/json</code>; yesterday only: <code>/scoreboard/yesterday</code>.</p>
 <p>Model: ${esc(sb.model)} (experimental). ${esc(sb.scoring)}</p>
 ${
   (sb.byModel ?? []).length > 1

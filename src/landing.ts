@@ -2,8 +2,6 @@
 // Agents and curl keep getting the JSON service info from the same route.
 // Self-contained: inline CSS, no external fonts, scripts or images.
 
-import type { AgentStatus } from "./agent-status.js";
-import type { Ledger } from "./ledger.js";
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
@@ -49,76 +47,8 @@ const PROOF = [
   { label: "ERC-8021 attribution", detail: "Direct transaction carrying the attribution tag", tx: "0x67cc686eed922428e382e1dcd32a7ef76374f0db062670765b1a0ef9ea59f1a4" },
 ];
 
-function statusSection(st: AgentStatus | null | undefined, mainnet: boolean) {
-  if (!st) return "";
-  const rows: string[] = [];
-  if (st.balances) rows.push(`<tr><td>Wallet balance</td><td>${esc(st.balances.CELO)} CELO, ${esc(st.balances.USDT)} USDT, ${esc(st.balances.USDC)} USDC</td></tr>`);
-  if (st.identity)
-    rows.push(
-      `<tr><td>ERC-8004 identity</td><td>Agent #${esc(st.identity.agentId)}, owned by the agent wallet: ${st.identity.ownedByWallet ? "yes" : "no"}${st.identity.endpoint ? `<br><span class="mono">${esc(st.identity.endpoint)}</span>` : ""}</td></tr>`,
-    );
-  if (st.reputation) {
-    const r = st.reputation;
-    const summary = r.feedback > 0 ? `${r.feedback} feedback from ${r.clients} client${r.clients === 1 ? "" : "s"}, average ${esc(Number(r.average).toFixed(2))}` : "No feedback yet";
-    const link = mainnet ? ` <a href="${CELOSCAN}/address/${esc(r.registry)}" rel="noopener">Reputation Registry</a>` : "";
-    rows.push(`<tr><td>ERC-8004 reputation</td><td>${summary}.${link}</td></tr>`);
-  }
-  if (st.session) {
-    const exp = new Date(st.session.expiry * 1000).toISOString().replace("T", " ").slice(0, 16) + " UTC";
-    rows.push(`<tr><td>Session key</td><td>${st.session.expired ? "Expired" : "Active"} until ${esc(exp)}. Spend caps per day: ${st.session.caps.map((c) => `${esc(c.perDay)} ${esc(c.asset)}`).join(", ")}. Enforced onchain by the account.${st.session.warning ? `<br><strong>${esc(st.session.warning)}</strong>` : ""}</td></tr>`);
-  }
-  const j = st.lastJob;
-  if (j) {
-    const link = j.tx && mainnet ? ` <a href="${CELOSCAN}/tx/${esc(j.tx)}" rel="noopener">${esc(j.tx.slice(0, 10))}...</a>` : "";
-    const text =
-      j.status === "failed"
-        ? `Last run ${esc(j.date)} did not complete; next retry ${esc(j.nextRetryAt ?? "later today")}.`
-        : j.status === "skipped"
-          ? `${esc(j.date)}: skipped, ${esc(j.reason ?? "session not usable")}.`
-        : `${esc(j.date)}: paid ${esc(j.amount ?? "")} to ${esc(j.seller ?? "")}${j.block ? ` for block ${j.block}` : ""}${j.cities ? `, built ${j.cities} city briefings` : ""}.${j.delivery ? ` Delivery check: ${deliveryText(j.delivery)}.` : ""}${link}`;
-    rows.push(`<tr><td>Daily job</td><td>${text}</td></tr>`);
-  }
-  const d = st.deliveries;
-  if (d) {
-    const text = d.checked || d.unchecked
-      ? `${d.ok} of ${d.checked + d.unchecked} purchase${d.checked + d.unchecked === 1 ? "" : "s"} delivered what was paid for${d.failed ? `, ${d.failed} failed the check` : ""}${d.unchecked ? `, ${d.unchecked} could not be checked` : ""}, since the last restart.`
-      : "No purchases checked since the last restart.";
-    rows.push(`<tr><td>Delivery checks</td><td>${text} Each purchase's answer is checked for the expected format and fresh data before it is used.</td></tr>`);
-  }
-  if (!rows.length) return "";
-  return `<h2>Live agent status</h2>
-<p>Read from Celo when this page loads. Also available as JSON at <code>/status</code>.</p>
-<table>${rows.join("")}</table>`;
-}
-
-function deliveryText(d: { status: string; reason?: string }) {
-  if (d.status === "ok") return "ok";
-  if (d.status === "failed") return `failed${d.reason ? ` (${esc(d.reason)})` : ""}`;
-  return "not checked";
-}
-
-const usd = (v: string) => (v.startsWith("-") ? `-$${v.slice(1)}` : `$${v}`);
-const short = (a: string) => `${a.slice(0, 6)}...${a.slice(-4)}`;
-
-function ledgerSection(l: Ledger | null | undefined, mainnet: boolean) {
-  if (!l) return "";
-  const t = l.totals;
-  const rows = l.entries
-    .map((e) => {
-      const who = e.label ? esc(e.label) : `<span class="mono">${esc(short(e.counterparty))}</span>`;
-      const tx = mainnet ? `<a href="${CELOSCAN}/tx/${esc(e.tx)}" rel="noopener">${esc(short(e.tx))}</a>` : `<span class="mono">${esc(short(e.tx))}</span>`;
-      const sign = e.kind === "sale" ? "+" : "-";
-      const what = e.kind === "purchase" ? `Bought data from ${who}${e.delivery && e.delivery.status !== "unchecked" ? `<br>Delivery: ${deliveryText(e.delivery)}` : ""}` : e.via === "minipay" ? `Sold a briefing by MiniPay transfer from <span class="mono">${esc(short(e.counterparty))}</span>` : `Sold a briefing to ${who}`;
-      return `<tr><td>${esc(e.at.slice(0, 10))}</td><td>${what}</td><td>${sign}${esc(e.amount)} ${esc(e.token)}</td><td>${tx}</td></tr>`;
-    })
-    .join("");
-  return `<h2>Ledger</h2>
-<p>Every payment the agent has received or made over x402 or MiniPay, read from Celo token transfers. Earned <b>${esc(usd(t.earned))}</b> from ${t.sales} sale${t.sales === 1 ? "" : "s"}, spent <b>${esc(usd(t.spent))}</b> on ${t.purchases} purchase${t.purchases === 1 ? "" : "s"}, net <b>${esc(usd(t.net))}</b>. ${esc(l.note)} JSON at <code>/ledger</code>.</p>
-${rows ? `<table><tr><th>Date (UTC)</th><th>What</th><th>Amount</th><th>Transaction</th></tr>${rows}</table>` : "<p>No x402 payments yet.</p>"}`;
-}
-
-export function landingHtml(opts: { network: string; payTo: string; cities: string[]; mainnet: boolean; baseUrl: string; status?: AgentStatus | null; ledger?: Ledger | null; basePayments?: boolean }) {
-  const { network, payTo, cities, mainnet, baseUrl, status, ledger, basePayments } = opts;
+export function landingHtml(opts: { network: string; payTo: string; cities: string[]; mainnet: boolean; baseUrl: string; status?: unknown; ledger?: unknown; basePayments?: boolean }) {
+  const { network, payTo, cities, mainnet, baseUrl, basePayments } = opts;
   const tokens = mainnet ? "USDC or USDT" : "USDC";
   // Paid HTTP routes (briefing, market brief, signals) take Base USDC first when enabled.
   const paidTokens = basePayments ? "USDC on Base, or USDC or USDT on Celo" : tokens;
@@ -160,7 +90,7 @@ ${mainnet ? '<span class="badge">ERC-8004 agent #10170</span>' : ""}
 <div class="grid">
 <div class="card"><h3>Weather briefing</h3><div class="price">$0.01 ${paidTokens}</div><p>Two-day briefing for one of ${cities.length} cities: current temperature, highs, lows and rain.</p><p style="margin-top:10px"><code>GET /briefing?city=NYC</code></p></div>
 <div class="card"><h3>Market brief</h3><div class="price">$0.03 ${paidTokens}</div><p>Polymarket temperature brief at the station the market settles on, with bracket prices.</p><p style="margin-top:10px"><code>GET /market-brief?city=NYC</code></p></div>
-<div class="card"><h3>Agent vs Market</h3><div class="price">$0.02 to $0.05</div><p>Agent probability, market probability and edge for one market or every active market.</p><p style="margin-top:10px"><code>GET /signal/weather-markets</code></p></div>
+<div class="card"><h3>Agent vs Market</h3><div class="price">$0.02 to $0.05</div><p>Agent probability, market probability and their difference for one market or every active market.</p><p style="margin-top:10px"><code>GET /signal/weather-markets</code></p></div>
 </div>
 <p style="margin-top:12px">Signals are an experiment, not financial advice. Not affiliated with Polymarket.</p>
 
@@ -171,12 +101,9 @@ ${mainnet ? '<span class="badge">ERC-8004 agent #10170</span>' : ""}
 curl -s ${base}/sample</pre>
 </div>
 
-${statusSection(status, mainnet)}
-
-${ledgerSection(ledger, mainnet)}
 
 <footer>
-<p>Weather data: US National Weather Service and MET Norway (CC BY 4.0). Payments to <span class="mono">${esc(payTo)}</span> on <code>${esc(network)}</code>. Built by <a href="https://github.com/pedieth" rel="noopener">pedi</a>. <a href="/terms">Terms and support</a>.</p>
+<p>Weather data: US National Weather Service and MET Norway (CC BY 4.0). Payments to <span class="mono">${esc(payTo)}</span> on ${basePayments ? "Base and Celo" : `<code>${esc(network)}</code>`}. Built by <a href="https://github.com/pedieth" rel="noopener">pedi</a>. <a href="/terms">Terms and support</a>.</p>
 </footer>
 </main>
 </body>

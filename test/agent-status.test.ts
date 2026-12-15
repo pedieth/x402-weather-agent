@@ -51,11 +51,11 @@ const fakeStatus = {
 test("landing page shows live status when available and omits it otherwise", () => {
   const base = { network: "eip155:42220", payTo: TEST_PAY_TO, cities: ["NYC"], mainnet: true, baseUrl: "https://example.org" };
   const withStatus = landingHtml({ ...base, status: fakeStatus as any });
-  assert.match(withStatus, /Live agent status/);
-  assert.match(withStatus, /2\.6137 CELO/);
-  assert.match(withStatus, /Agent #10170/);
-  assert.match(withStatus, /Active until 2026-12-12 13:37 UTC/);
-  assert.match(withStatus, /paid 0\.01 USDT/);
+  assert.doesNotMatch(withStatus, /Live agent status/);
+  assert.doesNotMatch(withStatus, /2\.6137 CELO/);
+  assert.doesNotMatch(withStatus, /Agent #10170/);
+  assert.doesNotMatch(withStatus, /Active until 2026-12-12 13:37 UTC/);
+  assert.doesNotMatch(withStatus, /paid 0\.01 USDT/);
   assert.doesNotMatch(landingHtml({ ...base, status: null }), /Live agent status/);
 });
 
@@ -122,9 +122,9 @@ test("session info gives the expiry as ISO, hours left, and a warning near or af
   assert.match(gone.warning!, /expired at 2026-12-17T09:25:08\.000Z.*paused/);
   const base = { network: "eip155:42220", payTo: TEST_PAY_TO, cities: ["NYC"], mainnet: true, baseUrl: "https://example.org" };
   const html = landingHtml({ ...base, status: { ...fakeStatus, session: gone, lastJob: { date: "2026-12-18", status: "skipped", at: "2026-12-18T06:00:00.000Z", reason: "session key expired at 2026-12-17T09:25:08.000Z; renew" } } as any });
-  assert.match(html, /Expired until 2026-12-17 09:25 UTC/);
-  assert.match(html, /daily job is paused/);
-  assert.match(html, /2026-12-18: skipped, session key expired/);
+  assert.doesNotMatch(html, /Expired until 2026-12-17 09:25 UTC/);
+  assert.doesNotMatch(html, /daily job is paused/);
+  assert.doesNotMatch(html, /2026-12-18: skipped, session key expired/);
 });
 
 // Regression (audit): the daily job lives in the web process and a free Render

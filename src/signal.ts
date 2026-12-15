@@ -1,6 +1,6 @@
 // Weather Agent vs Market: the agent's own probability for every outcome of the
 // active Polymarket "Highest temperature in <city> on <date>" markets, next to
-// the market's implied probability, and the edge between them.
+// the market's implied probability, and the difference between them.
 //
 // Model ("station-blend-gauss-v2"; the math is in src/model-v2.ts, v1's
 // functions are kept below for the backtest in scripts/backtest.ts):
@@ -275,7 +275,9 @@ export interface OutcomeSignal {
   yesPrice: number | null;
   bestBid: number | null;
   bestAsk: number | null;
-  edge: number | null; // agentProbability - marketProbability
+  model_minus_market: number | null; // agentProbability - marketProbability
+  /** @deprecated Use model_minus_market. Kept one version for compatibility. */
+  edge: number | null;
 }
 
 export interface MarketSignal {
@@ -294,14 +296,24 @@ export interface MarketSignal {
   // local days (0 = the market's own day), all in the market unit.
   forecast: { high: number; sources: Record<string, number>; sigma: number; lead: number; unit: Unit };
   outcomes: OutcomeSignal[];
+  largest_difference: { label: string; model_minus_market: number; agentProbability: number; marketProbability: number } | null;
+  /** @deprecated Use largest_difference. Kept one version for compatibility. */
   bestEdge: { label: string; edge: number; agentProbability: number; marketProbability: number } | null;
   warnings: string[];
 }
+
+export const MODEL_TRACK_RECORD = {
+  backtest_period: "2026-12-01 to 2026-12-12",
+  model_brier: 0.605,
+  market_brier: 0.477,
+  note: "Backtest only. The market scored better than the model in this period. not a trading signal",
+} as const;
 
 export interface SignalReport {
   generatedAt: string;
   model: string;
   method: string;
+  model_track_record: typeof MODEL_TRACK_RECORD;
   markets: MarketSignal[];
   skipped: { marketId: string; reason: string }[];
   sources: string[];
@@ -510,7 +522,7 @@ export function signalForMarket(args: {
   const sigma = model.sigma;
   const agent = normalize(model.probabilities);
   const market = impliedProbabilities(brackets.map((b) => b.yesPrice));
-  if (!market) warnings.push("market prices incomplete; no edge computed");
+  if (!market) warnings.push("market prices incomplete; no difference computed");
   const outcomes: OutcomeSignal[] = brackets.map((b, i) => ({
     label: b.label,
     low: b.low,
@@ -520,10 +532,12 @@ export function signalForMarket(args: {
     yesPrice: b.yesPrice,
     bestBid: b.bestBid,
     bestAsk: b.bestAsk,
+    model_minus_market: market ? round4(agent[i] - market[i]) : null,
     edge: market ? round4(agent[i] - market[i]) : null,
   }));
-  let bestEdge: MarketSignal["bestEdge"] = null;
-  for (const o of outcomes) if (o.edge !== null && o.edge > 0 && (!bestEdge || o.edge > bestEdge.edge)) bestEdge = { label: o.label, edge: o.edge, agentProbability: o.agentProbability, marketProbability: o.marketProbability! };
+  let largest: MarketSignal["largest_difference"] = null;
+  for (const o of outcomes) if (o.model_minus_market !== null && o.model_minus_market > 0 && (!largest || o.model_minus_market > largest.model_minus_market)) largest = { label: o.label, model_minus_market: o.model_minus_market, agentProbability: o.agentProbability, marketProbability: o.marketProbability! };
+  const bestEdge = largest ? { label: largest.label, edge: largest.model_minus_market, agentProbability: largest.agentProbability, marketProbability: largest.marketProbability } : null;
   const mean = members.reduce((s, m) => s + m.value * m.weight, 0) / members.reduce((s, m) => s + m.weight, 0);
   const perSource = Object.fromEntries(sources.filter((s) => typeof s.highs[date] === "number").map((s) => [s.source, Math.round((unit === "F" ? cToF(s.highs[date]) : s.highs[date]) * 10) / 10]));
   return {
@@ -541,6 +555,7 @@ export function signalForMarket(args: {
       observedHigh,
       forecast: { high: Math.round(mean * 10) / 10, sources: perSource, sigma: Math.round(sigma * 100) / 100, lead, unit },
       outcomes,
+      largest_difference: largest,
       bestEdge,
       warnings,
     },
@@ -548,7 +563,7 @@ export function signalForMarket(args: {
 }
 
 export const METHOD =
-  "Equal-weight mixture of normals around each source's forecast high at the settlement station (MET Norway for every city, plus the US National Weather Service for US stations), each corrected by the station's calibrated mean error for that source and lead and dressed with its calibrated error sigma (global defaults where history is thin); whole-degree outcomes integrated over [low-0.5, high+0.5). Same day, once routine METARs show a high so far: final high = max(observed, rest-of-day high), the rest-of-day high centred on the hourly forecast for the hours left (nudged by the latest observation's gap to the forecast) with a sigma that shrinks after the usual afternoon peak; outcomes below the observed high get zero. Probabilities floored at 0.1% and renormalised. Market probability = YES prices normalised to sum 1. edge = agent - market.";
+  "Equal-weight mixture of normals around each source's forecast high at the settlement station (MET Norway for every city, plus the US National Weather Service for US stations), each corrected by the station's calibrated mean error for that source and lead and dressed with its calibrated error sigma (global defaults where history is thin); whole-degree outcomes integrated over [low-0.5, high+0.5). Same day, once routine METARs show a high so far: final high = max(observed, rest-of-day high), the rest-of-day high centred on the hourly forecast for the hours left (nudged by the latest observation's gap to the forecast) with a sigma that shrinks after the usual afternoon peak; outcomes below the observed high get zero. Probabilities floored at 0.1% and renormalised. Market probability = YES prices normalised to sum 1. model_minus_market = agent - market.";
 
 export async function buildSignals(deps: SignalDeps = {}, only?: { city: string; date: string }): Promise<SignalReport> {
   const doFetch = deps.fetch ?? fetch;
@@ -593,6 +608,7 @@ export async function buildSignals(deps: SignalDeps = {}, only?: { city: string;
     generatedAt: new Date(now).toISOString(),
     model: MODEL_ID,
     method: METHOD,
+    model_track_record: MODEL_TRACK_RECORD,
     markets,
     skipped,
     sources: ["MET Norway Locationforecast 2.0 (CC BY 4.0)", "US National Weather Service forecast (public domain, US stations)", "Polymarket gamma API (outcomes and prices)", "aviationweather.gov METAR (same-day observed high)"],
