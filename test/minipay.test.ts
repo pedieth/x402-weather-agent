@@ -131,7 +131,7 @@ test("rejects bad input before any chain read", async () => {
   const c = chainFor(hash(4), {});
   const app = appWith(c.reader);
   assert.equal((await redeem(app, { tx: "0x1234", city: "NYC" })).status, 400);
-  assert.equal((await redeem(app, { tx: hash(4), city: "Atlantis" })).status, 400);
+  assert.equal((await redeem(app, { tx: hash(4), city: "Gotham" })).status, 400);
   assert.equal((await app.request("/minipay/briefing", { method: "POST", body: "not json" })).status, 400);
   assert.deepEqual(c.calls, { tx: 0, receipt: 0, block: 0 });
 });

@@ -231,7 +231,7 @@ test("Paris: MET Norway in Celsius, never NWS", async () => {
 });
 
 test("unknown city is rejected without any network call", async () => {
-  await assert.rejects(() => buildBriefing("Atlantis"), /unknown city/);
+  await assert.rejects(() => buildBriefing("Gotham"), /unknown city/);
   assert.equal(seen.length, 0);
 });
 

@@ -4,13 +4,20 @@
 //   api.weather.gov - US National Weather Service, public domain
 //   api.met.no      - MET Norway, NLOD 2.0 / CC BY 4.0, commercial use with attribution
 //   aviationweather.gov - NOAA Aviation Weather Center (METAR observations for
-//                     /market-brief), US government work, public domain
+//                     /market-brief and /settlement), US government work, public domain
+//   data.weather.gov.hk - Hong Kong Observatory open data (free /settlement for
+//                     the Hong Kong market, which settles on HKO), DATA.GOV.HK
+//                     terms allow commercial use with attribution
+//   mesonet.agron.iastate.edu - Iowa Environmental Mesonet METAR archive, a
+//                     fallback for the same public-domain METARs (free /settlement)
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
-const ALLOWED_WEATHER_HOSTS = new Set(["api.weather.gov", "api.met.no", "aviationweather.gov"]);
+const ALLOWED_WEATHER_HOSTS = new Set(["api.weather.gov", "api.met.no", "aviationweather.gov", "data.weather.gov.hk", "mesonet.agron.iastate.edu",
+  // Shown as the Hong Kong market's resolution-source link, never fetched.
+  "www.weather.gov.hk"]);
 // This service's own hosts: they match the name pattern but are not data sources.
 const OWN_HOSTS = new Set(["x402-weather-agent.onrender.com"]);
 // Hosts that look like a weather data provider by name, plus known providers.

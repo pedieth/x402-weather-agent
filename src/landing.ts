@@ -59,21 +59,22 @@ export function landingHtml(opts: { network: string; payTo: string; cities: stri
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>x402 Weather Agent</title>
-<meta name="description" content="Weather briefings and market signals for agents, paid per request over x402 on Base and Celo.">
+<meta name="description" content="Free Polymarket temperature settlement checker and any-city weather for agents, plus paid briefings over x402 on Base and Celo.">
 <style>
 ${PAGE_CSS}</style>
 </head>
 <body>
 <main>
 <h1>x402 Weather Agent</h1>
-<p>Weather briefings and temperature-market signals for agents. Pay per request over x402, no account and no API key.</p>
+<p>Weather and Polymarket temperature-market data for agents. Settlement facts for every market and weather for any city are free; briefings, market briefs and agent vs market probabilities are paid per request over x402, no account and no API key.</p>
 <div class="badges">
 <span class="badge"><b>Live</b> on ${basePayments ? "Base, Celo" : mainnet ? "Celo mainnet" : "Celo Sepolia"}</span>
 ${mainnet ? '<span class="badge">ERC-8004 agent #10170</span>' : ""}
 <span class="badge">x402 v2</span>
 </div>
 <div class="cta">
-<a class="btn primary" href="/sample">Free sample</a>
+<a class="btn primary" href="/settlement/today">Settlement checker (free)</a>
+<a class="btn" href="/weather?city=Lagos">Any-city weather (free)</a>
 <a class="btn" href="/scoreboard">Scoreboard</a>
 <a class="btn" href="/minipay">Pay from MiniPay</a>
 <a class="btn" href="https://github.com/pedieth/x402-weather-agent" rel="noopener">Source</a>
@@ -86,24 +87,31 @@ ${mainnet ? '<span class="badge">ERC-8004 agent #10170</span>' : ""}
 <div class="card"><p class="big">From $0.01</p><p>Per request in ${paidTokens}</p></div>
 </div>
 
-<h2>Products</h2>
+<h2>Free</h2>
 <div class="grid">
-<div class="card"><h3>Weather briefing</h3><div class="price">$0.01 ${paidTokens}</div><p>Two-day briefing for one of ${cities.length} cities: current temperature, highs, lows and rain.</p><p style="margin-top:10px"><code>GET /briefing?city=NYC</code></p></div>
+<div class="card"><h3>Settlement checker</h3><div class="price">Free</div><p>For every Polymarket highest-temperature market (about 50 cities): the station and rules it settles on, the observed max so far in the station's local day, brackets already ruled out, hours left, the favourite, data freshness and settlement risks.</p><p style="margin-top:10px"><code>GET /settlement/today</code><br><code>GET /settlement?city=London</code></p></div>
+<div class="card"><h3>Any-city weather</h3><div class="price">Free</div><p>Two-day forecast for any city name or lat/lon worldwide. MET Norway, with NWS first for US places. 30 requests a minute.</p><p style="margin-top:10px"><code>GET /weather?city=Lagos</code></p></div>
+</div>
+
+<h2>Paid</h2>
+<div class="grid">
+<div class="card"><h3>Weather briefing</h3><div class="price">$0.01 ${paidTokens}</div><p>The same two-day forecast for any city, as a paid x402 route without the free rate limit.</p><p style="margin-top:10px"><code>GET /briefing?city=NYC</code></p></div>
 <div class="card"><h3>Market brief</h3><div class="price">$0.03 ${paidTokens}</div><p>Polymarket temperature brief at the station the market settles on, with bracket prices.</p><p style="margin-top:10px"><code>GET /market-brief?city=NYC</code></p></div>
 <div class="card"><h3>Agent vs Market</h3><div class="price">$0.02 to $0.05</div><p>Agent probability, market probability and their difference for one market or every active market.</p><p style="margin-top:10px"><code>GET /signal/weather-markets</code></p></div>
 </div>
-<p style="margin-top:12px">Signals are an experiment, not financial advice. Not affiliated with Polymarket.</p>
+<p style="margin-top:12px">Agent vs market probabilities are an experiment: so far the market scores better than the agent (see the <a href="/scoreboard">scoreboard</a>). Not financial advice. Not affiliated with Polymarket.</p>
 
 <h2>For agents</h2>
 <div class="card">
-<p><code>POST /mcp</code> for MCP clients. Discovery at <a href="/.well-known/x402"><code>/.well-known/x402</code></a>, <a href="/openapi.json"><code>/openapi.json</code></a> and <a href="/llms.txt"><code>/llms.txt</code></a>. Cities: ${cities.map((c) => esc(c)).join(", ")}.</p>
-<pre style="margin-top:12px">curl -si "${base}/briefing?city=NYC" | grep -i payment-required
-curl -s ${base}/sample</pre>
+<p><code>POST /mcp</code> for MCP clients. Discovery at <a href="/.well-known/x402"><code>/.well-known/x402</code></a>, <a href="/openapi.json"><code>/openapi.json</code></a> and <a href="/llms.txt"><code>/llms.txt</code></a>. Briefings take any city; examples: ${cities.map((c) => esc(c)).join(", ")}.</p>
+<pre style="margin-top:12px">curl -s "${base}/settlement?city=London"
+curl -s "${base}/weather?city=Lagos"
+curl -si "${base}/briefing?city=NYC" | grep -i payment-required</pre>
 </div>
 
 
 <footer>
-<p>Weather data: US National Weather Service and MET Norway (CC BY 4.0). Payments to <span class="mono">${esc(payTo)}</span> on ${basePayments ? "Base and Celo" : `<code>${esc(network)}</code>`}. Built by <a href="https://github.com/pedieth" rel="noopener">pedi</a>. <a href="/terms">Terms and support</a>.</p>
+<p>Data: Polymarket gamma API, aviationweather.gov METAR, Hong Kong Observatory, US National Weather Service, MET Norway (CC BY 4.0), GeoNames (CC BY 4.0). Payments to <span class="mono">${esc(payTo)}</span> on ${basePayments ? "Base and Celo" : `<code>${esc(network)}</code>`}. Built by <a href="https://github.com/pedieth" rel="noopener">pedi</a>. <a href="/terms">Terms and support</a>.</p>
 </footer>
 </main>
 </body>

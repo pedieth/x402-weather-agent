@@ -1,0 +1,4002 @@
+[
+{
+"icaoId": "EGLC",
+"obsTime": 1797326400,
+"reportTime": "2026-12-15T09:20:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 150920Z AUTO 22010KT 9999 BKN028 13/10 Q1023",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797325200,
+"reportTime": "2026-12-15T09:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 150900Z AUTO 34016KT 9999 NCD 19/14 Q1008",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "KLGA",
+"obsTime": 1797324660,
+"reportTime": "2026-12-15T09:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KLGA 150851Z 17006KT 1SM -RA BR SCT005 SCT010 OVC015 16/15 A2958 RMK AO2 SFC VIS 1 1/2 SLP016 P0003 60004 T01560150 53010 $",
+"lat": 40.7794,
+"lon": -73.8803,
+"name": "New York/La Guardia Arpt, NY, US"
+},
+{
+"icaoId": "KORD",
+"obsTime": 1797324660,
+"reportTime": "2026-12-15T09:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KORD 150851Z 24004KT 10SM FEW045 BKN075 OVC200 00/M05 A2979 RMK AO2 SLP093 60000 T00001050 55000",
+"lat": 41.9602,
+"lon": -87.9316,
+"name": "Chicago/O'Hare Intl, IL, US"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797324600,
+"reportTime": "2026-12-15T09:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 150850Z AUTO 21008KT 9999 BKN018 BKN027 BKN032 13/10 Q1023",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "KLGA",
+"obsTime": 1797324120,
+"reportTime": "2026-12-15T08:42:00.000Z",
+"metarType": "SPECI",
+"rawOb": "SPECI KLGA 150842Z 17005KT 1SM -RA BR SCT005 SCT010 OVC015 16/15 A2958 RMK AO2 SFC VIS 1 1/2 P0002 T01560150 $",
+"lat": 40.7794,
+"lon": -73.8803,
+"name": "New York/La Guardia Arpt, NY, US"
+},
+{
+"icaoId": "KLGA",
+"obsTime": 1797323640,
+"reportTime": "2026-12-15T08:34:00.000Z",
+"metarType": "SPECI",
+"rawOb": "SPECI KLGA 150834Z 17005KT 1SM -RA BR BKN005 BKN010 OVC015 16/15 A2957 RMK AO2 SFC VIS 1 1/2 P0002 T01560150 $",
+"lat": 40.7794,
+"lon": -73.8803,
+"name": "New York/La Guardia Arpt, NY, US"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797323400,
+"reportTime": "2026-12-15T08:30:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 150830Z AUTO 34017KT 9999 NCD 19/15 Q1007",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797322800,
+"reportTime": "2026-12-15T08:20:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 150820Z AUTO 21010KT 170V240 9999 BKN018 OVC022 13/10 Q1022",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797321600,
+"reportTime": "2026-12-15T08:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 150800Z AUTO 34018G30KT 9999 NCD 18/15 Q1007",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "KLGA",
+"obsTime": 1797321060,
+"reportTime": "2026-12-15T08:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KLGA 150751Z 17007KT 1SM -RA BR SCT001 BKN003 OVC010 16/15 A2957 RMK AO2 SFC VIS 1 1/2 DZB20E46RAB46 SLP013 P0001 T01560150 $",
+"lat": 40.7794,
+"lon": -73.8803,
+"name": "New York/La Guardia Arpt, NY, US"
+},
+{
+"icaoId": "KORD",
+"obsTime": 1797321060,
+"reportTime": "2026-12-15T08:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KORD 150751Z 00000KT 10SM BKN060 BKN085 OVC200 00/M05 A2978 RMK AO2 SLP092 T00001050",
+"lat": 41.9602,
+"lon": -87.9316,
+"name": "Chicago/O'Hare Intl, IL, US"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797321000,
+"reportTime": "2026-12-15T08:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 150750Z AUTO 21007KT 180V250 9999 BKN016 OVC022 13/10 Q1022",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797319800,
+"reportTime": "2026-12-15T07:30:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 150730Z AUTO 33021G31KT 9999 NCD 19/15 Q1006",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "KLGA",
+"obsTime": 1797319440,
+"reportTime": "2026-12-15T07:24:00.000Z",
+"metarType": "SPECI",
+"rawOb": "SPECI KLGA 150724Z 16009KT 1SM -DZ BR SCT001 BKN003 OVC009 16/15 A2955 RMK AO2 SFC VIS 2 DZB20 P0000 T01560150 $",
+"lat": 40.7794,
+"lon": -73.8803,
+"name": "New York/La Guardia Arpt, NY, US"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797319200,
+"reportTime": "2026-12-15T07:20:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 150720Z AUTO 21008KT 160V230 9999 BKN018 OVC039 13/10 Q1022",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "KLGA",
+"obsTime": 1797318960,
+"reportTime": "2026-12-15T07:16:00.000Z",
+"metarType": "SPECI",
+"rawOb": "SPECI KLGA 150716Z 15008KT 1 1/2SM BR SCT002 BKN005 OVC009 16/15 A2955 RMK AO2 SFC VIS 6 T01560150",
+"lat": 40.7794,
+"lon": -73.8803,
+"name": "New York/La Guardia Arpt, NY, US"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797318000,
+"reportTime": "2026-12-15T07:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 150700Z AUTO 34021KT 9999 NCD 19/15 Q1007",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "KORD",
+"obsTime": 1797317460,
+"reportTime": "2026-12-15T07:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KORD 150651Z 25005KT 10SM OVC065 01/M04 A2979 RMK AO2 SLP095 SNE32 P0000 T00061044",
+"lat": 41.9602,
+"lon": -87.9316,
+"name": "Chicago/O'Hare Intl, IL, US"
+},
+{
+"icaoId": "KLGA",
+"obsTime": 1797317460,
+"reportTime": "2026-12-15T07:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KLGA 150651Z 18007KT 10SM BKN007 OVC012 17/16 A2955 RMK AO2 SLP005 RAE33 P0000 T01670161",
+"lat": 40.7794,
+"lon": -73.8803,
+"name": "New York/La Guardia Arpt, NY, US"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797317400,
+"reportTime": "2026-12-15T07:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 150650Z AUTO 21010KT 9999 BKN018 OVC036 13/10 Q1022",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "KLGA",
+"obsTime": 1797317220,
+"reportTime": "2026-12-15T06:47:00.000Z",
+"metarType": "SPECI",
+"rawOb": "SPECI KLGA 150647Z COR 18007KT 10SM BKN007 OVC009 17/16 A2955 RMK AO2 RAE33 P0000",
+"lat": 40.7794,
+"lon": -73.8803,
+"name": "New York/La Guardia Arpt, NY, US"
+},
+{
+"icaoId": "KORD",
+"obsTime": 1797316680,
+"reportTime": "2026-12-15T06:38:00.000Z",
+"metarType": "SPECI",
+"rawOb": "SPECI KORD 150638Z 24003KT 10SM OVC065 01/M04 A2979 RMK AO2 SNE32 P0000 T00061039",
+"lat": 41.9602,
+"lon": -87.9316,
+"name": "Chicago/O'Hare Intl, IL, US"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797316200,
+"reportTime": "2026-12-15T06:30:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 150630Z AUTO 34021G36KT 310V020 9999 FEW014/// 19/15 Q1007",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797315600,
+"reportTime": "2026-12-15T06:20:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 150620Z AUTO 22009KT 9999 BKN020 OVC025 13/09 Q1022",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797314400,
+"reportTime": "2026-12-15T06:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 150600Z AUTO 34023G33KT 9999 FEW013/// 19/16 Q1006",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "KORD",
+"obsTime": 1797313860,
+"reportTime": "2026-12-15T06:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KORD 150551Z 00000KT 9SM -SN BKN049 OVC070 01/M04 A2979 RMK AO2 SLP094 P0000 60000 T00061039 10017 20006 400221006 51006",
+"lat": 41.9602,
+"lon": -87.9316,
+"name": "Chicago/O'Hare Intl, IL, US"
+},
+{
+"icaoId": "KLGA",
+"obsTime": 1797313860,
+"reportTime": "2026-12-15T06:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KLGA 150551Z COR 18009KT 3SM -RA BR OVC005 17/16 A2955 RMK AO2 DZB03E44RAB44 SLP006 P0000 60111 T01670156 10178 20156 58022",
+"lat": 40.7794,
+"lon": -73.8803,
+"name": "New York/La Guardia Arpt, NY, US"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797313800,
+"reportTime": "2026-12-15T06:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 150550Z AUTO 21009KT 9999 OVC018 13/09 Q1022",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "KLGA",
+"obsTime": 1797313440,
+"reportTime": "2026-12-15T05:44:00.000Z",
+"metarType": "SPECI",
+"rawOb": "SPECI KLGA 150544Z 18010KT 3SM -RA BR OVC005 17/16 A2955 RMK AO2 DZB03E44RAB44 P0000 T01670161",
+"lat": 40.7794,
+"lon": -73.8803,
+"name": "New York/La Guardia Arpt, NY, US"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797312600,
+"reportTime": "2026-12-15T05:30:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 150530Z AUTO 34021G32KT 9999 BKN013/// 19/16 Q1006",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797312000,
+"reportTime": "2026-12-15T05:20:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 150520Z AUTO 22009KT 9999 OVC018 13/09 Q1022",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797310800,
+"reportTime": "2026-12-15T05:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 150500Z AUTO 34020G31KT 9999 BKN012/// 20/16 Q1006",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "KLGA",
+"obsTime": 1797310260,
+"reportTime": "2026-12-15T05:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KLGA 150451Z 18014G24KT 9SM BKN008 OVC012 17/16 A2957 RMK AO2 PK WND 18032/0401 RAE07 SLP012 P0000 T01720161 401780094",
+"lat": 40.7794,
+"lon": -73.8803,
+"name": "New York/La Guardia Arpt, NY, US"
+},
+{
+"icaoId": "KORD",
+"obsTime": 1797310260,
+"reportTime": "2026-12-15T05:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KORD 150451Z 29005KT 8SM -SN FEW025 SCT030 OVC045 01/M04 A2978 RMK AO2 SLP092 P0000 T00111044",
+"lat": 41.9602,
+"lon": -87.9316,
+"name": "Chicago/O'Hare Intl, IL, US"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797310200,
+"reportTime": "2026-12-15T05:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 150450Z AUTO 22009KT 190V250 9999 BKN019 OVC032 13/09 Q1022",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797309000,
+"reportTime": "2026-12-15T04:30:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 150430Z AUTO 35022G32KT 9999 BKN008/// 20/16 Q1006",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797308400,
+"reportTime": "2026-12-15T04:20:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 150420Z AUTO 22010KT 190V260 9999 OVC018 13/09 Q1022",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797307200,
+"reportTime": "2026-12-15T04:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 150400Z AUTO 36024KT 9999 BKN009/// BKN013/// 20/17 Q1006",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "KORD",
+"obsTime": 1797306660,
+"reportTime": "2026-12-15T04:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KORD 150351Z 35005KT 7SM -SN FEW020 BKN033 OVC047 01/M04 A2978 RMK AO2 SLP090 P0000 T00111044",
+"lat": 41.9602,
+"lon": -87.9316,
+"name": "Chicago/O'Hare Intl, IL, US"
+},
+{
+"icaoId": "KLGA",
+"obsTime": 1797306660,
+"reportTime": "2026-12-15T04:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KLGA 150351Z 18019G29KT 8SM -RA SCT009 SCT016 OVC025 17/16 A2960 RMK AO2 PK WND 19032/0258 SLP022 P0004 T01720161",
+"lat": 40.7794,
+"lon": -73.8803,
+"name": "New York/La Guardia Arpt, NY, US"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797306600,
+"reportTime": "2026-12-15T04:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 150350Z AUTO 22009KT 190V250 9999 OVC016 13/10 Q1022",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797305400,
+"reportTime": "2026-12-15T03:30:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 150330Z AUTO 36023KT 9999 BKN010/// BKN014/// 21/17 Q1006",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797304800,
+"reportTime": "2026-12-15T03:20:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 150320Z AUTO 23007KT 9999 OVC015 13/10 Q1022",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "KLGA",
+"obsTime": 1797303960,
+"reportTime": "2026-12-15T03:06:00.000Z",
+"metarType": "SPECI",
+"rawOb": "SPECI KLGA 150306Z 18015G32KT 4SM -RA BR SCT008 SCT016 OVC022 17/16 A2961 RMK AO2 PK WND 19032/0258 P0002 T01670156",
+"lat": 40.7794,
+"lon": -73.8803,
+"name": "New York/La Guardia Arpt, NY, US"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797303600,
+"reportTime": "2026-12-15T03:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 150300Z AUTO 35019KT 9999 SCT014/// 22/17 Q1006",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "KLGA",
+"obsTime": 1797303060,
+"reportTime": "2026-12-15T03:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KLGA 150251Z 18020G35KT 4SM -RA BR BKN009 BKN015 OVC021 17/16 A2961 RMK AO2 PK WND 18038/0213 SLP028 P0014 60107 T01670156 56068",
+"lat": 40.7794,
+"lon": -73.8803,
+"name": "New York/La Guardia Arpt, NY, US"
+},
+{
+"icaoId": "KORD",
+"obsTime": 1797303060,
+"reportTime": "2026-12-15T03:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KORD 150251Z 33007KT 9SM -SN FEW020 SCT033 OVC050 02/M05 A2977 RMK AO2 SLP087 P0000 60000 T00171050 55001",
+"lat": 41.9602,
+"lon": -87.9316,
+"name": "Chicago/O'Hare Intl, IL, US"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797303000,
+"reportTime": "2026-12-15T03:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 150250Z AUTO 23007KT 200V260 9999 OVC016 13/10 Q1022",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "KLGA",
+"obsTime": 1797302880,
+"reportTime": "2026-12-15T02:48:00.000Z",
+"metarType": "SPECI",
+"rawOb": "SPECI KLGA 150248Z 18020G35KT 5SM -RA BR BKN009 BKN015 OVC021 17/16 A2962 RMK AO2 PK WND 18038/0213 P0014",
+"lat": 40.7794,
+"lon": -73.8803,
+"name": "New York/La Guardia Arpt, NY, US"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797301800,
+"reportTime": "2026-12-15T02:30:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 150230Z AUTO 35022G33KT 9999 SCT014/// 22/17 Q1006",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797301200,
+"reportTime": "2026-12-15T02:20:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 150220Z AUTO 22008KT 200V270 9999 OVC016 13/10 Q1022",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "KLGA",
+"obsTime": 1797300960,
+"reportTime": "2026-12-15T02:16:00.000Z",
+"metarType": "SPECI",
+"rawOb": "SPECI KLGA 150216Z 17022G38KT 2 1/2SM RA BR BKN007 OVC012 17/16 A2963 RMK AO2 PK WND 18038/0213 P0007 T01670156",
+"lat": 40.7794,
+"lon": -73.8803,
+"name": "New York/La Guardia Arpt, NY, US"
+},
+{
+"icaoId": "KORD",
+"obsTime": 1797300840,
+"reportTime": "2026-12-15T02:14:00.000Z",
+"metarType": "SPECI",
+"rawOb": "SPECI KORD 150214Z 34006KT 6SM -SN BR SCT021 BKN033 OVC050 02/M06 A2977 RMK AO2 P0000 T00171061",
+"lat": 41.9602,
+"lon": -87.9316,
+"name": "Chicago/O'Hare Intl, IL, US"
+},
+{
+"icaoId": "KORD",
+"obsTime": 1797300060,
+"reportTime": "2026-12-15T02:01:00.000Z",
+"metarType": "SPECI",
+"rawOb": "SPECI KORD 150201Z 00000KT 3SM -SN BR BKN020 BKN032 OVC050 02/M02 A2977 RMK AO2 P0000 T00171017",
+"lat": 41.9602,
+"lon": -87.9316,
+"name": "Chicago/O'Hare Intl, IL, US"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797300000,
+"reportTime": "2026-12-15T02:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 150200Z AUTO 35021KT 9999 BKN014/// 22/17 Q1007",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "KLGA",
+"obsTime": 1797299460,
+"reportTime": "2026-12-15T02:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KLGA 150151Z 15015G27KT 1 3/4SM RA BR BKN007 OVC012 17/16 A2964 RMK AO2 PK WND 14033/0116 SLP036 P0037 T01720156",
+"lat": 40.7794,
+"lon": -73.8803,
+"name": "New York/La Guardia Arpt, NY, US"
+},
+{
+"icaoId": "KORD",
+"obsTime": 1797299460,
+"reportTime": "2026-12-15T02:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KORD 150151Z 32004KT 7SM -SN SCT023 BKN033 OVC050 02/M02 A2976 RMK AO2 SLP084 P0000 T00171017",
+"lat": 41.9602,
+"lon": -87.9316,
+"name": "Chicago/O'Hare Intl, IL, US"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797299400,
+"reportTime": "2026-12-15T02:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 150150Z AUTO 23007KT 190V250 9999 OVC015 13/10 Q1022",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "KLGA",
+"obsTime": 1797298380,
+"reportTime": "2026-12-15T01:33:00.000Z",
+"metarType": "SPECI",
+"rawOb": "SPECI KLGA 150133Z 14017G30KT 1 3/4SM +RA BR BKN007 OVC012 16/16 A2965 RMK AO2 PK WND 14033/0116 PRESFR P0029 T01610156",
+"lat": 40.7794,
+"lon": -73.8803,
+"name": "New York/La Guardia Arpt, NY, US"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797298200,
+"reportTime": "2026-12-15T01:30:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 150130Z AUTO 36021G31KT 9999 BKN013/// 22/17 Q1007",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797297600,
+"reportTime": "2026-12-15T01:20:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 150120Z AUTO 23010KT 190V250 9999 OVC016 13/10 Q1022",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797296400,
+"reportTime": "2026-12-15T01:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 150100Z AUTO 35019G31KT 9999 OVC010/// 21/17 Q1007",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "KLGA",
+"obsTime": 1797296400,
+"reportTime": "2026-12-15T01:00:00.000Z",
+"metarType": "SPECI",
+"rawOb": "SPECI KLGA 150100Z 13014G27KT 1 3/4SM +RA BR BKN008 OVC014 16/15 A2970 RMK AO2 PK WND 13027/0056 PRESFR P0007 T01610150",
+"lat": 40.7794,
+"lon": -73.8803,
+"name": "New York/La Guardia Arpt, NY, US"
+},
+{
+"icaoId": "KLGA",
+"obsTime": 1797296280,
+"reportTime": "2026-12-15T00:58:00.000Z",
+"metarType": "SPECI",
+"rawOb": "SPECI KLGA 150058Z 13014G27KT 1 3/4SM +RA BR SCT008 OVC014 16/15 A2971 RMK AO2 PK WND 13027/0056 PRESFR P0005 T01610150",
+"lat": 40.7794,
+"lon": -73.8803,
+"name": "New York/La Guardia Arpt, NY, US"
+},
+{
+"icaoId": "KORD",
+"obsTime": 1797295860,
+"reportTime": "2026-12-15T01:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KORD 150051Z 04008KT 10SM -SN BKN033 BKN048 OVC065 02/M02 A2977 RMK AO2 SNB08 SLP089 P0000 T00171017",
+"lat": 41.9602,
+"lon": -87.9316,
+"name": "Chicago/O'Hare Intl, IL, US"
+},
+{
+"icaoId": "KLGA",
+"obsTime": 1797295860,
+"reportTime": "2026-12-15T01:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KLGA 150051Z 13014G25KT 2 1/2SM +RA BR SCT008 OVC014 16/15 A2972 RMK AO2 PK WND 13028/0029 PRESFR SLP063 P0056 T01610150",
+"lat": 40.7794,
+"lon": -73.8803,
+"name": "New York/La Guardia Arpt, NY, US"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797295800,
+"reportTime": "2026-12-15T01:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 150050Z AUTO 22009KT 190V260 9999 OVC015 13/10 Q1022",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797294600,
+"reportTime": "2026-12-15T00:30:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 150030Z AUTO 34020G32KT 9999 BKN010/// 21/17 Q1008",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797294000,
+"reportTime": "2026-12-15T00:20:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 150020Z AUTO 23009KT 9999 BKN015 OVC021 13/10 Q1022",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "KORD",
+"obsTime": 1797293340,
+"reportTime": "2026-12-15T00:09:00.000Z",
+"metarType": "SPECI",
+"rawOb": "SPECI KORD 150009Z 06010KT 9SM -SN FEW025 BKN037 OVC070 02/M03 A2978 RMK AO2 SNB08 P0000 T00171028",
+"lat": 41.9602,
+"lon": -87.9316,
+"name": "Chicago/O'Hare Intl, IL, US"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797292800,
+"reportTime": "2026-12-15T00:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 150000Z AUTO 34022KT 9999 OVC009/// 21/17 Q1008",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "KORD",
+"obsTime": 1797292260,
+"reportTime": "2026-12-15T00:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KORD 142351Z 06008KT 10SM FEW022 BKN038 OVC075 02/M03 A2977 RMK AO2 SLP088 60000 T00171028 10022 20000 51010",
+"lat": 41.9602,
+"lon": -87.9316,
+"name": "Chicago/O'Hare Intl, IL, US"
+},
+{
+"icaoId": "KLGA",
+"obsTime": 1797292260,
+"reportTime": "2026-12-15T00:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KLGA 142351Z 14012G26KT 100V160 2 1/2SM +RA BR BKN009 BKN019 OVC029 17/16 A2982 RMK AO2 PK WND 14032/2306 SLP096 P0030 60053 T01720156 10172 20150 58044",
+"lat": 40.7794,
+"lon": -73.8803,
+"name": "New York/La Guardia Arpt, NY, US"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797292200,
+"reportTime": "2026-12-15T00:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 142350Z AUTO 22007KT 9999 FEW018 OVC023 13/10 Q1022",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "KLGA",
+"obsTime": 1797292020,
+"reportTime": "2026-12-14T23:47:00.000Z",
+"metarType": "SPECI",
+"rawOb": "SPECI KLGA 142347Z 14011G26KT 2 1/2SM +RA BR SCT009 BKN013 OVC039 17/16 A2982 RMK AO2 PK WND 14032/2306 P0027",
+"lat": 40.7794,
+"lon": -73.8803,
+"name": "New York/La Guardia Arpt, NY, US"
+},
+{
+"icaoId": "KLGA",
+"obsTime": 1797291720,
+"reportTime": "2026-12-14T23:42:00.000Z",
+"metarType": "SPECI",
+"rawOb": "SPECI KLGA 142342Z 13013G26KT 3SM +RA BR SCT011 BKN019 OVC043 17/15 A2981 RMK AO2 PK WND 14032/2306 P0023 T01670150",
+"lat": 40.7794,
+"lon": -73.8803,
+"name": "New York/La Guardia Arpt, NY, US"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797291000,
+"reportTime": "2026-12-14T23:30:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 142330Z AUTO 35020KT 9999 OVC007/// 20/17 Q1008",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "KLGA",
+"obsTime": 1797290640,
+"reportTime": "2026-12-14T23:24:00.000Z",
+"metarType": "SPECI",
+"rawOb": "SPECI KLGA 142324Z 12016G27KT 4SM +RA BR SCT011 SCT020 OVC045 17/15 A2983 RMK AO2 PK WND 14032/2306 PRESFR P0012 T01670150",
+"lat": 40.7794,
+"lon": -73.8803,
+"name": "New York/La Guardia Arpt, NY, US"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797290400,
+"reportTime": "2026-12-14T23:20:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 142320Z AUTO 23009KT 200V260 9999 OVC023 13/10 Q1021",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797289200,
+"reportTime": "2026-12-14T23:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 142300Z AUTO 35021KT 9999 OVC006/// 19/17 Q1008",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "KORD",
+"obsTime": 1797288660,
+"reportTime": "2026-12-14T23:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KORD 142251Z 04012KT 10SM FEW025 BKN033 OVC050 02/M03 A2977 RMK AO2 SNE51 SLP086 P0000 T00171028",
+"lat": 41.9602,
+"lon": -87.9316,
+"name": "Chicago/O'Hare Intl, IL, US"
+},
+{
+"icaoId": "KLGA",
+"obsTime": 1797288660,
+"reportTime": "2026-12-14T23:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KLGA 142251Z 14012G25KT 4SM RA BR BKN011 BKN014 OVC027 17/15 A2988 RMK AO2 PK WND 14026/2209 SLP118 P0017 T01670150",
+"lat": 40.7794,
+"lon": -73.8803,
+"name": "New York/La Guardia Arpt, NY, US"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797288600,
+"reportTime": "2026-12-14T23:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 142250Z AUTO 23011KT 9999 BKN021 13/09 Q1021",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "KLGA",
+"obsTime": 1797287640,
+"reportTime": "2026-12-14T22:34:00.000Z",
+"metarType": "SPECI",
+"rawOb": "SPECI KLGA 142234Z 15010G17KT 110V180 3SM +RA BR BKN013 BKN027 OVC080 17/14 A2988 RMK AO2 PK WND 14026/2209 P0005 T01670144",
+"lat": 40.7794,
+"lon": -73.8803,
+"name": "New York/La Guardia Arpt, NY, US"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797287400,
+"reportTime": "2026-12-14T22:30:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 142230Z AUTO 36019KT 9999 OVC006/// 19/17 Q1008",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797286800,
+"reportTime": "2026-12-14T22:20:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 142220Z AUTO 23010KT 9999 BKN019 13/09 Q1021",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797285600,
+"reportTime": "2026-12-14T22:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 142200Z AUTO 01020KT 9999 OVC007/// 19/17 Q1008",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "KORD",
+"obsTime": 1797285060,
+"reportTime": "2026-12-14T22:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KORD 142151Z 06012G24KT 9SM -SN FEW025 BKN038 OVC065 02/M05 A2976 RMK AO2 SNE26B47 SLP082 P0000 T00221050",
+"lat": 41.9602,
+"lon": -87.9316,
+"name": "Chicago/O'Hare Intl, IL, US"
+},
+{
+"icaoId": "KLGA",
+"obsTime": 1797285060,
+"reportTime": "2026-12-14T22:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KLGA 142151Z 14010G18KT 10SM -RA FEW040 SCT075 OVC095 16/14 A2990 RMK AO2 RAE28B47 SLP123 P0000 T01610139",
+"lat": 40.7794,
+"lon": -73.8803,
+"name": "New York/La Guardia Arpt, NY, US"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797285000,
+"reportTime": "2026-12-14T22:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 142150Z AUTO 23009KT 9999 OVC018 13/09 Q1021",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797283800,
+"reportTime": "2026-12-14T21:30:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 142130Z AUTO 35016G27KT 300V020 9999 OVC008/// 19/17 Q1009",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "KORD",
+"obsTime": 1797283680,
+"reportTime": "2026-12-14T21:28:00.000Z",
+"metarType": "SPECI",
+"rawOb": "SPECI KORD 142128Z 02014G23KT 10SM FEW025 BKN038 OVC065 02/M05 A2976 RMK AO2 SNE26 P0000 T00171050",
+"lat": 41.9602,
+"lon": -87.9316,
+"name": "Chicago/O'Hare Intl, IL, US"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797283200,
+"reportTime": "2026-12-14T21:20:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 142120Z AUTO 23010KT 200V260 9999 BKN020 OVC025 12/09 Q1021",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "KORD",
+"obsTime": 1797282180,
+"reportTime": "2026-12-14T21:03:00.000Z",
+"metarType": "SPECI",
+"rawOb": "SPECI KORD 142103Z 01010KT 7SM -SN SCT020 BKN031 OVC039 01/M03 A2976 RMK AO2 P0000 T00111033",
+"lat": 41.9602,
+"lon": -87.9316,
+"name": "Chicago/O'Hare Intl, IL, US"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797282000,
+"reportTime": "2026-12-14T21:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 142100Z AUTO 36022G32KT 9999 OVC008/// 19/17 Q1008",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "KORD",
+"obsTime": 1797281460,
+"reportTime": "2026-12-14T21:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KORD 142051Z 02012KT 4SM -SN BR BKN020 OVC032 01/M03 A2974 RMK AO2 SLP077 P0000 60000 T00061028 58021",
+"lat": 41.9602,
+"lon": -87.9316,
+"name": "Chicago/O'Hare Intl, IL, US"
+},
+{
+"icaoId": "KLGA",
+"obsTime": 1797281460,
+"reportTime": "2026-12-14T21:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KLGA 142051Z 17010KT 10SM -RA FEW038 SCT055 OVC070 15/13 A2995 RMK AO2 SLP140 P0004 60006 T01500133 58039",
+"lat": 40.7794,
+"lon": -73.8803,
+"name": "New York/La Guardia Arpt, NY, US"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797281400,
+"reportTime": "2026-12-14T21:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 142050Z AUTO 23011KT 9999 OVC020 12/09 Q1021",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797280200,
+"reportTime": "2026-12-14T20:30:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 142030Z AUTO 35019KT 9999 OVC007/// 18/17 Q1008",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797279600,
+"reportTime": "2026-12-14T20:20:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 142020Z AUTO 23009KT 190V260 9999 OVC021 12/08 Q1021",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797278400,
+"reportTime": "2026-12-14T20:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 142000Z AUTO 35021G38KT 320V020 7000 -RA OVC009/// 18/17 Q1008",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "KORD",
+"obsTime": 1797277860,
+"reportTime": "2026-12-14T20:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KORD 141951Z 04012KT 3SM -SN BR OVC024 00/M02 A2978 RMK AO2 SLP090 P0000 T00001022",
+"lat": 41.9602,
+"lon": -87.9316,
+"name": "Chicago/O'Hare Intl, IL, US"
+},
+{
+"icaoId": "KLGA",
+"obsTime": 1797277860,
+"reportTime": "2026-12-14T20:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KLGA 141951Z 18013G22KT 10SM -RA FEW030 SCT050 OVC090 16/13 A3000 RMK AO2 SLP157 P0000 T01560133",
+"lat": 40.7794,
+"lon": -73.8803,
+"name": "New York/La Guardia Arpt, NY, US"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797277800,
+"reportTime": "2026-12-14T20:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 141950Z AUTO 23010KT 9999 OVC022 13/08 Q1021",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "KORD",
+"obsTime": 1797277740,
+"reportTime": "2026-12-14T19:49:00.000Z",
+"metarType": "SPECI",
+"rawOb": "SPECI KORD 141949Z 04013KT 3SM -SN BR OVC024 00/M02 A2978 RMK AO2 P0000",
+"lat": 41.9602,
+"lon": -87.9316,
+"name": "Chicago/O'Hare Intl, IL, US"
+},
+{
+"icaoId": "KORD",
+"obsTime": 1797276840,
+"reportTime": "2026-12-14T19:34:00.000Z",
+"metarType": "SPECI",
+"rawOb": "SPECI KORD 141934Z 04011KT 2 1/2SM -SN BR OVC025 00/M02 A2978 RMK AO2 P0000 T00001022",
+"lat": 41.9602,
+"lon": -87.9316,
+"name": "Chicago/O'Hare Intl, IL, US"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797276600,
+"reportTime": "2026-12-14T19:30:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 141930Z AUTO 36025G38KT 4700 -RA HZ BKN010/// 18/16 Q1009",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797276000,
+"reportTime": "2026-12-14T19:20:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 141920Z AUTO 23010KT 9999 BKN024 12/08 Q1021",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "KORD",
+"obsTime": 1797275100,
+"reportTime": "2026-12-14T19:05:00.000Z",
+"metarType": "SPECI",
+"rawOb": "SPECI KORD 141905Z 05015G25KT 1 1/2SM -SN OVC028 01/M04 A2980 RMK AO2 P0000 T00111039",
+"lat": 41.9602,
+"lon": -87.9316,
+"name": "Chicago/O'Hare Intl, IL, US"
+},
+{
+"icaoId": "KORD",
+"obsTime": 1797274800,
+"reportTime": "2026-12-14T19:00:00.000Z",
+"metarType": "SPECI",
+"rawOb": "SPECI KORD 141900Z 02017G24KT 2SM -SN BKN030 OVC038 01/M04 A2980 RMK AO2 P0000 T00111039",
+"lat": 41.9602,
+"lon": -87.9316,
+"name": "Chicago/O'Hare Intl, IL, US"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797274800,
+"reportTime": "2026-12-14T19:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 141900Z AUTO 35024G39KT 8000 OVC008/// 18/16 Q1009",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "KLGA",
+"obsTime": 1797274260,
+"reportTime": "2026-12-14T19:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KLGA 141851Z 15012G21KT 8SM -RA FEW032 SCT046 OVC080 16/13 A3002 RMK AO2 SLP165 P0002 T01560133",
+"lat": 40.7794,
+"lon": -73.8803,
+"name": "New York/La Guardia Arpt, NY, US"
+},
+{
+"icaoId": "KORD",
+"obsTime": 1797274260,
+"reportTime": "2026-12-14T19:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KORD 141851Z 02015G24KT 6SM -SN OVC034 01/M04 A2981 RMK AO2 SLP099 P0000 T00111044",
+"lat": 41.9602,
+"lon": -87.9316,
+"name": "Chicago/O'Hare Intl, IL, US"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797274200,
+"reportTime": "2026-12-14T19:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 141850Z AUTO 24010KT 200V260 9999 OVC024 12/08 Q1021",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797273000,
+"reportTime": "2026-12-14T18:30:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 141830Z AUTO 36023G35KT 9999 OVC008/// 17/16 Q1009",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797272400,
+"reportTime": "2026-12-14T18:20:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 141820Z AUTO 24012KT 9999 OVC023 12/08 Q1020",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "KLGA",
+"obsTime": 1797272040,
+"reportTime": "2026-12-14T18:14:00.000Z",
+"metarType": "SPECI",
+"rawOb": "SPECI KLGA 141814Z 16010KT 7SM -RA SCT032 BKN046 OVC080 15/13 A3004 RMK AO2 P0001 T01500133",
+"lat": 40.7794,
+"lon": -73.8803,
+"name": "New York/La Guardia Arpt, NY, US"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797271200,
+"reportTime": "2026-12-14T18:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 141800Z AUTO 35023G34KT 9000 OVC008/// 17/16 Q1009",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "KORD",
+"obsTime": 1797270660,
+"reportTime": "2026-12-14T18:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KORD 141751Z 08008KT 10SM -SN FEW032 OVC046 01/M02 A2985 RMK AO2 SLP113 P0000 60001 T00061017 10011 21006 58021",
+"lat": 41.9602,
+"lon": -87.9316,
+"name": "Chicago/O'Hare Intl, IL, US"
+},
+{
+"icaoId": "KLGA",
+"obsTime": 1797270660,
+"reportTime": "2026-12-14T18:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KLGA 141751Z 16010KT 2 1/2SM RA BR BKN018 BKN025 OVC045 16/14 A3006 RMK AO2 SLP179 P0019 60019 T01560139 10178 20106 58038",
+"lat": 40.7794,
+"lon": -73.8803,
+"name": "New York/La Guardia Arpt, NY, US"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797270600,
+"reportTime": "2026-12-14T18:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 141750Z AUTO 24011KT 9999 BKN023 12/08 Q1020",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "KLGA",
+"obsTime": 1797270300,
+"reportTime": "2026-12-14T17:45:00.000Z",
+"metarType": "SPECI",
+"rawOb": "SPECI KLGA 141745Z 17009G18KT 2 1/2SM -RA BR BKN018 BKN025 OVC045 16/13 A3007 RMK AO2 P0017",
+"lat": 40.7794,
+"lon": -73.8803,
+"name": "New York/La Guardia Arpt, NY, US"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797269400,
+"reportTime": "2026-12-14T17:30:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 141730Z AUTO 36023G35KT 7000 -RA OVC009/// 17/15 Q1010",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "KORD",
+"obsTime": 1797268920,
+"reportTime": "2026-12-14T17:22:00.000Z",
+"metarType": "SPECI",
+"rawOb": "SPECI KORD 141722Z 09009KT 7SM -SN BKN036 OVC048 00/M02 A2985 RMK AO2 P0000 T00001017",
+"lat": 41.9602,
+"lon": -87.9316,
+"name": "Chicago/O'Hare Intl, IL, US"
+},
+{
+"icaoId": "KLGA",
+"obsTime": 1797268800,
+"reportTime": "2026-12-14T17:20:00.000Z",
+"metarType": "SPECI",
+"rawOb": "SPECI KLGA 141720Z 17010G22KT 1 1/2SM +RA BR BKN020 BKN029 OVC090 16/13 A3008 RMK AO2 SFC VIS 2 PRESFR P0009 T01560133",
+"lat": 40.7794,
+"lon": -73.8803,
+"name": "New York/La Guardia Arpt, NY, US"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797268800,
+"reportTime": "2026-12-14T17:20:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 141720Z AUTO 24011KT 9999 BKN024 12/08 Q1020",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "KLGA",
+"obsTime": 1797268560,
+"reportTime": "2026-12-14T17:16:00.000Z",
+"metarType": "SPECI",
+"rawOb": "SPECI KLGA 141716Z 16012G19KT 2 1/2SM RA BR BKN020 BKN029 OVC090 16/13 A3009 RMK AO2 PRESFR P0003 T01560133",
+"lat": 40.7794,
+"lon": -73.8803,
+"name": "New York/La Guardia Arpt, NY, US"
+},
+{
+"icaoId": "KORD",
+"obsTime": 1797268440,
+"reportTime": "2026-12-14T17:14:00.000Z",
+"metarType": "SPECI",
+"rawOb": "SPECI KORD 141714Z 09009KT 3SM -SN BR OVC032 00/M02 A2986 RMK AO2 P0000 T00001017",
+"lat": 41.9602,
+"lon": -87.9316,
+"name": "Chicago/O'Hare Intl, IL, US"
+},
+{
+"icaoId": "KORD",
+"obsTime": 1797268080,
+"reportTime": "2026-12-14T17:08:00.000Z",
+"metarType": "SPECI",
+"rawOb": "SPECI KORD 141708Z 09008KT 1 3/4SM -SN BR OVC026 00/M02 A2987 RMK AO2 P0000 T00001017",
+"lat": 41.9602,
+"lon": -87.9316,
+"name": "Chicago/O'Hare Intl, IL, US"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797267600,
+"reportTime": "2026-12-14T17:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 141700Z AUTO 01023G34KT 6000 -DZ OVC010/// 16/15 Q1010",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "KLGA",
+"obsTime": 1797267060,
+"reportTime": "2026-12-14T17:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KLGA 141651Z 17013KT 10SM -RA SCT040 SCT060 BKN095 OVC160 16/13 A3011 RMK AO2 RAB19 SLP196 P0000 T01610128",
+"lat": 40.7794,
+"lon": -73.8803,
+"name": "New York/La Guardia Arpt, NY, US"
+},
+{
+"icaoId": "KORD",
+"obsTime": 1797267060,
+"reportTime": "2026-12-14T17:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KORD 141651Z 08011KT 1 1/4SM -SN BR OVC022 00/M02 A2989 RMK AO2 SLP127 P0001 T00001017",
+"lat": 41.9602,
+"lon": -87.9316,
+"name": "Chicago/O'Hare Intl, IL, US"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797267000,
+"reportTime": "2026-12-14T17:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 141650Z AUTO 24011KT 9999 SCT024 12/08 Q1020",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "KORD",
+"obsTime": 1797266820,
+"reportTime": "2026-12-14T16:47:00.000Z",
+"metarType": "SPECI",
+"rawOb": "SPECI KORD 141647Z 08009KT 1 1/4SM -SN BR OVC022 00/M02 A2989 RMK AO2 P0001",
+"lat": 41.9602,
+"lon": -87.9316,
+"name": "Chicago/O'Hare Intl, IL, US"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797265800,
+"reportTime": "2026-12-14T16:30:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 141630Z AUTO 01022KT 5000 -RA HZ OVC012/// 16/15 Q1010",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797265200,
+"reportTime": "2026-12-14T16:20:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 141620Z AUTO 24011KT 9999 NCD 12/08 Q1020",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "KORD",
+"obsTime": 1797264840,
+"reportTime": "2026-12-14T16:14:00.000Z",
+"metarType": "SPECI",
+"rawOb": "SPECI KORD 141614Z 07011KT 2SM -SN OVC022 01/M03 A2991 RMK AO2 VIS W-NW 6 P0000 T00061028",
+"lat": 41.9602,
+"lon": -87.9316,
+"name": "Chicago/O'Hare Intl, IL, US"
+},
+{
+"icaoId": "KORD",
+"obsTime": 1797264240,
+"reportTime": "2026-12-14T16:04:00.000Z",
+"metarType": "SPECI",
+"rawOb": "SPECI KORD 141604Z 06011KT 1 1/4SM -SN OVC022 01/M03 A2992 RMK AO2 P0000 T00061028",
+"lat": 41.9602,
+"lon": -87.9316,
+"name": "Chicago/O'Hare Intl, IL, US"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797264000,
+"reportTime": "2026-12-14T16:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 141600Z AUTO 36023KT 2500 -RA HZ BKN014/// OVC019/// 16/15 Q1011",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "KORD",
+"obsTime": 1797263460,
+"reportTime": "2026-12-14T16:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KORD 141551Z 04013KT 1 3/4SM -SN OVC024 01/M03 A2992 RMK AO2 SNB24 SLP140 P0000 T00061028",
+"lat": 41.9602,
+"lon": -87.9316,
+"name": "Chicago/O'Hare Intl, IL, US"
+},
+{
+"icaoId": "KLGA",
+"obsTime": 1797263460,
+"reportTime": "2026-12-14T16:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KLGA 141551Z 16014G21KT 10SM BKN042 BKN060 BKN120 OVC220 17/12 A3013 RMK AO2 SLP202 T01720122",
+"lat": 40.7794,
+"lon": -73.8803,
+"name": "New York/La Guardia Arpt, NY, US"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797263400,
+"reportTime": "2026-12-14T16:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 141550Z AUTO 24011KT 9999 NCD 12/08 Q1020",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "KORD",
+"obsTime": 1797263280,
+"reportTime": "2026-12-14T15:48:00.000Z",
+"metarType": "SPECI",
+"rawOb": "SPECI KORD 141548Z 04014KT 2 1/2SM -SN OVC024 01/M03 A2992 RMK AO2 SNB24 P0000",
+"lat": 41.9602,
+"lon": -87.9316,
+"name": "Chicago/O'Hare Intl, IL, US"
+},
+{
+"icaoId": "KORD",
+"obsTime": 1797262860,
+"reportTime": "2026-12-14T15:41:00.000Z",
+"metarType": "SPECI",
+"rawOb": "SPECI KORD 141541Z 02016G23KT 9SM -SN OVC028 01/M04 A2992 RMK AO2 SNB24 P0000 T00111044",
+"lat": 41.9602,
+"lon": -87.9316,
+"name": "Chicago/O'Hare Intl, IL, US"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797262200,
+"reportTime": "2026-12-14T15:30:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 141530Z AUTO 35021G35KT 310V020 9999 -RA BKN015/// 16/14 Q1011",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "KORD",
+"obsTime": 1797261900,
+"reportTime": "2026-12-14T15:25:00.000Z",
+"metarType": "SPECI",
+"rawOb": "SPECI KORD 141525Z 36009KT 10SM -SN OVC036 01/M08 A2991 RMK AO2 SNB24 P0000 T00111083",
+"lat": 41.9602,
+"lon": -87.9316,
+"name": "Chicago/O'Hare Intl, IL, US"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797261600,
+"reportTime": "2026-12-14T15:20:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 141520Z AUTO 24012KT 9999 BKN022 12/08 Q1020",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797260400,
+"reportTime": "2026-12-14T15:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 141500Z AUTO 35022G36KT 310V020 9999 OVC015/// 16/14 Q1011",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "KLGA",
+"obsTime": 1797259860,
+"reportTime": "2026-12-14T15:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KLGA 141451Z 15010G15KT 10SM BKN042 BKN120 OVC220 17/12 A3017 RMK AO2 SLP217 T01670122 58026",
+"lat": 40.7794,
+"lon": -73.8803,
+"name": "New York/La Guardia Arpt, NY, US"
+},
+{
+"icaoId": "KORD",
+"obsTime": 1797259860,
+"reportTime": "2026-12-14T15:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KORD 141451Z 34008KT 10SM BKN055 OVC080 00/M09 A2991 RMK AO2 SLP135 T00001094 58017",
+"lat": 41.9602,
+"lon": -87.9316,
+"name": "Chicago/O'Hare Intl, IL, US"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797259800,
+"reportTime": "2026-12-14T15:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 141450Z AUTO 24012KT 9999 SCT021 12/08 Q1019",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797258600,
+"reportTime": "2026-12-14T14:30:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 141430Z AUTO 36023G36KT 320V030 9999 -RA BKN015/// 16/14 Q1011 RERA",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797258000,
+"reportTime": "2026-12-14T14:20:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 141420Z AUTO 23012KT 9999 NCD 13/08 Q1019",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797256800,
+"reportTime": "2026-12-14T14:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 141400Z AUTO 35024G35KT 6000 -RA OVC018/// 16/14 Q1012",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "KORD",
+"obsTime": 1797256260,
+"reportTime": "2026-12-14T14:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KORD 141351Z 35009KT 10SM OVC095 00/M12 A2993 RMK AO2 SLP142 VIRGA T00001117",
+"lat": 41.9602,
+"lon": -87.9316,
+"name": "Chicago/O'Hare Intl, IL, US"
+},
+{
+"icaoId": "KLGA",
+"obsTime": 1797256260,
+"reportTime": "2026-12-14T14:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KLGA 141351Z 15009G18KT 10SM FEW045 BKN120 OVC220 16/12 A3020 RMK AO2 SLP227 T01560122",
+"lat": 40.7794,
+"lon": -73.8803,
+"name": "New York/La Guardia Arpt, NY, US"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797256200,
+"reportTime": "2026-12-14T14:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 141350Z AUTO 24012KT 9999 NCD 13/08 Q1019",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797255000,
+"reportTime": "2026-12-14T13:30:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 141330Z AUTO 35023G35KT 9999 -RA BKN019/// 16/13 Q1012",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797254400,
+"reportTime": "2026-12-14T13:20:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 141320Z AUTO 24012KT 9999 BKN020 13/08 Q1019",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797253200,
+"reportTime": "2026-12-14T13:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 141300Z AUTO 35025G40KT 9999 BKN020/// 17/13 Q1013",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "KORD",
+"obsTime": 1797252660,
+"reportTime": "2026-12-14T13:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KORD 141251Z 36008KT 10SM OVC100 00/M12 A2997 RMK AO2 SLP154 T00001122 $",
+"lat": 41.9602,
+"lon": -87.9316,
+"name": "Chicago/O'Hare Intl, IL, US"
+},
+{
+"icaoId": "KLGA",
+"obsTime": 1797252660,
+"reportTime": "2026-12-14T13:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KLGA 141251Z VRB03KT 10SM FEW045 BKN120 BKN220 14/11 A3022 RMK AO2 SLP234 T01390111 $",
+"lat": 40.7794,
+"lon": -73.8803,
+"name": "New York/La Guardia Arpt, NY, US"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797252600,
+"reportTime": "2026-12-14T13:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 141250Z AUTO 24014KT 9999 SCT020 13/08 Q1019",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797251400,
+"reportTime": "2026-12-14T12:30:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 141230Z AUTO 35025G41KT 9999 BKN019/// BKN025/// 17/13 Q1013",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797250800,
+"reportTime": "2026-12-14T12:20:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 141220Z AUTO 24015KT 200V270 9999 FEW020 13/08 Q1020",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797249600,
+"reportTime": "2026-12-14T12:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 141200Z AUTO 34023G37KT 9999 SCT019/// 17/13 Q1014",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "KORD",
+"obsTime": 1797249060,
+"reportTime": "2026-12-14T12:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KORD 141151Z 01009KT 10SM SCT090 BKN110 OVC250 00/M11 A2996 RMK AO2 SLP153 VIRGA T00001111 10011 20000 56014 $",
+"lat": 41.9602,
+"lon": -87.9316,
+"name": "Chicago/O'Hare Intl, IL, US"
+},
+{
+"icaoId": "KLGA",
+"obsTime": 1797249060,
+"reportTime": "2026-12-14T12:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KLGA 141151Z 05005KT 10SM SCT050 BKN130 BKN200 11/09 A3025 RMK AO2 SLP243 T01060089 10117 20094 55006 $",
+"lat": 40.7794,
+"lon": -73.8803,
+"name": "New York/La Guardia Arpt, NY, US"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797249000,
+"reportTime": "2026-12-14T12:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 141150Z AUTO 24012KT 9999 NCD 13/09 Q1020",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797247800,
+"reportTime": "2026-12-14T11:30:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 141130Z AUTO 34022G38KT 310V010 9999 FEW020/// 17/13 Q1014",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "KLGA",
+"obsTime": 1797247560,
+"reportTime": "2026-12-14T11:26:00.000Z",
+"metarType": "SPECI",
+"rawOb": "SPECI KLGA 141126Z VRB03KT 10SM SCT042 BKN055 BKN120 BKN200 11/09 A3025 RMK AO2 T01060089 $",
+"lat": 40.7794,
+"lon": -73.8803,
+"name": "New York/La Guardia Arpt, NY, US"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797247200,
+"reportTime": "2026-12-14T11:20:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 141120Z AUTO 24012KT 9999 NCD 12/09 Q1020",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797246000,
+"reportTime": "2026-12-14T11:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 141100Z AUTO 35022G40KT 320V030 9999 BKN021/// 17/12 Q1014",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "KORD",
+"obsTime": 1797245460,
+"reportTime": "2026-12-14T11:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KORD 141051Z 01008KT 10SM BKN095 OVC250 00/M10 A2998 RMK AO2 SLP158 T00001100 $",
+"lat": 41.9602,
+"lon": -87.9316,
+"name": "Chicago/O'Hare Intl, IL, US"
+},
+{
+"icaoId": "KLGA",
+"obsTime": 1797245460,
+"reportTime": "2026-12-14T11:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KLGA 141051Z 05005KT 10SM BKN045 BKN055 BKN120 10/09 A3025 RMK AO2 SLP242 T01000089 $",
+"lat": 40.7794,
+"lon": -73.8803,
+"name": "New York/La Guardia Arpt, NY, US"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797245400,
+"reportTime": "2026-12-14T11:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 141050Z AUTO 24011KT 9999 NCD 12/09 Q1020",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797244200,
+"reportTime": "2026-12-14T10:30:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 141030Z AUTO 36023G39KT 320V020 9999 BKN020/// BKN025/// 17/13 Q1014",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797243600,
+"reportTime": "2026-12-14T10:20:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 141020Z AUTO 23008KT 9999 NCD 12/08 Q1020",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797242400,
+"reportTime": "2026-12-14T10:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 141000Z AUTO 36024G37KT 9999 BKN020/// OVC025/// 17/13 Q1015",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "KORD",
+"obsTime": 1797241860,
+"reportTime": "2026-12-14T10:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KORD 140951Z 35011KT 10SM BKN095 OVC250 00/M08 A2998 RMK AO2 SLP160 T00001078 $",
+"lat": 41.9602,
+"lon": -87.9316,
+"name": "Chicago/O'Hare Intl, IL, US"
+},
+{
+"icaoId": "KLGA",
+"obsTime": 1797241860,
+"reportTime": "2026-12-14T10:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KLGA 140951Z 05005KT 10SM BKN044 BKN055 BKN120 10/09 A3026 RMK AO2 SLP247 T01000089 $",
+"lat": 40.7794,
+"lon": -73.8803,
+"name": "New York/La Guardia Arpt, NY, US"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797241800,
+"reportTime": "2026-12-14T10:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 140950Z AUTO 23008KT 9999 NCD 11/08 Q1020",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797240600,
+"reportTime": "2026-12-14T09:30:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 140930Z AUTO 01025KT 9999 OVC022/// 17/12 Q1015",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797240000,
+"reportTime": "2026-12-14T09:20:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 140920Z AUTO 23008KT 200V260 9999 NCD 11/08 Q1020",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797238800,
+"reportTime": "2026-12-14T09:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 140900Z AUTO 36024G35KT 9999 BKN021/// BKN027/// 17/12 Q1015",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "KLGA",
+"obsTime": 1797238260,
+"reportTime": "2026-12-14T09:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KLGA 140851Z 09005KT 10SM BKN049 BKN120 BKN250 10/08 A3027 RMK AO2 SLP249 T01000083 58021 $",
+"lat": 40.7794,
+"lon": -73.8803,
+"name": "New York/La Guardia Arpt, NY, US"
+},
+{
+"icaoId": "KORD",
+"obsTime": 1797238260,
+"reportTime": "2026-12-14T09:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KORD 140851Z 35008KT 10SM BKN100 OVC250 01/M07 A3001 RMK AO2 SLP166 T00061072 56021 $",
+"lat": 41.9602,
+"lon": -87.9316,
+"name": "Chicago/O'Hare Intl, IL, US"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797238200,
+"reportTime": "2026-12-14T09:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 140850Z AUTO 23009KT 9999 NCD 11/07 Q1020",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797237000,
+"reportTime": "2026-12-14T08:30:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 140830Z AUTO 01025KT 9999 OVC021/// 16/12 Q1015",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797236400,
+"reportTime": "2026-12-14T08:20:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 140820Z AUTO 24011KT 9999 NCD 11/07 Q1020",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797235200,
+"reportTime": "2026-12-14T08:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 140800Z AUTO 36027KT 9999 BKN022/// 16/12 Q1015",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "KORD",
+"obsTime": 1797234660,
+"reportTime": "2026-12-14T08:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KORD 140751Z 33009KT 10SM OVC100 01/M04 A3002 RMK AO2 SLP170 T00111044 $",
+"lat": 41.9602,
+"lon": -87.9316,
+"name": "Chicago/O'Hare Intl, IL, US"
+},
+{
+"icaoId": "KLGA",
+"obsTime": 1797234660,
+"reportTime": "2026-12-14T08:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KLGA 140751Z 03004KT 10SM BKN050 BKN120 BKN250 10/08 A3029 RMK AO2 SLP257 T01000083 $",
+"lat": 40.7794,
+"lon": -73.8803,
+"name": "New York/La Guardia Arpt, NY, US"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797234600,
+"reportTime": "2026-12-14T08:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 140750Z AUTO 24012KT 9999 NCD 11/07 Q1019",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797233400,
+"reportTime": "2026-12-14T07:30:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 140730Z AUTO 36025KT 9999 OVC022/// 16/12 Q1015",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797232800,
+"reportTime": "2026-12-14T07:20:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 140720Z AUTO 23009KT 190V270 9999 NCD 11/07 Q1019",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797231600,
+"reportTime": "2026-12-14T07:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 140700Z AUTO 36026G38KT 9999 OVC022/// 17/12 Q1015",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "KLGA",
+"obsTime": 1797231060,
+"reportTime": "2026-12-14T07:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KLGA 140651Z 08003KT 10SM SCT049 BKN120 BKN250 09/07 A3031 RMK AO2 SLP265 T00940072 $",
+"lat": 40.7794,
+"lon": -73.8803,
+"name": "New York/La Guardia Arpt, NY, US"
+},
+{
+"icaoId": "KORD",
+"obsTime": 1797231060,
+"reportTime": "2026-12-14T07:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KORD 140651Z 29003KT 10SM BKN100 BKN250 01/M03 A3004 RMK AO2 SLP177 T00061033 $",
+"lat": 41.9602,
+"lon": -87.9316,
+"name": "Chicago/O'Hare Intl, IL, US"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797231000,
+"reportTime": "2026-12-14T07:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 140650Z AUTO 23006KT 210V270 9999 NCD 11/07 Q1019",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797229800,
+"reportTime": "2026-12-14T06:30:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 140630Z AUTO 36022G32KT 9999 BKN023/// 17/11 Q1015",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797229200,
+"reportTime": "2026-12-14T06:20:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 140620Z AUTO 23007KT 180V250 9999 NCD 10/07 Q1019",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797228000,
+"reportTime": "2026-12-14T06:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 140600Z AUTO 35021G32KT 9999 BKN024/// BKN029/// 17/12 Q1015",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "KLGA",
+"obsTime": 1797227460,
+"reportTime": "2026-12-14T06:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KLGA 140551Z 00000KT 10SM BKN045 BKN120 BKN250 10/06 A3033 RMK AO2 SLP270 T01000056 10117 20100 58007 $",
+"lat": 40.7794,
+"lon": -73.8803,
+"name": "New York/La Guardia Arpt, NY, US"
+},
+{
+"icaoId": "KORD",
+"obsTime": 1797227460,
+"reportTime": "2026-12-14T06:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KORD 140551Z 00000KT 10SM BKN100 BKN250 01/M03 A3007 RMK AO2 SLP187 T00061033 10022 21006 400501011 58004 $",
+"lat": 41.9602,
+"lon": -87.9316,
+"name": "Chicago/O'Hare Intl, IL, US"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797227400,
+"reportTime": "2026-12-14T06:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 140550Z AUTO 23007KT 200V270 9999 NCD 10/06 Q1019",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797226200,
+"reportTime": "2026-12-14T05:30:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 140530Z AUTO 36022KT 9999 BKN023/// 18/12 Q1015",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797225600,
+"reportTime": "2026-12-14T05:20:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 140520Z AUTO 24009KT 9999 NCD 10/06 Q1019",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797224400,
+"reportTime": "2026-12-14T05:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 140500Z AUTO 36025KT 9999 BKN024/// 18/11 Q1016",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "KORD",
+"obsTime": 1797223860,
+"reportTime": "2026-12-14T05:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KORD 140451Z 19003KT 10SM BKN100 BKN160 BKN250 01/M04 A3009 RMK AO2 SLP195 T00061039 $",
+"lat": 41.9602,
+"lon": -87.9316,
+"name": "Chicago/O'Hare Intl, IL, US"
+},
+{
+"icaoId": "KLGA",
+"obsTime": 1797223860,
+"reportTime": "2026-12-14T05:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KLGA 140451Z 15003KT 10SM SCT044 SCT120 BKN250 11/05 A3034 RMK AO2 SLP275 T01060050 401330050 $",
+"lat": 40.7794,
+"lon": -73.8803,
+"name": "New York/La Guardia Arpt, NY, US"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797223800,
+"reportTime": "2026-12-14T05:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 140450Z AUTO 24008KT 9999 NCD 10/06 Q1019",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797222600,
+"reportTime": "2026-12-14T04:30:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 140430Z AUTO 35023KT 9999 BKN024/// 19/11 Q1016",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797222000,
+"reportTime": "2026-12-14T04:20:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 140420Z AUTO 23007KT 9999 NCD 10/06 Q1019",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797220800,
+"reportTime": "2026-12-14T04:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 140400Z AUTO 35024KT 9999 FEW026/// 19/11 Q1016",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "KLGA",
+"obsTime": 1797220260,
+"reportTime": "2026-12-14T04:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KLGA 140351Z 19005KT 10SM SCT120 BKN250 11/04 A3036 RMK AO2 SLP279 T01060044 $",
+"lat": 40.7794,
+"lon": -73.8803,
+"name": "New York/La Guardia Arpt, NY, US"
+},
+{
+"icaoId": "KORD",
+"obsTime": 1797220260,
+"reportTime": "2026-12-14T04:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KORD 140351Z 18003KT 10SM FEW110 BKN180 BKN250 00/M04 A3009 RMK AO2 SLP195 T00001044 $",
+"lat": 41.9602,
+"lon": -87.9316,
+"name": "Chicago/O'Hare Intl, IL, US"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797220200,
+"reportTime": "2026-12-14T04:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 140350Z AUTO 23008KT 200V270 9999 NCD 10/05 Q1020",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797219000,
+"reportTime": "2026-12-14T03:30:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 140330Z AUTO 36026KT 9999 SCT028/// 19/11 Q1016",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797218400,
+"reportTime": "2026-12-14T03:20:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 140320Z AUTO 24008KT 9999 NCD 10/05 Q1020",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797217200,
+"reportTime": "2026-12-14T03:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 140300Z AUTO 36024KT 9999 FEW028/// 20/10 Q1017",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "KLGA",
+"obsTime": 1797216660,
+"reportTime": "2026-12-14T03:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KLGA 140251Z 18006KT 10SM SCT120 BKN250 10/06 A3035 RMK AO2 SLP277 T01000056 58007 $",
+"lat": 40.7794,
+"lon": -73.8803,
+"name": "New York/La Guardia Arpt, NY, US"
+},
+{
+"icaoId": "KORD",
+"obsTime": 1797216660,
+"reportTime": "2026-12-14T03:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KORD 140251Z 20003KT 10SM SCT130 BKN210 BKN250 01/M04 A3008 RMK AO2 SLP194 T00061044 55001 $",
+"lat": 41.9602,
+"lon": -87.9316,
+"name": "Chicago/O'Hare Intl, IL, US"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797216600,
+"reportTime": "2026-12-14T03:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 140250Z AUTO 23008KT 190V270 9999 SCT036 10/06 Q1020",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797215400,
+"reportTime": "2026-12-14T02:30:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 140230Z AUTO 36024KT 9999 NCD 20/10 Q1017",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797214800,
+"reportTime": "2026-12-14T02:20:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 140220Z AUTO 23006KT 200V260 9999 BKN037 09/06 Q1020",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797213600,
+"reportTime": "2026-12-14T02:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 140200Z AUTO 35023KT 9999 NCD 20/09 Q1017",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "KORD",
+"obsTime": 1797213060,
+"reportTime": "2026-12-14T02:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KORD 140151Z 20003KT 10SM SCT130 BKN250 02/M04 A3008 RMK AO2 SLP192 T00171044 $",
+"lat": 41.9602,
+"lon": -87.9316,
+"name": "Chicago/O'Hare Intl, IL, US"
+},
+{
+"icaoId": "KLGA",
+"obsTime": 1797213060,
+"reportTime": "2026-12-14T02:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KLGA 140151Z COR 19008KT 10SM SCT120 BKN250 11/06 A3037 RMK AO2 SLP284 T01110061 $",
+"lat": 40.7794,
+"lon": -73.8803,
+"name": "New York/La Guardia Arpt, NY, US"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797213000,
+"reportTime": "2026-12-14T02:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 140150Z AUTO 24008KT 9999 SCT037 09/05 Q1021",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797211800,
+"reportTime": "2026-12-14T01:30:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 140130Z AUTO 36023KT 9999 NCD 20/09 Q1017",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797211200,
+"reportTime": "2026-12-14T01:20:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 140120Z AUTO 23006KT 9999 NCD 09/05 Q1021",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797210000,
+"reportTime": "2026-12-14T01:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 140100Z AUTO 36021KT 9999 FEW031/// 20/09 Q1018",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "KLGA",
+"obsTime": 1797209460,
+"reportTime": "2026-12-14T01:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KLGA 140051Z 20006KT 10SM SCT130 BKN250 11/05 A3038 RMK AO2 SLP288 T01110050 $",
+"lat": 40.7794,
+"lon": -73.8803,
+"name": "New York/La Guardia Arpt, NY, US"
+},
+{
+"icaoId": "KORD",
+"obsTime": 1797209460,
+"reportTime": "2026-12-14T01:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KORD 140051Z 22003KT 10SM SCT160 BKN250 02/M04 A3008 RMK AO2 SLP193 T00221044 $",
+"lat": 41.9602,
+"lon": -87.9316,
+"name": "Chicago/O'Hare Intl, IL, US"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797209400,
+"reportTime": "2026-12-14T01:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 140050Z AUTO 24008KT 9999 NCD 08/05 Q1021",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797208200,
+"reportTime": "2026-12-14T00:30:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 140030Z AUTO 36018KT 9999 FEW012/// 20/10 Q1018",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797207600,
+"reportTime": "2026-12-14T00:20:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 140020Z AUTO 23006KT 9999 NCD 09/05 Q1021",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797206400,
+"reportTime": "2026-12-14T00:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 140000Z AUTO 36020KT 9999 FEW036/// 20/08 Q1018",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "KLGA",
+"obsTime": 1797205860,
+"reportTime": "2026-12-14T00:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KLGA 132351Z 20008KT 10SM BKN140 BKN250 11/05 A3037 RMK AO2 SLP285 T01110050 10133 20111 53010 $",
+"lat": 40.7794,
+"lon": -73.8803,
+"name": "New York/La Guardia Arpt, NY, US"
+},
+{
+"icaoId": "KORD",
+"obsTime": 1797205860,
+"reportTime": "2026-12-14T00:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KORD 132351Z 19004KT 10SM FEW200 BKN250 02/M04 A3009 RMK AO2 SLP194 T00221044 10050 20022 58002 $",
+"lat": 41.9602,
+"lon": -87.9316,
+"name": "Chicago/O'Hare Intl, IL, US"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797205800,
+"reportTime": "2026-12-14T00:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 132350Z AUTO 22006KT 9999 NCD 08/05 Q1021",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797204600,
+"reportTime": "2026-12-13T23:30:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 132330Z AUTO 36019KT 9999 FEW039/// 21/08 Q1018",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797204000,
+"reportTime": "2026-12-13T23:20:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 132320Z AUTO 22006KT 9999 NCD 08/05 Q1021",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797202800,
+"reportTime": "2026-12-13T23:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 132300Z AUTO 35017KT 9999 NCD 20/07 Q1018",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "KLGA",
+"obsTime": 1797202260,
+"reportTime": "2026-12-13T23:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KLGA 132251Z 19013G19KT 10SM BKN140 BKN250 12/06 A3036 RMK AO2 SLP280 T01170056 $",
+"lat": 40.7794,
+"lon": -73.8803,
+"name": "New York/La Guardia Arpt, NY, US"
+},
+{
+"icaoId": "KORD",
+"obsTime": 1797202260,
+"reportTime": "2026-12-13T23:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KORD 132251Z 19004KT 10SM FEW200 BKN250 03/M05 A3008 RMK AO2 SLP194 T00331050 $",
+"lat": 41.9602,
+"lon": -87.9316,
+"name": "Chicago/O'Hare Intl, IL, US"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797202200,
+"reportTime": "2026-12-13T23:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 132250Z AUTO 23007KT 9999 NCD 08/05 Q1021",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797201000,
+"reportTime": "2026-12-13T22:30:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 132230Z AUTO 35017KT 310V010 9999 NCD 20/08 Q1018",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797200400,
+"reportTime": "2026-12-13T22:20:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 132220Z AUTO 22005KT 9999 NCD 08/05 Q1021",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797199200,
+"reportTime": "2026-12-13T22:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 132200Z AUTO 36018KT 9999 SCT042/// 20/07 Q1018",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "KORD",
+"obsTime": 1797198660,
+"reportTime": "2026-12-13T22:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KORD 132151Z 21006KT 10SM FEW200 BKN250 04/M07 A3010 RMK AO2 SLP198 T00441067 $",
+"lat": 41.9602,
+"lon": -87.9316,
+"name": "Chicago/O'Hare Intl, IL, US"
+},
+{
+"icaoId": "KLGA",
+"obsTime": 1797198660,
+"reportTime": "2026-12-13T22:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KLGA 132151Z 18013G21KT 10SM BKN140 BKN250 12/05 A3035 RMK AO2 SLP278 T01170050 $",
+"lat": 40.7794,
+"lon": -73.8803,
+"name": "New York/La Guardia Arpt, NY, US"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797198600,
+"reportTime": "2026-12-13T22:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 132150Z AUTO 23004KT 180V260 9999 NCD 08/05 Q1021",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797197400,
+"reportTime": "2026-12-13T21:30:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 132130Z AUTO 35016G26KT 320V020 9999 FEW045/// 20/07 Q1018",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797196800,
+"reportTime": "2026-12-13T21:20:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 132120Z AUTO 24007KT 9999 NCD 08/05 Q1021",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797195600,
+"reportTime": "2026-12-13T21:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 132100Z AUTO 34014G25KT 9999 NCD 18/06 Q1018",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "KLGA",
+"obsTime": 1797195060,
+"reportTime": "2026-12-13T21:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KLGA 132051Z 18013G20KT 10SM BKN140 BKN250 12/06 A3034 RMK AO2 SLP274 T01220056 56007 $",
+"lat": 40.7794,
+"lon": -73.8803,
+"name": "New York/La Guardia Arpt, NY, US"
+},
+{
+"icaoId": "KORD",
+"obsTime": 1797195060,
+"reportTime": "2026-12-13T21:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KORD 132051Z 23009KT 10SM FEW200 BKN250 05/M06 A3009 RMK AO2 SLP196 T00501056 55009 $",
+"lat": 41.9602,
+"lon": -87.9316,
+"name": "Chicago/O'Hare Intl, IL, US"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797195000,
+"reportTime": "2026-12-13T21:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 132050Z AUTO 24007KT 9999 NCD 08/05 Q1021",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797193800,
+"reportTime": "2026-12-13T20:30:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 132030Z AUTO 35014KT 310V020 9999 NCD 18/07 Q1018",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797193200,
+"reportTime": "2026-12-13T20:20:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 132020Z AUTO 23007KT 9999 NCD 08/05 Q1021",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797192000,
+"reportTime": "2026-12-13T20:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 132000Z AUTO 35014KT 310V020 9999 NCD 18/07 Q1018",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "KLGA",
+"obsTime": 1797191460,
+"reportTime": "2026-12-13T20:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KLGA 131951Z 17014KT 10SM FEW036 BKN110 BKN250 12/05 A3035 RMK AO2 PK WND 15026/1910 SLP276 T01220050 $",
+"lat": 40.7794,
+"lon": -73.8803,
+"name": "New York/La Guardia Arpt, NY, US"
+},
+{
+"icaoId": "KORD",
+"obsTime": 1797191460,
+"reportTime": "2026-12-13T20:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KORD 131951Z 20009KT 10SM BKN250 05/M04 A3009 RMK AO2 SLP194 T00501044 $",
+"lat": 41.9602,
+"lon": -87.9316,
+"name": "Chicago/O'Hare Intl, IL, US"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797191400,
+"reportTime": "2026-12-13T20:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 131950Z AUTO 24007KT 9999 NCD 08/05 Q1021",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797190200,
+"reportTime": "2026-12-13T19:30:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 131930Z AUTO 35013KT 9999 NCD 18/06 Q1018",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797189600,
+"reportTime": "2026-12-13T19:20:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 131920Z AUTO 24007KT 9999 NCD 08/05 Q1021",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797188400,
+"reportTime": "2026-12-13T19:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 131900Z AUTO 35012KT 9999 NCD 17/06 Q1018",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "KORD",
+"obsTime": 1797187860,
+"reportTime": "2026-12-13T19:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KORD 131851Z 21009KT 10SM BKN250 05/M05 A3010 RMK AO2 SLP198 T00501050 $",
+"lat": 41.9602,
+"lon": -87.9316,
+"name": "Chicago/O'Hare Intl, IL, US"
+},
+{
+"icaoId": "KLGA",
+"obsTime": 1797187860,
+"reportTime": "2026-12-13T19:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KLGA 131851Z 18012G20KT 10SM FEW036 FEW140 FEW180 SCT250 13/04 A3036 RMK AO2 SLP279 T01280039 $",
+"lat": 40.7794,
+"lon": -73.8803,
+"name": "New York/La Guardia Arpt, NY, US"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797187800,
+"reportTime": "2026-12-13T19:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 131850Z AUTO 22006KT 9999 NCD 08/05 Q1020",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797186600,
+"reportTime": "2026-12-13T18:30:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 131830Z AUTO 36013KT 9999 NCD 17/07 Q1018",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797186000,
+"reportTime": "2026-12-13T18:20:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 131820Z AUTO 24009KT 9999 NCD 09/05 Q1020",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797184800,
+"reportTime": "2026-12-13T18:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 131800Z AUTO 34006KT 310V010 9999 NCD 17/07 Q1018",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "KORD",
+"obsTime": 1797184260,
+"reportTime": "2026-12-13T18:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KORD 131751Z 22009KT 10SM FEW160 BKN250 04/M06 A3012 RMK AO2 SLP204 T00441061 10044 21011 50005 $",
+"lat": 41.9602,
+"lon": -87.9316,
+"name": "Chicago/O'Hare Intl, IL, US"
+},
+{
+"icaoId": "KLGA",
+"obsTime": 1797184260,
+"reportTime": "2026-12-13T18:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KLGA 131751Z 18012G21KT 10SM FEW040 FEW140 FEW180 SCT250 12/03 A3036 RMK AO2 SLP281 T01220028 10128 20050 56015 $",
+"lat": 40.7794,
+"lon": -73.8803,
+"name": "New York/La Guardia Arpt, NY, US"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797184200,
+"reportTime": "2026-12-13T18:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 131750Z AUTO 25008KT 9999 NCD 09/05 Q1020",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797183000,
+"reportTime": "2026-12-13T17:30:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 131730Z AUTO 02009KT 9999 NCD 15/07 Q1017",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797182400,
+"reportTime": "2026-12-13T17:20:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 131720Z AUTO 23006KT 9999 NCD 09/05 Q1020",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797181200,
+"reportTime": "2026-12-13T17:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 131700Z AUTO 36012KT 9999 NCD 14/07 Q1017",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "KLGA",
+"obsTime": 1797180660,
+"reportTime": "2026-12-13T17:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KLGA 131651Z 19010KT 10SM FEW044 FEW130 FEW180 13/02 A3037 RMK AO2 SLP285 T01280017 $",
+"lat": 40.7794,
+"lon": -73.8803,
+"name": "New York/La Guardia Arpt, NY, US"
+},
+{
+"icaoId": "KORD",
+"obsTime": 1797180660,
+"reportTime": "2026-12-13T17:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KORD 131651Z 22008KT 10SM FEW160 BKN250 03/M06 A3013 RMK AO2 SLP208 T00331056 $",
+"lat": 41.9602,
+"lon": -87.9316,
+"name": "Chicago/O'Hare Intl, IL, US"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797180600,
+"reportTime": "2026-12-13T17:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 131650Z AUTO 24008KT 210V280 9999 NCD 09/05 Q1020",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797179400,
+"reportTime": "2026-12-13T16:30:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 131630Z AUTO 36014KT 9999 NCD 14/10 Q1017",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797178800,
+"reportTime": "2026-12-13T16:20:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 131620Z AUTO 25008KT 9999 NCD 09/05 Q1020",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797177600,
+"reportTime": "2026-12-13T16:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 131600Z AUTO 36014KT 9999 NCD 14/09 Q1017",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "KORD",
+"obsTime": 1797177060,
+"reportTime": "2026-12-13T16:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KORD 131551Z 21008KT 10SM FEW160 BKN250 02/M04 A3013 RMK AO2 SLP207 T00171044 $",
+"lat": 41.9602,
+"lon": -87.9316,
+"name": "Chicago/O'Hare Intl, IL, US"
+},
+{
+"icaoId": "KLGA",
+"obsTime": 1797177060,
+"reportTime": "2026-12-13T16:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KLGA 131551Z 20014G23KT 10SM FEW047 FEW090 FEW180 12/00 A3039 RMK AO2 SLP292 T01170000 $",
+"lat": 40.7794,
+"lon": -73.8803,
+"name": "New York/La Guardia Arpt, NY, US"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797177000,
+"reportTime": "2026-12-13T16:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 131550Z AUTO 24009KT 210V270 9999 NCD 09/05 Q1019",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797175800,
+"reportTime": "2026-12-13T15:30:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 131530Z AUTO 35012KT 9999 NCD 15/09 Q1017",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797175200,
+"reportTime": "2026-12-13T15:20:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 131520Z AUTO 24010KT 9999 NCD 10/05 Q1019",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797174000,
+"reportTime": "2026-12-13T15:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 131500Z AUTO 36016KT 9999 NCD 15/09 Q1017",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "KLGA",
+"obsTime": 1797173460,
+"reportTime": "2026-12-13T15:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KLGA 131451Z 20008KT 10SM FEW036 FEW090 FEW200 11/01 A3041 RMK AO2 SLP297 T01060011 53008 $",
+"lat": 40.7794,
+"lon": -73.8803,
+"name": "New York/La Guardia Arpt, NY, US"
+},
+{
+"icaoId": "KORD",
+"obsTime": 1797173460,
+"reportTime": "2026-12-13T15:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KORD 131451Z 22005KT 10SM FEW160 BKN250 M01/M04 A3010 RMK AO2 SLP198 T10061044 51020 $",
+"lat": 41.9602,
+"lon": -87.9316,
+"name": "Chicago/O'Hare Intl, IL, US"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797173400,
+"reportTime": "2026-12-13T15:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 131450Z AUTO 24006KT 9999 NCD 10/05 Q1019",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797172200,
+"reportTime": "2026-12-13T14:30:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 131430Z AUTO 34011KT 9999 NCD 16/07 Q1017",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797171600,
+"reportTime": "2026-12-13T14:20:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 131420Z AUTO 26007KT 220V290 9999 NCD 10/05 Q1019",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797170400,
+"reportTime": "2026-12-13T14:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 131400Z AUTO 35011KT 9999 NCD 16/08 Q1017",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "KLGA",
+"obsTime": 1797169860,
+"reportTime": "2026-12-13T14:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KLGA 131351Z 17006KT 10SM FEW090 FEW200 FEW250 08/01 A3039 RMK AO2 SLP290 T00780006 $",
+"lat": 40.7794,
+"lon": -73.8803,
+"name": "New York/La Guardia Arpt, NY, US"
+},
+{
+"icaoId": "KORD",
+"obsTime": 1797169860,
+"reportTime": "2026-12-13T14:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KORD 131351Z 22003KT 10SM FEW160 BKN250 M01/M05 A3009 RMK SLP194 T10061050",
+"lat": 41.9602,
+"lon": -87.9316,
+"name": "Chicago/O'Hare Intl, IL, US"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797169800,
+"reportTime": "2026-12-13T14:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 131350Z AUTO 27008KT 9999 NCD 10/05 Q1018",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797168600,
+"reportTime": "2026-12-13T13:30:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 131330Z AUTO 36015KT 9999 NCD 15/08 Q1017",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797168000,
+"reportTime": "2026-12-13T13:20:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 131320Z AUTO 27010KT 9999 NCD 10/05 Q1019",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797166800,
+"reportTime": "2026-12-13T13:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 131300Z AUTO 02012KT 9999 NCD 15/11 Q1017",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "KLGA",
+"obsTime": 1797166260,
+"reportTime": "2026-12-13T13:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KLGA 131251Z VRB04KT 10SM FEW090 FEW200 SCT250 06/01 A3039 RMK AO2 SLP291 T00560006 $",
+"lat": 40.7794,
+"lon": -73.8803,
+"name": "New York/La Guardia Arpt, NY, US"
+},
+{
+"icaoId": "KORD",
+"obsTime": 1797166260,
+"reportTime": "2026-12-13T13:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KORD 131251Z 27006KT 10SM FEW250 M01/M04 A3006 RMK AO2 SLP185 T10061044 $",
+"lat": 41.9602,
+"lon": -87.9316,
+"name": "Chicago/O'Hare Intl, IL, US"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797166200,
+"reportTime": "2026-12-13T13:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 131250Z AUTO 26009KT 9999 NCD 10/05 Q1019",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797165000,
+"reportTime": "2026-12-13T12:30:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 131230Z AUTO 02013KT 9999 NCD 15/10 Q1017",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797164400,
+"reportTime": "2026-12-13T12:20:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 131220Z AUTO 26007KT 220V300 9999 NCD 10/06 Q1019",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797163200,
+"reportTime": "2026-12-13T12:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 131200Z AUTO 01016KT 9999 NCD 14/09 Q1017",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "KORD",
+"obsTime": 1797162660,
+"reportTime": "2026-12-13T12:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KORD 131151Z 26009KT 10SM CLR 00/M03 A3004 RMK AO2 SLP178 70004 T00001033 10056 20000 53029 $",
+"lat": 41.9602,
+"lon": -87.9316,
+"name": "Chicago/O'Hare Intl, IL, US"
+},
+{
+"icaoId": "KLGA",
+"obsTime": 1797162660,
+"reportTime": "2026-12-13T12:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KLGA 131151Z COR 18005KT 10SM FEW022 FEW090 SCT250 05/M01 A3039 RMK AO2 SLP289 T00501006 10067 20050 53006 $",
+"lat": 40.7794,
+"lon": -73.8803,
+"name": "New York/La Guardia Arpt, NY, US"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797162600,
+"reportTime": "2026-12-13T12:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 131150Z AUTO 25008KT 220V290 9999 NCD 09/06 Q1018",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797161400,
+"reportTime": "2026-12-13T11:30:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 131130Z AUTO 36018KT 9999 NCD 15/09 Q1017",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797160800,
+"reportTime": "2026-12-13T11:20:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 131120Z AUTO 24010KT 9999 NCD 09/06 Q1018",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797159600,
+"reportTime": "2026-12-13T11:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 131100Z AUTO 35018KT 9999 NCD 15/09 Q1017",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "KORD",
+"obsTime": 1797159060,
+"reportTime": "2026-12-13T11:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KORD 131051Z 25012KT 10SM FEW020 SCT250 01/M02 A3001 RMK AO2 SLP166 T00111022 $",
+"lat": 41.9602,
+"lon": -87.9316,
+"name": "Chicago/O'Hare Intl, IL, US"
+},
+{
+"icaoId": "KLGA",
+"obsTime": 1797159060,
+"reportTime": "2026-12-13T11:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KLGA 131051Z 16006KT 10SM SCT250 05/M02 A3036 RMK AO2 SLP281 T00501017 $",
+"lat": 40.7794,
+"lon": -73.8803,
+"name": "New York/La Guardia Arpt, NY, US"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797159000,
+"reportTime": "2026-12-13T11:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 131050Z AUTO 24008KT 9999 NCD 09/06 Q1018",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797157800,
+"reportTime": "2026-12-13T10:30:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 131030Z AUTO 35017G28KT 9999 NCD 15/08 Q1017",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797157200,
+"reportTime": "2026-12-13T10:20:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 131020Z AUTO 24010KT 9999 NCD 08/05 Q1018",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797156000,
+"reportTime": "2026-12-13T10:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 131000Z AUTO 34019G31KT 9999 NCD 15/08 Q1017",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "KLGA",
+"obsTime": 1797155460,
+"reportTime": "2026-12-13T10:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KLGA 130951Z 20004KT 10SM BKN250 06/M02 A3036 RMK AO2 SLP281 T00561022 $",
+"lat": 40.7794,
+"lon": -73.8803,
+"name": "New York/La Guardia Arpt, NY, US"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797155400,
+"reportTime": "2026-12-13T10:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 130950Z AUTO 24010KT 9999 NCD 08/05 Q1018",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797154200,
+"reportTime": "2026-12-13T09:30:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 130930Z AUTO 34020G30KT 9999 NCD 15/08 Q1017",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "KORD",
+"obsTime": 1797153900,
+"reportTime": "2026-12-13T09:25:00.000Z",
+"metarType": "SPECI",
+"rawOb": "SPECI KORD 130925Z 26009G19KT 10SM SCT020 BKN250 02/M02 A2997 RMK AO2 T00221017 $",
+"lat": 41.9602,
+"lon": -87.9316,
+"name": "Chicago/O'Hare Intl, IL, US"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797153600,
+"reportTime": "2026-12-13T09:20:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 130920Z AUTO 23008KT 9999 NCD 08/05 Q1017",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797152400,
+"reportTime": "2026-12-13T09:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 130900Z AUTO 35023KT 9999 NCD 15/07 Q1017",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "KLGA",
+"obsTime": 1797151860,
+"reportTime": "2026-12-13T09:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KLGA 130851Z 21007KT 10SM BKN250 06/M02 A3037 RMK AO2 SLP283 T00611022 50007 $",
+"lat": 40.7794,
+"lon": -73.8803,
+"name": "New York/La Guardia Arpt, NY, US"
+},
+{
+"icaoId": "KORD",
+"obsTime": 1797151860,
+"reportTime": "2026-12-13T09:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KORD 130851Z 27009G21KT 10SM BKN022 03/M01 A2996 RMK AO2 PK WND 28026/0802 SLP146 T00281011 53040 $",
+"lat": 41.9602,
+"lon": -87.9316,
+"name": "Chicago/O'Hare Intl, IL, US"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797151800,
+"reportTime": "2026-12-13T09:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 130850Z AUTO 24006KT 9999 NCD 08/05 Q1017",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797150600,
+"reportTime": "2026-12-13T08:30:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 130830Z AUTO 34024G34KT 9999 NCD 15/07 Q1017",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797150000,
+"reportTime": "2026-12-13T08:20:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 130820Z AUTO 24008KT 9999 NCD 08/05 Q1017",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797148800,
+"reportTime": "2026-12-13T08:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 130800Z AUTO 34023KT 9999 NCD 15/07 Q1016",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "KLGA",
+"obsTime": 1797148260,
+"reportTime": "2026-12-13T08:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KLGA 130751Z 21006KT 10SM FEW250 07/M02 A3037 RMK AO2 SLP285 T00671022 $",
+"lat": 40.7794,
+"lon": -73.8803,
+"name": "New York/La Guardia Arpt, NY, US"
+},
+{
+"icaoId": "KORD",
+"obsTime": 1797148260,
+"reportTime": "2026-12-13T08:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KORD 130751Z 26016G21KT 10SM OVC022 03/M01 A2992 RMK AO2 PK WND 26028/0652 SLP133 T00331011 $",
+"lat": 41.9602,
+"lon": -87.9316,
+"name": "Chicago/O'Hare Intl, IL, US"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797148200,
+"reportTime": "2026-12-13T08:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 130750Z AUTO 26009KT 9999 NCD 09/05 Q1016",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797147000,
+"reportTime": "2026-12-13T07:30:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 130730Z AUTO 35023G36KT 9999 NCD 15/07 Q1016",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797146400,
+"reportTime": "2026-12-13T07:20:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 130720Z AUTO 26010KT 9999 FEW045 09/05 Q1016",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797145200,
+"reportTime": "2026-12-13T07:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 130700Z AUTO 35022G33KT 9999 NCD 16/07 Q1016",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "KORD",
+"obsTime": 1797144660,
+"reportTime": "2026-12-13T07:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KORD 130651Z 28017G27KT 10SM OVC018 04/01 A2986 RMK AO2 PK WND 26029/0607 SLP115 T00440006 $",
+"lat": 41.9602,
+"lon": -87.9316,
+"name": "Chicago/O'Hare Intl, IL, US"
+},
+{
+"icaoId": "KLGA",
+"obsTime": 1797144660,
+"reportTime": "2026-12-13T07:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KLGA 130651Z 21006KT 10SM FEW250 07/M03 A3036 RMK AO2 SLP280 T00671028 $",
+"lat": 40.7794,
+"lon": -73.8803,
+"name": "New York/La Guardia Arpt, NY, US"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797144600,
+"reportTime": "2026-12-13T07:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 130650Z AUTO 26010KT 9999 FEW037 09/05 Q1016",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797143400,
+"reportTime": "2026-12-13T06:30:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 130630Z AUTO 35028KT 9999 NCD 16/07 Q1016",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797142800,
+"reportTime": "2026-12-13T06:20:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 130620Z AUTO 26010KT 9999 NCD 09/05 Q1015",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797141600,
+"reportTime": "2026-12-13T06:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 130600Z AUTO 35026G40KT 9999 NCD 17/07 Q1016",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "KLGA",
+"obsTime": 1797141060,
+"reportTime": "2026-12-13T06:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KLGA 130551Z 20006KT 10SM FEW250 06/M02 A3035 RMK AO2 SLP276 T00611022 10083 20061 58001 $",
+"lat": 40.7794,
+"lon": -73.8803,
+"name": "New York/La Guardia Arpt, NY, US"
+},
+{
+"icaoId": "KORD",
+"obsTime": 1797141060,
+"reportTime": "2026-12-13T06:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KORD 130551Z 25012G24KT 10SM BKN016 OVC020 06/02 A2984",
+"lat": 41.9602,
+"lon": -87.9316,
+"name": "Chicago/O'Hare Intl, IL, US"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797141000,
+"reportTime": "2026-12-13T06:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 130550Z AUTO 27010KT 9999 NCD 09/05 Q1015",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797139800,
+"reportTime": "2026-12-13T05:30:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 130530Z AUTO 35027G39KT 9999 NCD 17/07 Q1016",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "KORD",
+"obsTime": 1797139620,
+"reportTime": "2026-12-13T05:27:00.000Z",
+"metarType": "SPECI",
+"rawOb": "SPECI KORD 130527Z 25013G21KT 10SM BKN016 OVC043 06/03 A2982 RMK AO2 T00610028 $",
+"lat": 41.9602,
+"lon": -87.9316,
+"name": "Chicago/O'Hare Intl, IL, US"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797139200,
+"reportTime": "2026-12-13T05:20:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 130520Z AUTO 27011KT 9999 NCD 09/05 Q1015",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797138000,
+"reportTime": "2026-12-13T05:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 130500Z AUTO 35026G38KT 9999 NCD 18/07 Q1015",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "KLGA",
+"obsTime": 1797137460,
+"reportTime": "2026-12-13T05:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KLGA 130451Z 19006KT 10SM SCT250 07/M03 A3035 RMK AO2 SLP278 T00721028 400890056 $",
+"lat": 40.7794,
+"lon": -73.8803,
+"name": "New York/La Guardia Arpt, NY, US"
+},
+{
+"icaoId": "KORD",
+"obsTime": 1797137460,
+"reportTime": "2026-12-13T05:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KORD 130451Z 25015G32KT 10SM BKN012 OVC017 07/03 A2979 RMK AO2 PK WND 26032/0444 RAE15 SLP091 P0001 T00670033 $",
+"lat": 41.9602,
+"lon": -87.9316,
+"name": "Chicago/O'Hare Intl, IL, US"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797137400,
+"reportTime": "2026-12-13T05:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 130450Z AUTO 28007KT 9999 FEW034 10/05 Q1014",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797136200,
+"reportTime": "2026-12-13T04:30:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 130430Z AUTO 36028G38KT 9999 NCD 18/07 Q1016",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797135600,
+"reportTime": "2026-12-13T04:20:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 130420Z AUTO 30007KT 270V340 9999 FEW037 10/05 Q1014",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797134400,
+"reportTime": "2026-12-13T04:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 130400Z AUTO 35025G39KT 9999 NCD 18/07 Q1016",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "KORD",
+"obsTime": 1797134160,
+"reportTime": "2026-12-13T03:56:00.000Z",
+"metarType": "SPECI",
+"rawOb": "SPECI KORD 130356Z 21011G25KT 7SM -RA BKN012 OVC017 09/08 A2974 RMK AO2 P0000 T00890078 $",
+"lat": 41.9602,
+"lon": -87.9316,
+"name": "Chicago/O'Hare Intl, IL, US"
+},
+{
+"icaoId": "KLGA",
+"obsTime": 1797133860,
+"reportTime": "2026-12-13T04:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KLGA 130351Z 22006KT 10SM SCT250 07/M03 A3035 RMK AO2 SLP277 T00721028 $",
+"lat": 40.7794,
+"lon": -73.8803,
+"name": "New York/La Guardia Arpt, NY, US"
+},
+{
+"icaoId": "KORD",
+"obsTime": 1797133860,
+"reportTime": "2026-12-13T04:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KORD 130351Z 21013G25KT 7SM -RA SCT012 OVC017 09/07 A2973 RMK AO2 PK WND 21031/0315 RAB31 SLP071 P0000 T00890072 $",
+"lat": 41.9602,
+"lon": -87.9316,
+"name": "Chicago/O'Hare Intl, IL, US"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797133800,
+"reportTime": "2026-12-13T04:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 130350Z AUTO 31009KT 280V350 9999 SCT017 BKN036 10/05 Q1014",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797132600,
+"reportTime": "2026-12-13T03:30:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 130330Z AUTO 36027G37KT 9999 NCD 19/07 Q1016",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797132000,
+"reportTime": "2026-12-13T03:20:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 130320Z AUTO 28008KT 250V320 9999 BKN016 BKN023 11/09 Q1014",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "KORD",
+"obsTime": 1797131520,
+"reportTime": "2026-12-13T03:12:00.000Z",
+"metarType": "SPECI",
+"rawOb": "SPECI KORD 130312Z 19016G26KT 10SM BKN022 OVC027 10/06 A2972 RMK AO2 PK WND 20026/0310 T01000061 $",
+"lat": 41.9602,
+"lon": -87.9316,
+"name": "Chicago/O'Hare Intl, IL, US"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797130800,
+"reportTime": "2026-12-13T03:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 130300Z AUTO 35027G37KT 9999 NCD 19/07 Q1016",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "KLGA",
+"obsTime": 1797130260,
+"reportTime": "2026-12-13T03:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KLGA 130251Z 22006KT 10SM BKN250 07/M02 A3035 RMK AO2 SLP276 T00721022 51018 $",
+"lat": 40.7794,
+"lon": -73.8803,
+"name": "New York/La Guardia Arpt, NY, US"
+},
+{
+"icaoId": "KORD",
+"obsTime": 1797130260,
+"reportTime": "2026-12-13T03:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KORD 130251Z 19013G21KT 10SM BKN027 OVC034 09/06 A2971 RMK AO2 PK WND 18032/0159 RAB17E50 SLP063 P0003 60003 T00940056 53009 $",
+"lat": 41.9602,
+"lon": -87.9316,
+"name": "Chicago/O'Hare Intl, IL, US"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797130200,
+"reportTime": "2026-12-13T03:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 130250Z AUTO 27009KT 9999 FEW013 BKN042 11/09 Q1014",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797129000,
+"reportTime": "2026-12-13T02:30:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 130230Z AUTO 35024G35KT 9999 NCD 19/08 Q1016",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797128400,
+"reportTime": "2026-12-13T02:20:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 130220Z AUTO 25010KT 9999 SCT011 BKN048 11/10 Q1013",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "KORD",
+"obsTime": 1797128280,
+"reportTime": "2026-12-13T02:18:00.000Z",
+"metarType": "SPECI",
+"rawOb": "SPECI KORD 130218Z 20017G26KT 10SM -RA BKN029 BKN047 OVC070 11/04 A2969 RMK AO2 PK WND 18032/0159 RAB17 P0000 T01060044 $",
+"lat": 41.9602,
+"lon": -87.9316,
+"name": "Chicago/O'Hare Intl, IL, US"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797127200,
+"reportTime": "2026-12-13T02:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 130200Z AUTO 36029KT 9999 NCD 19/07 Q1016",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "KLGA",
+"obsTime": 1797126660,
+"reportTime": "2026-12-13T02:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KLGA 130151Z 22007KT 10SM BKN250 08/M03 A3034 RMK AO2 SLP273 T00781033 $",
+"lat": 40.7794,
+"lon": -73.8803,
+"name": "New York/La Guardia Arpt, NY, US"
+},
+{
+"icaoId": "KORD",
+"obsTime": 1797126660,
+"reportTime": "2026-12-13T02:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KORD 130151Z 19018G38KT 10SM FEW032 BKN060 11/03 A2968 RMK AO2 PK WND 18038/0142 SLP054 T01110033 $",
+"lat": 41.9602,
+"lon": -87.9316,
+"name": "Chicago/O'Hare Intl, IL, US"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797126600,
+"reportTime": "2026-12-13T02:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 130150Z AUTO 25014KT 9999 SCT013 BKN023 BKN039 12/10 Q1013",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797125400,
+"reportTime": "2026-12-13T01:30:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 130130Z AUTO 36026KT 9999 FEW035/// 19/07 Q1016",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797124800,
+"reportTime": "2026-12-13T01:20:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 130120Z AUTO 25011KT 9999 BKN011 OVC033 12/10 Q1013",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797123600,
+"reportTime": "2026-12-13T01:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 130100Z AUTO 36029G39KT 9999 NCD 20/08 Q1017",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "KORD",
+"obsTime": 1797123060,
+"reportTime": "2026-12-13T01:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KORD 130051Z 18020G34KT 10SM FEW065 BKN095 11/04 A2968 RMK AO2 PK WND 20038/0010 SLP053 T01060039 $",
+"lat": 41.9602,
+"lon": -87.9316,
+"name": "Chicago/O'Hare Intl, IL, US"
+},
+{
+"icaoId": "KLGA",
+"obsTime": 1797123060,
+"reportTime": "2026-12-13T01:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KLGA 130051Z 00000KT 10SM FEW200 BKN250 08/M04 A3031 RMK AO2 SLP264 T00831044 $",
+"lat": 40.7794,
+"lon": -73.8803,
+"name": "New York/La Guardia Arpt, NY, US"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797123000,
+"reportTime": "2026-12-13T01:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 130050Z AUTO 24009KT 9999 -RA SCT012/// BKN026/// BKN038/// //////CB 11/10 Q1013",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797121800,
+"reportTime": "2026-12-13T00:30:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 130030Z AUTO 36028KT 9999 NCD 18/06 Q1016",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797121200,
+"reportTime": "2026-12-13T00:20:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 130020Z AUTO 24010KT 5000 -RA FEW016/// SCT039/// //////CB 11/10 Q1013",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797120000,
+"reportTime": "2026-12-13T00:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 130000Z AUTO 35027G38KT 9999 NCD 18/06 Q1017",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "KORD",
+"obsTime": 1797119460,
+"reportTime": "2026-12-13T00:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KORD 122351Z 18016G28KT 10SM FEW065 OVC080 11/04 A2968 RMK AO2 PK WND 17036/2301 SLP054 T01110039 10139 20111 58000 $",
+"lat": 41.9602,
+"lon": -87.9316,
+"name": "Chicago/O'Hare Intl, IL, US"
+},
+{
+"icaoId": "KLGA",
+"obsTime": 1797119460,
+"reportTime": "2026-12-13T00:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KLGA 122351Z 00000KT 10SM FEW200 BKN250 08/M04 A3030 RMK AO2 SLP259 T00781039 10089 20078 53016 $",
+"lat": 40.7794,
+"lon": -73.8803,
+"name": "New York/La Guardia Arpt, NY, US"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797119400,
+"reportTime": "2026-12-13T00:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 122350Z AUTO 24012KT 9999 -RA FEW016/// //////TCU 12/10 Q1013",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797118200,
+"reportTime": "2026-12-12T23:30:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 122330Z AUTO 35024KT 9999 NCD 19/07 Q1017",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797117600,
+"reportTime": "2026-12-12T23:20:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 122320Z AUTO 23009KT 9999 FEW012 SCT029 12/10 Q1013",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797116400,
+"reportTime": "2026-12-12T23:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 122300Z AUTO 36025G35KT 9999 NCD 19/07 Q1017",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "KLGA",
+"obsTime": 1797115860,
+"reportTime": "2026-12-12T23:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KLGA 122251Z VRB03KT 10SM FEW200 BKN250 08/M03 A3028 RMK AO2 SLP253 T00831033 $",
+"lat": 40.7794,
+"lon": -73.8803,
+"name": "New York/La Guardia Arpt, NY, US"
+},
+{
+"icaoId": "KORD",
+"obsTime": 1797115860,
+"reportTime": "2026-12-12T23:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR KORD 122251Z 19016G29KT 10SM BKN065 BKN250 12/03 A2968 RMK AO2 PK WND 19031/2230 SLP055 T01170028 $",
+"lat": 41.9602,
+"lon": -87.9316,
+"name": "Chicago/O'Hare Intl, IL, US"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797115800,
+"reportTime": "2026-12-12T23:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 122250Z AUTO 23009KT 9999 BKN012 11/10 Q1013",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797114600,
+"reportTime": "2026-12-12T22:30:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 122230Z AUTO 35023KT 9999 NCD 19/07 Q1017",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+},
+{
+"icaoId": "EGLC",
+"obsTime": 1797114000,
+"reportTime": "2026-12-12T22:20:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR EGLC 122220Z AUTO 23009KT 9999 FEW018 BKN029 12/10 Q1014",
+"lat": 51.505,
+"lon": 0.055,
+"name": "London City Arpt, EN, GB"
+},
+{
+"icaoId": "NZWN",
+"obsTime": 1797112800,
+"reportTime": "2026-12-12T22:00:00.000Z",
+"metarType": "METAR",
+"rawOb": "METAR NZWN 122200Z AUTO 36021KT 9999 NCD 19/07 Q1017",
+"lat": -41.331,
+"lon": 174.806,
+"name": "Wellington Intl, WG, NZ"
+}
+]

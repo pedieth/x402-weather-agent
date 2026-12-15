@@ -10,8 +10,25 @@ import { getAgentStatus } from "./agent-status.js";
 import { startDailyJob } from "./agent-job.js";
 import { startCommitJob } from "./commit.js";
 import { getLedger } from "./ledger.js";
+import { RedeemedStore, REDEEM_WINDOW_MS, MAX_REDEEMED } from "./minipay.js";
+import { mkdirSync } from "node:fs";
+import { join } from "node:path";
+import { settlementToday } from "./settlement.js";
 
-const app = createApp({ facilitator, status: getAgentStatus, ledger: () => getLedger() });
+// MiniPay used-payment list, kept on local disk so a process restart cannot
+// re-open a redeemed payment (see RedeemedStore). Default: a private .data/
+// directory in the service's working directory (not the shared temp dir).
+// MINIPAY_REDEEMED_FILE=off keeps it in memory only.
+const redeemedFile = process.env.MINIPAY_REDEEMED_FILE ?? (() => {
+  const dir = join(process.cwd(), ".data");
+  try {
+    mkdirSync(dir, { recursive: true, mode: 0o700 });
+  } catch {}
+  return join(dir, "minipay-redeemed.json");
+})();
+const redeemed = new RedeemedStore(REDEEM_WINDOW_MS, MAX_REDEEMED, () => Date.now(), redeemedFile === "off" ? undefined : redeemedFile);
+
+const app = createApp({ facilitator, status: getAgentStatus, ledger: () => getLedger(), redeemed });
 
 // Hosts like Render inject PORT and route to 0.0.0.0; bind there explicitly.
 const port = Number(process.env.PORT ?? 3000);
@@ -23,6 +40,8 @@ serve({ fetch: app.fetch, port, hostname }, (info) => {
 // Warm the status and ledger caches so the first page view after a cold start has them.
 getAgentStatus().catch(() => {});
 getLedger().catch(() => {});
+// And the settlement checker's market list, so the first /settlement call is fast.
+settlementToday().catch(() => {});
 
 // The agent's own daily job (one x402 purchase a day). Off unless a session is configured.
 startDailyJob();

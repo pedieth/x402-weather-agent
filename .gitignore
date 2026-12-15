@@ -4,3 +4,4 @@ node_modules
 *.log
 reference-x402-example
 .cache
+.data/

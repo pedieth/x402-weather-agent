@@ -17,23 +17,23 @@ import type { PaymentRequirements } from "@x402/core/types";
 import { declareDiscoveryExtension } from "@x402/extensions/bazaar";
 import { declareBuilderCodeExtension } from "@x402/extensions/builder-code";
 import { NETWORK, USDC, USDT, USDC_DOMAIN, USDT_DOMAIN, IS_MAINNET, BRIEFING_PRICE, MARKET_BRIEF_PRICE, BUILDER_CODE, CANONICAL_ORIGIN } from "./config.js";
-import { CITIES, resolveCity } from "./briefing.js";
+import { CITIES, resolveCity, resolvePlace } from "./briefing.js";
 import { MARKET_CITIES, resolveMarketCity } from "./stations.js";
 
 export const PAID_MCP_TOOLS = [
   {
     name: "get_weather_briefing",
-    description: `Paid ($0.01 USDC or USDT on Celo via x402). Two-day weather briefing for one city: current temperature, today's and tomorrow's high and low, chance of rain or expected rain. Cities: ${Object.keys(CITIES).join(", ")}.`,
+    description: `Paid ($0.01 USDC or USDT on Celo via x402). Two-day weather briefing for any city worldwide: current temperature, today's and tomorrow's high and low, chance of rain or expected rain. The free get_weather tool returns the same data with a rate limit.`,
     inputSchema: {
       type: "object",
-      properties: { city: { type: "string", enum: Object.keys(CITIES), description: "City name, case-insensitive" } },
+      properties: { city: { type: "string", description: "Any city name, case-insensitive; add a country or US state to narrow it (\"Paris, FR\"). Examples: " + Object.keys(CITIES).slice(0, 6).join(", ") } },
       required: ["city"],
       additionalProperties: false,
     },
   },
   {
     name: "get_market_brief",
-    description: `Paid ($0.03 USDC or USDT on Celo via x402). Polymarket daily highest-temperature brief for one city, for the station the market settles on: observed high so far today from METAR, forecast high, the market's temperature brackets with current prices, and which bracket each falls in. Not financial advice. Cities: ${MARKET_CITIES.join(", ")}.`,
+    description: `Paid ($0.03 USDC or USDT on Celo via x402). Polymarket daily highest-temperature brief for one city, at the station the market settles on: observed high so far today from METAR, forecast high, the brackets with current prices, and which bracket each falls in. For settlement facts on every market for free, use get_settlement_status. Not financial advice. Cities: ${MARKET_CITIES.join(", ")}.`,
     inputSchema: {
       type: "object",
       properties: { city: { type: "string", enum: MARKET_CITIES, description: "City name, case-insensitive" } },
@@ -92,7 +92,7 @@ export function createPaidMcpTools({ server, payTo, briefing, marketBrief }: Pai
   const paidBriefing = wrap(briefTool.name, BRIEFING_PRICE, briefTool.description, briefTool.inputSchema as any, { city: "London" })(
     async (args: any) => {
       try {
-        return text(await briefing(resolveCity(args?.city)!));
+        return text(await briefing(resolveCity(args?.city) ?? String(args?.city).trim()));
       } catch (e: any) {
         return text(`Briefing unavailable: ${String(e?.message ?? e).slice(0, 200)}. You were not charged.`, true);
       }
@@ -122,7 +122,7 @@ export function createPaidMcpTools({ server, payTo, briefing, marketBrief }: Pai
   // Returns undefined for a tool name this module does not own.
   async function call(name: string, args: any, meta: Record<string, unknown> | undefined): Promise<ToolResult | undefined> {
     if (name === briefTool.name) {
-      if (!resolveCity(args?.city)) return text(`Unknown or missing city "${args?.city ?? ""}". Cities: ${Object.keys(CITIES).join(", ")}. No payment was requested.`, true);
+      if (typeof args?.city !== "string" || (!resolveCity(args.city) && !resolvePlace(args.city))) return text(`Unknown or missing city "${String(args?.city ?? "").slice(0, 60)}". Any city name worldwide works, optionally with a country ("Paris, FR"). No payment was requested.`, true);
       if (meta?.["x402/payment"]) await ensureInitialized();
       return (await paidBriefing({ city: args.city }, { _meta: meta } as any)) as ToolResult;
     }

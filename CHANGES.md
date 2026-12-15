@@ -1,3 +1,39 @@
+# CHANGES: free Settlement Checker, any-city weather, Base ledger (branch `settlement-anycity`)
+
+Adoption first: the new things are free (no x402), rate limited (30 requests a minute per client) and cached. Paid routes keep working as before; payment, x402 and commit internals are unchanged.
+
+## Free Settlement Checker (`src/settlement.ts`, `src/settlement-stations.ts`)
+
+- `GET /settlement/today`, `GET /settlement?city=&date=` (or `?market=<slug>`), `GET /settlement/cities`; MCP `get_settlement_status`, `list_temperature_markets`.
+- Every active Polymarket "Highest temperature" market is discovered from the gamma API on each request (cached 3 min): 51 cities on 2026-12-15, 49 with a market for the current day (48 METAR stations + the Hong Kong Observatory). Jinan and Zhengzhou only have stale May 2026 markets (Weather Underground), listed and marked stale.
+- Station and rules are read from each market's own resolution source and rules text. For all 138 METAR events open on 2026-12-15 the station in the rules text, the resolution source and the station table agree (test over the recorded gamma data).
+- Per market: station, unit and rounding rules, observed max so far in the station's local day (time, precision, reports counted), hours left, dead brackets, the bracket holding the max, favourite and implied probabilities, last observation age, freshness, and risk codes (rounding edge, observation gaps, stale data, fallback source, HKO provisional/rounding not stated, station conflicts, favourite already ruled out, dead brackets still priced, awaiting resolution).
+- METAR reading is shared: `routineReadings()` in `src/market.ts` now backs `/market-brief`, `/signal` and `/settlement`.
+- Observations: aviationweather.gov (batched 12 stations per request, 5 min cache); Iowa Environmental Mesonet as a per-station fallback (max 3 per request); HKO open data for Hong Kong. No Open-Meteo.
+- Validated: `scripts/validate-settlement.ts` matched Polymarket's resolved winner on **96 of 96** METAR markets for 2026-12-13 and 2026-12-14.
+- Found and fixed while testing: local-day bounds were one minute late (binary search precision); they are now exact to the millisecond and DST-correct (23/25 h days tested).
+
+## Free any-city weather (`src/geo.ts`, `src/weather.ts`)
+
+- `GET /weather?city=` or `?lat=&lon=` (`&unit=C|F`); MCP `get_weather`. The paid `/briefing`, the paid MCP `get_weather_briefing` and `POST /minipay/briefing` now also accept any city.
+- Offline place lookup from GeoNames cities5000 (64,773 places, CC BY 4.0) in `data/geonames-cities.tsv.gz` (1.4 MB, rebuilt by `scripts/build-geonames.py`): country and US-state qualifiers, common aliases, non-Latin names of 1M+ cities.
+- MET Norway everywhere (identifying User-Agent, attribution), NWS first for °F places. Cached per ~1 km cell for 10 min (bounded, 3,000 entries), at most 4 fresh upstream fetches at a time.
+
+## Quick wins
+
+- `/ledger` now includes x402 sales and purchases in USDC on Base (eth_getLogs on a public Base RPC, 50,000-block windows, incremental), with `byNetwork` totals. `/status` adds the Base wallet's ETH and USDC balances. base.blockscout.com was not used: it answers with a bot challenge.
+- Scoreboard: each resolved row shows the model that made its snapshot, and every model gets its own Brier row; the JSON gains `modelNote`. All 21 resolved markets so far were made by `station-blend-gauss-v1` (snapshots of 2026-12-13/14). `station-blend-gauss-v2` has been live on main since 2026-12-14 19:31 UTC, so the next daily snapshot (from 12:00 UTC) is v2's first.
+- MiniPay used-payment list is written to local disk (`MINIPAY_REDEEMED_FILE`, default `.data/minipay-redeemed.json` in the working directory; `off` to disable). This survives a process restart, not a Render redeploy or a spin-down to a new instance.
+- Plain, honest wording on every discovery surface (MCP tools, OpenAPI, 402 descriptions, agent card, llms.txt, landing page, registration file): "agent vs market" instead of "signal/edge", the fact that the market has scored better so far, and not-financial-advice.
+- Smoke (`npm run deploy:verify`) checks the new free routes.
+
+## Not done
+
+- Rolling per-station bias correction: not built. It needs the real-market backtest (`scripts/backtest.ts --markets`), which downloads weeks of archived forecasts and price history and could not be run and validated on held-out days in this session. Nothing was enabled.
+- The separate MiniPay app (`pedieth/weather-minipay`) still has its own 16-city list and its own MET Norway proxy. Its backend calls (`/briefing`, `/minipay/briefing`) will accept any city once this is deployed; the app itself was not changed.
+
+---
+
 # CHANGES: intraday model v3 (branch `intraday-model`)
 
 ## Summary

@@ -29,6 +29,8 @@ It checks `/health`, service info, the `/briefing`, `/market-brief`, `/signal/we
 
 API alternative (needs a Render API key, which is not stored in this repo or its CI): `POST https://api.render.com/v1/services/srv-dc5erjec6qcc738qtmfg/rollback` with body `{"deployId":"dep-…"}`. See https://render.com/docs/rollbacks.
 
+Optional env vars added with the free Settlement Checker (none is needed; the defaults work): `BASE_LEDGER_RPC_URL` (default `https://base-rpc.publicnode.com`), `BASE_LEDGER_FROM_BLOCK` (default `70650000`), `MINIPAY_REDEEMED_FILE` (default `.data/minipay-redeemed.json` in the working directory, `off` for memory only).
+
 Never change Render env vars as part of a code deploy. The session key (`AGENT_SESSION_PRIVATE_KEY`, `AGENT_SESSION_EXPIRY`) is renewed separately with `src/grant-session.ts`.
 
 ## Scoreboard data (no deploy involved)

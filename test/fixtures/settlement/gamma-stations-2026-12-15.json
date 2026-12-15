@@ -1,0 +1,1279 @@
+{
+"highest-temperature-in-jinan-on-may-20-2026": {
+"resolutionSource": "https://www.wunderground.com/history/daily/cn/jinan/ZSJN",
+"descriptionStations": [],
+"hko": false
+},
+"highest-temperature-in-zhengzhou-on-may-20-2026": {
+"resolutionSource": "https://www.wunderground.com/history/daily/cn/zhengzhou/ZHCC",
+"descriptionStations": [],
+"hko": false
+},
+"highest-temperature-in-jinan-on-may-21-2026": {
+"resolutionSource": "https://www.wunderground.com/history/daily/cn/jinan/ZSJN",
+"descriptionStations": [],
+"hko": false
+},
+"highest-temperature-in-zhengzhou-on-may-21-2026": {
+"resolutionSource": "https://www.wunderground.com/history/daily/cn/zhengzhou/ZHCC",
+"descriptionStations": [],
+"hko": false
+},
+"highest-temperature-in-seattle-on-december-14-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=KSEA&format=raw&date=2026-12-15T11:00:00Z&hours=30",
+"descriptionStations": [
+"KSEA",
+"KSEA",
+"KSEA"
+],
+"hko": false
+},
+"highest-temperature-in-los-angeles-on-december-14-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=KLAX&format=raw&date=2026-12-15T11:00:00Z&hours=30",
+"descriptionStations": [
+"KLAX",
+"KLAX",
+"KLAX"
+],
+"hko": false
+},
+"highest-temperature-in-san-francisco-on-december-14-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=KSFO&format=raw&date=2026-12-15T11:00:00Z&hours=30",
+"descriptionStations": [
+"KSFO",
+"KSFO",
+"KSFO"
+],
+"hko": false
+},
+"highest-temperature-in-warsaw-on-december-15-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=EPWA&format=raw&date=2026-12-16T02:00:00Z&hours=30",
+"descriptionStations": [
+"EPWA",
+"EPWA",
+"EPWA"
+],
+"hko": false
+},
+"highest-temperature-in-london-on-december-15-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=EGLC&format=raw&date=2026-12-16T03:00:00Z&hours=30",
+"descriptionStations": [
+"EGLC",
+"EGLC",
+"EGLC"
+],
+"hko": false
+},
+"highest-temperature-in-paris-on-december-15-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=LFPB&format=raw&date=2026-12-16T02:00:00Z&hours=30",
+"descriptionStations": [
+"LFPB",
+"LFPB",
+"LFPB"
+],
+"hko": false
+},
+"highest-temperature-in-seoul-on-december-15-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=RKSI&format=raw&date=2026-12-15T18:00:00Z&hours=30",
+"descriptionStations": [
+"RKSI",
+"RKSI",
+"RKSI"
+],
+"hko": false
+},
+"highest-temperature-in-ankara-on-december-15-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=LTAC&format=raw&date=2026-12-16T00:00:00Z&hours=30",
+"descriptionStations": [
+"LTAC",
+"LTAC",
+"LTAC"
+],
+"hko": false
+},
+"highest-temperature-in-wellington-on-december-15-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=NZWN&format=raw&date=2026-12-15T14:00:00Z&hours=30",
+"descriptionStations": [
+"NZWN",
+"NZWN",
+"NZWN"
+],
+"hko": false
+},
+"highest-temperature-in-lucknow-on-december-15-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=VILK&format=raw&date=2026-12-15T21:30:00Z&hours=30",
+"descriptionStations": [
+"VILK",
+"VILK",
+"VILK"
+],
+"hko": false
+},
+"highest-temperature-in-munich-on-december-15-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=EDDM&format=raw&date=2026-12-16T02:00:00Z&hours=30",
+"descriptionStations": [
+"EDDM",
+"EDDM",
+"EDDM"
+],
+"hko": false
+},
+"highest-temperature-in-tel-aviv-on-december-15-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=LLBG&format=raw&date=2026-12-16T01:00:00Z&hours=30",
+"descriptionStations": [
+"LLBG",
+"LLBG",
+"LLBG"
+],
+"hko": false
+},
+"highest-temperature-in-tokyo-on-december-15-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=RJTT&format=raw&date=2026-12-15T18:00:00Z&hours=30",
+"descriptionStations": [
+"RJTT",
+"RJTT",
+"RJTT"
+],
+"hko": false
+},
+"highest-temperature-in-hong-kong-on-december-15-2026": {
+"resolutionSource": null,
+"descriptionStations": [],
+"hko": true
+},
+"highest-temperature-in-shanghai-on-december-15-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=ZSPD&format=raw&date=2026-12-15T19:00:00Z&hours=30",
+"descriptionStations": [
+"ZSPD",
+"ZSPD",
+"ZSPD"
+],
+"hko": false
+},
+"highest-temperature-in-singapore-on-december-15-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=WSSS&format=raw&date=2026-12-15T19:00:00Z&hours=30",
+"descriptionStations": [
+"WSSS",
+"WSSS",
+"WSSS"
+],
+"hko": false
+},
+"highest-temperature-in-milan-on-december-15-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=LIMC&format=raw&date=2026-12-16T02:00:00Z&hours=30",
+"descriptionStations": [
+"LIMC",
+"LIMC",
+"LIMC"
+],
+"hko": false
+},
+"highest-temperature-in-madrid-on-december-15-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=LEMD&format=raw&date=2026-12-16T02:00:00Z&hours=30",
+"descriptionStations": [
+"LEMD",
+"LEMD",
+"LEMD"
+],
+"hko": false
+},
+"highest-temperature-in-taipei-on-december-15-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=RCSS&format=raw&date=2026-12-15T19:00:00Z&hours=30",
+"descriptionStations": [
+"RCSS",
+"RCSS",
+"RCSS"
+],
+"hko": false
+},
+"highest-temperature-in-chongqing-on-december-15-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=ZUCK&format=raw&date=2026-12-15T19:00:00Z&hours=30",
+"descriptionStations": [
+"ZUCK",
+"ZUCK",
+"ZUCK"
+],
+"hko": false
+},
+"highest-temperature-in-beijing-on-december-15-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=ZBAA&format=raw&date=2026-12-15T19:00:00Z&hours=30",
+"descriptionStations": [
+"ZBAA",
+"ZBAA",
+"ZBAA"
+],
+"hko": false
+},
+"highest-temperature-in-wuhan-on-december-15-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=ZHHH&format=raw&date=2026-12-15T19:00:00Z&hours=30",
+"descriptionStations": [
+"ZHHH",
+"ZHHH",
+"ZHHH"
+],
+"hko": false
+},
+"highest-temperature-in-chengdu-on-december-15-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=ZUUU&format=raw&date=2026-12-15T19:00:00Z&hours=30",
+"descriptionStations": [
+"ZUUU",
+"ZUUU",
+"ZUUU"
+],
+"hko": false
+},
+"highest-temperature-in-shenzhen-on-december-15-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=ZGSZ&format=raw&date=2026-12-15T19:00:00Z&hours=30",
+"descriptionStations": [
+"ZGSZ",
+"ZGSZ",
+"ZGSZ"
+],
+"hko": false
+},
+"highest-temperature-in-moscow-on-december-15-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=UUWW&format=raw&date=2026-12-16T00:00:00Z&hours=30",
+"descriptionStations": [
+"UUWW",
+"UUWW",
+"UUWW"
+],
+"hko": false
+},
+"highest-temperature-in-istanbul-on-december-15-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=LTFM&format=raw&date=2026-12-16T00:00:00Z&hours=30",
+"descriptionStations": [
+"LTFM",
+"LTFM",
+"LTFM"
+],
+"hko": false
+},
+"highest-temperature-in-busan-on-december-15-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=RKPK&format=raw&date=2026-12-15T18:00:00Z&hours=30",
+"descriptionStations": [
+"RKPK",
+"RKPK",
+"RKPK"
+],
+"hko": false
+},
+"highest-temperature-in-amsterdam-on-december-15-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=EHAM&format=raw&date=2026-12-16T02:00:00Z&hours=30",
+"descriptionStations": [
+"EHAM",
+"EHAM",
+"EHAM"
+],
+"hko": false
+},
+"highest-temperature-in-helsinki-on-december-15-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=EFHK&format=raw&date=2026-12-16T01:00:00Z&hours=30",
+"descriptionStations": [
+"EFHK",
+"EFHK",
+"EFHK"
+],
+"hko": false
+},
+"highest-temperature-in-kuala-lumpur-on-december-15-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=WMKK&format=raw&date=2026-12-15T19:00:00Z&hours=30",
+"descriptionStations": [
+"WMKK",
+"WMKK",
+"WMKK"
+],
+"hko": false
+},
+"highest-temperature-in-jeddah-on-december-15-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=OEJN&format=raw&date=2026-12-16T00:00:00Z&hours=30",
+"descriptionStations": [
+"OEJN",
+"OEJN",
+"OEJN"
+],
+"hko": false
+},
+"highest-temperature-in-cape-town-on-december-15-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=FACT&format=raw&date=2026-12-16T01:00:00Z&hours=30",
+"descriptionStations": [
+"FACT",
+"FACT",
+"FACT"
+],
+"hko": false
+},
+"highest-temperature-in-guangzhou-on-december-15-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=ZGGG&format=raw&date=2026-12-15T19:00:00Z&hours=30",
+"descriptionStations": [
+"ZGGG",
+"ZGGG",
+"ZGGG"
+],
+"hko": false
+},
+"highest-temperature-in-qingdao-on-december-15-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=ZSQD&format=raw&date=2026-12-15T19:00:00Z&hours=30",
+"descriptionStations": [
+"ZSQD",
+"ZSQD",
+"ZSQD"
+],
+"hko": false
+},
+"highest-temperature-in-karachi-on-december-15-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=OPKC&format=raw&date=2026-12-15T22:00:00Z&hours=30",
+"descriptionStations": [
+"OPKC",
+"OPKC",
+"OPKC"
+],
+"hko": false
+},
+"highest-temperature-in-manila-on-december-15-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=RPLL&format=raw&date=2026-12-15T19:00:00Z&hours=30",
+"descriptionStations": [
+"RPLL",
+"RPLL",
+"RPLL"
+],
+"hko": false
+},
+"highest-temperature-in-dallas-on-december-15-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=KDAL&format=raw&date=2026-12-16T09:00:00Z&hours=30",
+"descriptionStations": [
+"KDAL",
+"KDAL",
+"KDAL"
+],
+"hko": false
+},
+"highest-temperature-in-atlanta-on-december-15-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=KATL&format=raw&date=2026-12-16T08:00:00Z&hours=30",
+"descriptionStations": [
+"KATL",
+"KATL",
+"KATL"
+],
+"hko": false
+},
+"highest-temperature-in-miami-on-december-15-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=KMIA&format=raw&date=2026-12-16T08:00:00Z&hours=30",
+"descriptionStations": [
+"KMIA",
+"KMIA",
+"KMIA"
+],
+"hko": false
+},
+"highest-temperature-in-chicago-on-december-15-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=KORD&format=raw&date=2026-12-16T09:00:00Z&hours=30",
+"descriptionStations": [
+"KORD",
+"KORD",
+"KORD"
+],
+"hko": false
+},
+"highest-temperature-in-austin-on-december-15-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=KAUS&format=raw&date=2026-12-16T09:00:00Z&hours=30",
+"descriptionStations": [
+"KAUS",
+"KAUS",
+"KAUS"
+],
+"hko": false
+},
+"highest-temperature-in-houston-on-december-15-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=KHOU&format=raw&date=2026-12-16T09:00:00Z&hours=30",
+"descriptionStations": [
+"KHOU",
+"KHOU",
+"KHOU"
+],
+"hko": false
+},
+"highest-temperature-in-nyc-on-december-15-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=KLGA&format=raw&date=2026-12-16T08:00:00Z&hours=30",
+"descriptionStations": [
+"KLGA",
+"KLGA",
+"KLGA"
+],
+"hko": false
+},
+"highest-temperature-in-sao-paulo-on-december-15-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=SBGR&format=raw&date=2026-12-16T06:00:00Z&hours=30",
+"descriptionStations": [
+"SBGR",
+"SBGR",
+"SBGR"
+],
+"hko": false
+},
+"highest-temperature-in-buenos-aires-on-december-15-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=SAEZ&format=raw&date=2026-12-16T06:00:00Z&hours=30",
+"descriptionStations": [
+"SAEZ",
+"SAEZ",
+"SAEZ"
+],
+"hko": false
+},
+"highest-temperature-in-toronto-on-december-15-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=CYYZ&format=raw&date=2026-12-16T08:00:00Z&hours=30",
+"descriptionStations": [
+"CYYZ",
+"CYYZ",
+"CYYZ"
+],
+"hko": false
+},
+"highest-temperature-in-seattle-on-december-15-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=KSEA&format=raw&date=2026-12-16T11:00:00Z&hours=30",
+"descriptionStations": [
+"KSEA",
+"KSEA",
+"KSEA"
+],
+"hko": false
+},
+"highest-temperature-in-denver-on-december-15-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=KDEN&format=raw&date=2026-12-16T10:00:00Z&hours=30",
+"descriptionStations": [
+"KDEN",
+"KDEN",
+"KDEN"
+],
+"hko": false
+},
+"highest-temperature-in-los-angeles-on-december-15-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=KLAX&format=raw&date=2026-12-16T11:00:00Z&hours=30",
+"descriptionStations": [
+"KLAX",
+"KLAX",
+"KLAX"
+],
+"hko": false
+},
+"highest-temperature-in-san-francisco-on-december-15-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=KSFO&format=raw&date=2026-12-16T11:00:00Z&hours=30",
+"descriptionStations": [
+"KSFO",
+"KSFO",
+"KSFO"
+],
+"hko": false
+},
+"highest-temperature-in-mexico-city-on-december-15-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=MMMX&format=raw&date=2026-12-16T09:00:00Z&hours=30",
+"descriptionStations": [
+"MMMX",
+"MMMX",
+"MMMX"
+],
+"hko": false
+},
+"highest-temperature-in-panama-city-on-december-15-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=MPMG&format=raw&date=2026-12-16T08:00:00Z&hours=30",
+"descriptionStations": [
+"MPMG",
+"MPMG",
+"MPMG"
+],
+"hko": false
+},
+"highest-temperature-in-warsaw-on-december-16-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=EPWA&format=raw&date=2026-12-17T02:00:00Z&hours=30",
+"descriptionStations": [
+"EPWA",
+"EPWA",
+"EPWA"
+],
+"hko": false
+},
+"highest-temperature-in-london-on-december-16-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=EGLC&format=raw&date=2026-12-17T03:00:00Z&hours=30",
+"descriptionStations": [
+"EGLC",
+"EGLC",
+"EGLC"
+],
+"hko": false
+},
+"highest-temperature-in-paris-on-december-16-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=LFPB&format=raw&date=2026-12-17T02:00:00Z&hours=30",
+"descriptionStations": [
+"LFPB",
+"LFPB",
+"LFPB"
+],
+"hko": false
+},
+"highest-temperature-in-seoul-on-december-16-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=RKSI&format=raw&date=2026-12-16T18:00:00Z&hours=30",
+"descriptionStations": [
+"RKSI",
+"RKSI",
+"RKSI"
+],
+"hko": false
+},
+"highest-temperature-in-ankara-on-december-16-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=LTAC&format=raw&date=2026-12-17T00:00:00Z&hours=30",
+"descriptionStations": [
+"LTAC",
+"LTAC",
+"LTAC"
+],
+"hko": false
+},
+"highest-temperature-in-wellington-on-december-16-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=NZWN&format=raw&date=2026-12-16T14:00:00Z&hours=30",
+"descriptionStations": [
+"NZWN",
+"NZWN",
+"NZWN"
+],
+"hko": false
+},
+"highest-temperature-in-lucknow-on-december-16-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=VILK&format=raw&date=2026-12-16T21:30:00Z&hours=30",
+"descriptionStations": [
+"VILK",
+"VILK",
+"VILK"
+],
+"hko": false
+},
+"highest-temperature-in-munich-on-december-16-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=EDDM&format=raw&date=2026-12-17T02:00:00Z&hours=30",
+"descriptionStations": [
+"EDDM",
+"EDDM",
+"EDDM"
+],
+"hko": false
+},
+"highest-temperature-in-tel-aviv-on-december-16-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=LLBG&format=raw&date=2026-12-17T01:00:00Z&hours=30",
+"descriptionStations": [
+"LLBG",
+"LLBG",
+"LLBG"
+],
+"hko": false
+},
+"highest-temperature-in-tokyo-on-december-16-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=RJTT&format=raw&date=2026-12-16T18:00:00Z&hours=30",
+"descriptionStations": [
+"RJTT",
+"RJTT",
+"RJTT"
+],
+"hko": false
+},
+"highest-temperature-in-hong-kong-on-december-16-2026": {
+"resolutionSource": null,
+"descriptionStations": [],
+"hko": true
+},
+"highest-temperature-in-shanghai-on-december-16-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=ZSPD&format=raw&date=2026-12-16T19:00:00Z&hours=30",
+"descriptionStations": [
+"ZSPD",
+"ZSPD",
+"ZSPD"
+],
+"hko": false
+},
+"highest-temperature-in-singapore-on-december-16-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=WSSS&format=raw&date=2026-12-16T19:00:00Z&hours=30",
+"descriptionStations": [
+"WSSS",
+"WSSS",
+"WSSS"
+],
+"hko": false
+},
+"highest-temperature-in-milan-on-december-16-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=LIMC&format=raw&date=2026-12-17T02:00:00Z&hours=30",
+"descriptionStations": [
+"LIMC",
+"LIMC",
+"LIMC"
+],
+"hko": false
+},
+"highest-temperature-in-madrid-on-december-16-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=LEMD&format=raw&date=2026-12-17T02:00:00Z&hours=30",
+"descriptionStations": [
+"LEMD",
+"LEMD",
+"LEMD"
+],
+"hko": false
+},
+"highest-temperature-in-taipei-on-december-16-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=RCSS&format=raw&date=2026-12-16T19:00:00Z&hours=30",
+"descriptionStations": [
+"RCSS",
+"RCSS",
+"RCSS"
+],
+"hko": false
+},
+"highest-temperature-in-chongqing-on-december-16-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=ZUCK&format=raw&date=2026-12-16T19:00:00Z&hours=30",
+"descriptionStations": [
+"ZUCK",
+"ZUCK",
+"ZUCK"
+],
+"hko": false
+},
+"highest-temperature-in-beijing-on-december-16-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=ZBAA&format=raw&date=2026-12-16T19:00:00Z&hours=30",
+"descriptionStations": [
+"ZBAA",
+"ZBAA",
+"ZBAA"
+],
+"hko": false
+},
+"highest-temperature-in-wuhan-on-december-16-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=ZHHH&format=raw&date=2026-12-16T19:00:00Z&hours=30",
+"descriptionStations": [
+"ZHHH",
+"ZHHH",
+"ZHHH"
+],
+"hko": false
+},
+"highest-temperature-in-chengdu-on-december-16-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=ZUUU&format=raw&date=2026-12-16T19:00:00Z&hours=30",
+"descriptionStations": [
+"ZUUU",
+"ZUUU",
+"ZUUU"
+],
+"hko": false
+},
+"highest-temperature-in-shenzhen-on-december-16-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=ZGSZ&format=raw&date=2026-12-16T19:00:00Z&hours=30",
+"descriptionStations": [
+"ZGSZ",
+"ZGSZ",
+"ZGSZ"
+],
+"hko": false
+},
+"highest-temperature-in-moscow-on-december-16-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=UUWW&format=raw&date=2026-12-17T00:00:00Z&hours=30",
+"descriptionStations": [
+"UUWW",
+"UUWW",
+"UUWW"
+],
+"hko": false
+},
+"highest-temperature-in-istanbul-on-december-16-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=LTFM&format=raw&date=2026-12-17T00:00:00Z&hours=30",
+"descriptionStations": [
+"LTFM",
+"LTFM",
+"LTFM"
+],
+"hko": false
+},
+"highest-temperature-in-busan-on-december-16-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=RKPK&format=raw&date=2026-12-16T18:00:00Z&hours=30",
+"descriptionStations": [
+"RKPK",
+"RKPK",
+"RKPK"
+],
+"hko": false
+},
+"highest-temperature-in-amsterdam-on-december-16-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=EHAM&format=raw&date=2026-12-17T02:00:00Z&hours=30",
+"descriptionStations": [
+"EHAM",
+"EHAM",
+"EHAM"
+],
+"hko": false
+},
+"highest-temperature-in-helsinki-on-december-16-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=EFHK&format=raw&date=2026-12-17T01:00:00Z&hours=30",
+"descriptionStations": [
+"EFHK",
+"EFHK",
+"EFHK"
+],
+"hko": false
+},
+"highest-temperature-in-kuala-lumpur-on-december-16-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=WMKK&format=raw&date=2026-12-16T19:00:00Z&hours=30",
+"descriptionStations": [
+"WMKK",
+"WMKK",
+"WMKK"
+],
+"hko": false
+},
+"highest-temperature-in-jeddah-on-december-16-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=OEJN&format=raw&date=2026-12-17T00:00:00Z&hours=30",
+"descriptionStations": [
+"OEJN",
+"OEJN",
+"OEJN"
+],
+"hko": false
+},
+"highest-temperature-in-cape-town-on-december-16-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=FACT&format=raw&date=2026-12-17T01:00:00Z&hours=30",
+"descriptionStations": [
+"FACT",
+"FACT",
+"FACT"
+],
+"hko": false
+},
+"highest-temperature-in-guangzhou-on-december-16-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=ZGGG&format=raw&date=2026-12-16T19:00:00Z&hours=30",
+"descriptionStations": [
+"ZGGG",
+"ZGGG",
+"ZGGG"
+],
+"hko": false
+},
+"highest-temperature-in-qingdao-on-december-16-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=ZSQD&format=raw&date=2026-12-16T19:00:00Z&hours=30",
+"descriptionStations": [
+"ZSQD",
+"ZSQD",
+"ZSQD"
+],
+"hko": false
+},
+"highest-temperature-in-karachi-on-december-16-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=OPKC&format=raw&date=2026-12-16T22:00:00Z&hours=30",
+"descriptionStations": [
+"OPKC",
+"OPKC",
+"OPKC"
+],
+"hko": false
+},
+"highest-temperature-in-manila-on-december-16-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=RPLL&format=raw&date=2026-12-16T19:00:00Z&hours=30",
+"descriptionStations": [
+"RPLL",
+"RPLL",
+"RPLL"
+],
+"hko": false
+},
+"highest-temperature-in-dallas-on-december-16-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=KDAL&format=raw&date=2026-12-17T09:00:00Z&hours=30",
+"descriptionStations": [
+"KDAL",
+"KDAL",
+"KDAL"
+],
+"hko": false
+},
+"highest-temperature-in-atlanta-on-december-16-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=KATL&format=raw&date=2026-12-17T08:00:00Z&hours=30",
+"descriptionStations": [
+"KATL",
+"KATL",
+"KATL"
+],
+"hko": false
+},
+"highest-temperature-in-miami-on-december-16-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=KMIA&format=raw&date=2026-12-17T08:00:00Z&hours=30",
+"descriptionStations": [
+"KMIA",
+"KMIA",
+"KMIA"
+],
+"hko": false
+},
+"highest-temperature-in-chicago-on-december-16-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=KORD&format=raw&date=2026-12-17T09:00:00Z&hours=30",
+"descriptionStations": [
+"KORD",
+"KORD",
+"KORD"
+],
+"hko": false
+},
+"highest-temperature-in-austin-on-december-16-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=KAUS&format=raw&date=2026-12-17T09:00:00Z&hours=30",
+"descriptionStations": [
+"KAUS",
+"KAUS",
+"KAUS"
+],
+"hko": false
+},
+"highest-temperature-in-houston-on-december-16-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=KHOU&format=raw&date=2026-12-17T09:00:00Z&hours=30",
+"descriptionStations": [
+"KHOU",
+"KHOU",
+"KHOU"
+],
+"hko": false
+},
+"highest-temperature-in-nyc-on-december-16-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=KLGA&format=raw&date=2026-12-17T08:00:00Z&hours=30",
+"descriptionStations": [
+"KLGA",
+"KLGA",
+"KLGA"
+],
+"hko": false
+},
+"highest-temperature-in-sao-paulo-on-december-16-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=SBGR&format=raw&date=2026-12-17T06:00:00Z&hours=30",
+"descriptionStations": [
+"SBGR",
+"SBGR",
+"SBGR"
+],
+"hko": false
+},
+"highest-temperature-in-buenos-aires-on-december-16-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=SAEZ&format=raw&date=2026-12-17T06:00:00Z&hours=30",
+"descriptionStations": [
+"SAEZ",
+"SAEZ",
+"SAEZ"
+],
+"hko": false
+},
+"highest-temperature-in-toronto-on-december-16-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=CYYZ&format=raw&date=2026-12-17T08:00:00Z&hours=30",
+"descriptionStations": [
+"CYYZ",
+"CYYZ",
+"CYYZ"
+],
+"hko": false
+},
+"highest-temperature-in-seattle-on-december-16-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=KSEA&format=raw&date=2026-12-17T11:00:00Z&hours=30",
+"descriptionStations": [
+"KSEA",
+"KSEA",
+"KSEA"
+],
+"hko": false
+},
+"highest-temperature-in-denver-on-december-16-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=KDEN&format=raw&date=2026-12-17T10:00:00Z&hours=30",
+"descriptionStations": [
+"KDEN",
+"KDEN",
+"KDEN"
+],
+"hko": false
+},
+"highest-temperature-in-los-angeles-on-december-16-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=KLAX&format=raw&date=2026-12-17T11:00:00Z&hours=30",
+"descriptionStations": [
+"KLAX",
+"KLAX",
+"KLAX"
+],
+"hko": false
+},
+"highest-temperature-in-san-francisco-on-december-16-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=KSFO&format=raw&date=2026-12-17T11:00:00Z&hours=30",
+"descriptionStations": [
+"KSFO",
+"KSFO",
+"KSFO"
+],
+"hko": false
+},
+"highest-temperature-in-mexico-city-on-december-16-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=MMMX&format=raw&date=2026-12-17T09:00:00Z&hours=30",
+"descriptionStations": [
+"MMMX",
+"MMMX",
+"MMMX"
+],
+"hko": false
+},
+"highest-temperature-in-panama-city-on-december-16-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=MPMG&format=raw&date=2026-12-17T08:00:00Z&hours=30",
+"descriptionStations": [
+"MPMG",
+"MPMG",
+"MPMG"
+],
+"hko": false
+},
+"highest-temperature-in-warsaw-on-december-17-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=EPWA&format=raw&date=2026-12-18T02:00:00Z&hours=30",
+"descriptionStations": [
+"EPWA",
+"EPWA",
+"EPWA"
+],
+"hko": false
+},
+"highest-temperature-in-london-on-december-17-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=EGLC&format=raw&date=2026-12-18T03:00:00Z&hours=30",
+"descriptionStations": [
+"EGLC",
+"EGLC",
+"EGLC"
+],
+"hko": false
+},
+"highest-temperature-in-paris-on-december-17-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=LFPB&format=raw&date=2026-12-18T02:00:00Z&hours=30",
+"descriptionStations": [
+"LFPB",
+"LFPB",
+"LFPB"
+],
+"hko": false
+},
+"highest-temperature-in-seoul-on-december-17-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=RKSI&format=raw&date=2026-12-17T18:00:00Z&hours=30",
+"descriptionStations": [
+"RKSI",
+"RKSI",
+"RKSI"
+],
+"hko": false
+},
+"highest-temperature-in-ankara-on-december-17-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=LTAC&format=raw&date=2026-12-18T00:00:00Z&hours=30",
+"descriptionStations": [
+"LTAC",
+"LTAC",
+"LTAC"
+],
+"hko": false
+},
+"highest-temperature-in-wellington-on-december-17-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=NZWN&format=raw&date=2026-12-17T14:00:00Z&hours=30",
+"descriptionStations": [
+"NZWN",
+"NZWN",
+"NZWN"
+],
+"hko": false
+},
+"highest-temperature-in-lucknow-on-december-17-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=VILK&format=raw&date=2026-12-17T21:30:00Z&hours=30",
+"descriptionStations": [
+"VILK",
+"VILK",
+"VILK"
+],
+"hko": false
+},
+"highest-temperature-in-munich-on-december-17-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=EDDM&format=raw&date=2026-12-18T02:00:00Z&hours=30",
+"descriptionStations": [
+"EDDM",
+"EDDM",
+"EDDM"
+],
+"hko": false
+},
+"highest-temperature-in-tel-aviv-on-december-17-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=LLBG&format=raw&date=2026-12-18T01:00:00Z&hours=30",
+"descriptionStations": [
+"LLBG",
+"LLBG",
+"LLBG"
+],
+"hko": false
+},
+"highest-temperature-in-tokyo-on-december-17-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=RJTT&format=raw&date=2026-12-17T18:00:00Z&hours=30",
+"descriptionStations": [
+"RJTT",
+"RJTT",
+"RJTT"
+],
+"hko": false
+},
+"highest-temperature-in-hong-kong-on-december-17-2026": {
+"resolutionSource": null,
+"descriptionStations": [],
+"hko": true
+},
+"highest-temperature-in-shanghai-on-december-17-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=ZSPD&format=raw&date=2026-12-17T19:00:00Z&hours=30",
+"descriptionStations": [
+"ZSPD",
+"ZSPD",
+"ZSPD"
+],
+"hko": false
+},
+"highest-temperature-in-singapore-on-december-17-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=WSSS&format=raw&date=2026-12-17T19:00:00Z&hours=30",
+"descriptionStations": [
+"WSSS",
+"WSSS",
+"WSSS"
+],
+"hko": false
+},
+"highest-temperature-in-milan-on-december-17-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=LIMC&format=raw&date=2026-12-18T02:00:00Z&hours=30",
+"descriptionStations": [
+"LIMC",
+"LIMC",
+"LIMC"
+],
+"hko": false
+},
+"highest-temperature-in-madrid-on-december-17-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=LEMD&format=raw&date=2026-12-18T02:00:00Z&hours=30",
+"descriptionStations": [
+"LEMD",
+"LEMD",
+"LEMD"
+],
+"hko": false
+},
+"highest-temperature-in-taipei-on-december-17-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=RCSS&format=raw&date=2026-12-17T19:00:00Z&hours=30",
+"descriptionStations": [
+"RCSS",
+"RCSS",
+"RCSS"
+],
+"hko": false
+},
+"highest-temperature-in-chongqing-on-december-17-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=ZUCK&format=raw&date=2026-12-17T19:00:00Z&hours=30",
+"descriptionStations": [
+"ZUCK",
+"ZUCK",
+"ZUCK"
+],
+"hko": false
+},
+"highest-temperature-in-beijing-on-december-17-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=ZBAA&format=raw&date=2026-12-17T19:00:00Z&hours=30",
+"descriptionStations": [
+"ZBAA",
+"ZBAA",
+"ZBAA"
+],
+"hko": false
+},
+"highest-temperature-in-wuhan-on-december-17-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=ZHHH&format=raw&date=2026-12-17T19:00:00Z&hours=30",
+"descriptionStations": [
+"ZHHH",
+"ZHHH",
+"ZHHH"
+],
+"hko": false
+},
+"highest-temperature-in-chengdu-on-december-17-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=ZUUU&format=raw&date=2026-12-17T19:00:00Z&hours=30",
+"descriptionStations": [
+"ZUUU",
+"ZUUU",
+"ZUUU"
+],
+"hko": false
+},
+"highest-temperature-in-shenzhen-on-december-17-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=ZGSZ&format=raw&date=2026-12-17T19:00:00Z&hours=30",
+"descriptionStations": [
+"ZGSZ",
+"ZGSZ",
+"ZGSZ"
+],
+"hko": false
+},
+"highest-temperature-in-moscow-on-december-17-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=UUWW&format=raw&date=2026-12-18T00:00:00Z&hours=30",
+"descriptionStations": [
+"UUWW",
+"UUWW",
+"UUWW"
+],
+"hko": false
+},
+"highest-temperature-in-istanbul-on-december-17-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=LTFM&format=raw&date=2026-12-18T00:00:00Z&hours=30",
+"descriptionStations": [
+"LTFM",
+"LTFM",
+"LTFM"
+],
+"hko": false
+},
+"highest-temperature-in-busan-on-december-17-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=RKPK&format=raw&date=2026-12-17T18:00:00Z&hours=30",
+"descriptionStations": [
+"RKPK",
+"RKPK",
+"RKPK"
+],
+"hko": false
+},
+"highest-temperature-in-amsterdam-on-december-17-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=EHAM&format=raw&date=2026-12-18T02:00:00Z&hours=30",
+"descriptionStations": [
+"EHAM",
+"EHAM",
+"EHAM"
+],
+"hko": false
+},
+"highest-temperature-in-helsinki-on-december-17-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=EFHK&format=raw&date=2026-12-18T01:00:00Z&hours=30",
+"descriptionStations": [
+"EFHK",
+"EFHK",
+"EFHK"
+],
+"hko": false
+},
+"highest-temperature-in-kuala-lumpur-on-december-17-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=WMKK&format=raw&date=2026-12-17T19:00:00Z&hours=30",
+"descriptionStations": [
+"WMKK",
+"WMKK",
+"WMKK"
+],
+"hko": false
+},
+"highest-temperature-in-jeddah-on-december-17-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=OEJN&format=raw&date=2026-12-18T00:00:00Z&hours=30",
+"descriptionStations": [
+"OEJN",
+"OEJN",
+"OEJN"
+],
+"hko": false
+},
+"highest-temperature-in-cape-town-on-december-17-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=FACT&format=raw&date=2026-12-18T01:00:00Z&hours=30",
+"descriptionStations": [
+"FACT",
+"FACT",
+"FACT"
+],
+"hko": false
+},
+"highest-temperature-in-guangzhou-on-december-17-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=ZGGG&format=raw&date=2026-12-17T19:00:00Z&hours=30",
+"descriptionStations": [
+"ZGGG",
+"ZGGG",
+"ZGGG"
+],
+"hko": false
+},
+"highest-temperature-in-qingdao-on-december-17-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=ZSQD&format=raw&date=2026-12-17T19:00:00Z&hours=30",
+"descriptionStations": [
+"ZSQD",
+"ZSQD",
+"ZSQD"
+],
+"hko": false
+},
+"highest-temperature-in-karachi-on-december-17-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=OPKC&format=raw&date=2026-12-17T22:00:00Z&hours=30",
+"descriptionStations": [
+"OPKC",
+"OPKC",
+"OPKC"
+],
+"hko": false
+},
+"highest-temperature-in-manila-on-december-17-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=RPLL&format=raw&date=2026-12-17T19:00:00Z&hours=30",
+"descriptionStations": [
+"RPLL",
+"RPLL",
+"RPLL"
+],
+"hko": false
+},
+"highest-temperature-in-austin-on-december-17-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=KAUS&format=raw&date=2026-12-18T09:00:00Z&hours=30",
+"descriptionStations": [
+"KAUS",
+"KAUS",
+"KAUS"
+],
+"hko": false
+},
+"highest-temperature-in-houston-on-december-17-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=KHOU&format=raw&date=2026-12-18T09:00:00Z&hours=30",
+"descriptionStations": [
+"KHOU",
+"KHOU",
+"KHOU"
+],
+"hko": false
+},
+"highest-temperature-in-nyc-on-december-17-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=KLGA&format=raw&date=2026-12-18T08:00:00Z&hours=30",
+"descriptionStations": [
+"KLGA",
+"KLGA",
+"KLGA"
+],
+"hko": false
+},
+"highest-temperature-in-dallas-on-december-17-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=KDAL&format=raw&date=2026-12-18T09:00:00Z&hours=30",
+"descriptionStations": [
+"KDAL",
+"KDAL",
+"KDAL"
+],
+"hko": false
+},
+"highest-temperature-in-atlanta-on-december-17-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=KATL&format=raw&date=2026-12-18T08:00:00Z&hours=30",
+"descriptionStations": [
+"KATL",
+"KATL",
+"KATL"
+],
+"hko": false
+},
+"highest-temperature-in-miami-on-december-17-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=KMIA&format=raw&date=2026-12-18T08:00:00Z&hours=30",
+"descriptionStations": [
+"KMIA",
+"KMIA",
+"KMIA"
+],
+"hko": false
+},
+"highest-temperature-in-chicago-on-december-17-2026": {
+"resolutionSource": "https://aviationweather.gov/api/data/metar?ids=KORD&format=raw&date=2026-12-18T09:00:00Z&hours=30",
+"descriptionStations": [
+"KORD",
+"KORD",
+"KORD"
+],
+"hko": false
+}
+}

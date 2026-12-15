@@ -8,6 +8,7 @@ import { IS_MAINNET, RPC_URL, NETWORK_CONFIG, USDC, USDT, SELLER_PAY_TO } from "
 import { sessionInfo, type SessionInfo } from "./agent-session.js";
 import { lastJob, type JobReport } from "./agent-job.js";
 import { deliveryCounts } from "./delivery.js";
+import { baseBalances } from "./base-ledger.js";
 
 export const AGENT_ID = IS_MAINNET ? 10170n : 1212n;
 
@@ -38,6 +39,8 @@ export interface AgentStatus {
   lastJob: JobReport | null;
   // Buyer-side delivery checks on the agent's own purchases since the last restart.
   deliveries: ReturnType<typeof deliveryCounts>;
+  // The Base wallet x402 payments on Base settle to (null when unreadable).
+  base?: { network: "eip155:8453"; wallet: Address; balances: { ETH: string; USDC: string } } | null;
 }
 
 const client = createPublicClient({ chain: IS_MAINNET ? celo : celoSepolia, transport: http(RPC_URL, { timeout: 8000 }) });
@@ -83,10 +86,11 @@ export async function getAgentStatus(): Promise<AgentStatus> {
   const sessionNow = () => (Number.isFinite(expiryNow) && expiryNow > 0 ? sessionInfo(expiryNow) : null);
   if (cached && Date.now() - cached.at < TTL_MS) return { ...cached.value, session: sessionNow(), lastJob: lastJob(), deliveries: deliveryCounts() };
   const wallet = SELLER_PAY_TO;
-  const [balances, identity, reputation] = await Promise.all([
+  const [balances, identity, reputation, base] = await Promise.all([
     readBalances(wallet).catch(() => null),
     readIdentity(wallet).catch(() => null),
     readReputation().catch(() => null),
+    IS_MAINNET ? baseBalances().then((b) => ({ network: "eip155:8453" as const, wallet: b.wallet, balances: { ETH: b.ETH, USDC: b.USDC } })).catch(() => null) : Promise.resolve(null),
   ]);
   const value: AgentStatus = {
     checkedAt: new Date().toISOString(),
@@ -97,6 +101,7 @@ export async function getAgentStatus(): Promise<AgentStatus> {
     session: sessionNow(),
     lastJob: lastJob(),
     deliveries: deliveryCounts(),
+    base,
   };
   cached = { at: Date.now(), value };
   return value;

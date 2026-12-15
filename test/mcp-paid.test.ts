@@ -46,7 +46,7 @@ test("a standard MCP client connects over Streamable HTTP and sees free and paid
   const { app } = setup();
   const { mcp } = await connect(app);
   const { tools } = await mcp.listTools();
-  assert.deepEqual(tools.map((t) => t.name), ["list-cities", "sample-briefing", "payment-info", "get_weather_briefing", "get_market_brief"]);
+  assert.deepEqual(tools.map((t) => t.name), ["get_settlement_status", "list_temperature_markets", "get_weather", "list-cities", "sample-briefing", "payment-info", "get_weather_briefing", "get_market_brief"]);
   const sample = await mcp.callTool({ name: "sample-briefing", arguments: {} });
   assert.equal(JSON.parse((sample.content as any)[0].text).city, "London");
   await mcp.close();
@@ -85,7 +85,7 @@ test("paid tool without payment: x402 PaymentRequired in the tool result, nothin
 
 test("unknown city on a paid tool is refused before any payment is requested", async () => {
   const { post, calls } = setup();
-  for (const [name, city] of [["get_market_brief", "Boston"], ["get_weather_briefing", "Atlantis"], ["get_market_brief", undefined]] as const) {
+  for (const [name, city] of [["get_market_brief", "Boston"], ["get_weather_briefing", "Gotham"], ["get_market_brief", undefined]] as const) {
     const res: any = await (await post({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: city ? { city } : {} } })).json();
     assert.equal(res.result.isError, true);
     assert.equal(res.result.structuredContent, undefined);

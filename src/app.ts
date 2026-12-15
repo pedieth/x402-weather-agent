@@ -12,7 +12,11 @@
 //   GET /.well-known/agent-card.json -> free, A2A-style agent card
 //   GET /llms.txt        -> free, agent-readable service summary
 //   GET /openapi.json    -> free, OpenAPI schema
-//   POST /mcp            -> free, MCP JSON-RPC endpoint, free tools only (rate limited)
+//   GET /weather?city=   -> free, two-day weather for any city or lat/lon worldwide (rate limited)
+//   GET /settlement?city=&date= -> free, settlement facts for one Polymarket temperature market (rate limited)
+//   GET /settlement/today -> free, the same for every market whose local day is today
+//   GET /settlement/cities -> free, every city with an active temperature market
+//   POST /mcp            -> free, MCP JSON-RPC endpoint: free tools plus x402-paid tools (rate limited)
 //   GET /briefing?city=  -> x402-paid, $0.01 USDC on Base (BASE_PAYMENTS), or USDC or USDT on Celo
 //   GET /market-brief?city= -> x402-paid, $0.03 USDC on Base (BASE_PAYMENTS), or USDC or USDT
 //                           on Celo: Polymarket temperature brief for the market's settlement station
@@ -29,7 +33,9 @@ import { builderCodeResourceServerExtension, declareBuilderCodeExtension } from 
 import { readFileSync } from "node:fs";
 import { NETWORK, USDC, USDT, USDC_DOMAIN, USDT_DOMAIN, BRIEFING_PRICE, MARKET_BRIEF_PRICE, SIGNAL_ALL_PRICE, SIGNAL_MARKET_PRICE, BUILDER_CODE, CANONICAL_ORIGIN, SELLER_PAY_TO, IS_MAINNET, BASE_NETWORK, BASE_USDC, BASE_USDC_DOMAIN, BASE_PAY_TO, basePaymentsEnabled } from "./config.js";
 import { createBaseFacilitator, routingFacilitator } from "./facilitator.js";
-import { buildBriefing, CITIES, resolveCity } from "./briefing.js";
+import { buildBriefing, CITIES, resolveCity, resolvePlace } from "./briefing.js";
+import { buildWeather, WeatherInputError } from "./weather.js";
+import { settlementFor, settlementToday, settlementCities, SettlementNotFound, SETTLEMENT_DISCLAIMER } from "./settlement.js";
 import { buildMarketBrief } from "./market.js";
 import { MARKET_CITIES, resolveMarketCity, SETTLEMENT_STATIONS } from "./stations.js";
 import { createPaidMcpTools } from "./mcp-paid.js";
@@ -48,14 +54,17 @@ import { readScoreboard, yesterdayResult, type ScoreboardRead } from "./scoreboa
 import { scoreboardHtml } from "./scoreboard-page.js";
 import { readOnchainCommit, verifyDay } from "./commit.js";
 
+// Free routes: requests per minute per client.
+export const FREE_PER_MINUTE = 30;
+
 // One description for the 402 challenge, the bazaar listing and the discovery manifest.
-export const BRIEFING_DESCRIPTION = `Two-day weather briefing for one of ${Object.keys(CITIES).length} cities (${Object.keys(CITIES).join(", ")}), chosen with ?city=. Returns current temperature, today and tomorrow high and low, and rain chance or expected rain. Data: US National Weather Service and MET Norway.`;
+export const BRIEFING_DESCRIPTION = `Two-day weather forecast for any city worldwide, chosen with ?city= (e.g. NYC, London, Toronto, Lagos, or "Paris,FR"). Returns current temperature, today's and tomorrow's high and low, and rain chance or expected rain. Data: US National Weather Service and MET Norway. The same data is free and rate limited at /weather.`;
 
 // Bazaar discovery metadata: how to call /briefing and what it returns.
 const BRIEFING_DISCOVERY = declareDiscoveryExtension({
   input: { city: "London" },
   inputSchema: {
-    properties: { city: { type: "string", enum: Object.keys(CITIES), description: "City name, case-insensitive" } },
+    properties: { city: { type: "string", description: "Any city name worldwide, case-insensitive; add a country or US state to narrow it (\"Paris,FR\", \"Springfield,IL\")" } },
     required: ["city"],
   },
   output: {
@@ -77,7 +86,7 @@ const BRIEFING_DISCOVERY = declareDiscoveryExtension({
   },
 });
 
-export const MARKET_BRIEF_DESCRIPTION = `Polymarket highest-temperature brief for one city, chosen with ?city=, at the airport station the market settles on. Returns observed high so far today from METAR, forecast high, temperature brackets with current prices, and which bracket each high falls in, not financial advice.`;
+export const MARKET_BRIEF_DESCRIPTION = `Polymarket highest-temperature brief for one city (?city=), read at the airport station the market settles on: observed high so far today from METAR, forecast high, the brackets with current prices, and which bracket each high falls in. Informational only, not financial advice.`;
 
 // Bazaar discovery metadata for /market-brief.
 const MARKET_BRIEF_DISCOVERY = declareDiscoveryExtension({
@@ -110,8 +119,8 @@ const MARKET_BRIEF_DISCOVERY = declareDiscoveryExtension({
   },
 });
 
-export const SIGNAL_ALL_DESCRIPTION = `Weather Agent vs Market for every active Polymarket highest-temperature market, local today and the next two days: agent probability per outcome from the settlement station forecast, market implied probability, and their difference. Not a trading signal. Not financial advice. Not affiliated with Polymarket.`;
-export const SIGNAL_MARKET_DESCRIPTION = `Weather Agent vs Market for one Polymarket temperature market by event slug: agent probability per outcome, market implied probability, and their difference. Not a trading signal. Not financial advice. Not affiliated with Polymarket.`;
+export const SIGNAL_ALL_DESCRIPTION = `Agent vs market for every active Polymarket highest-temperature market (local today and the next two days): the agent's probability for each outcome from the settlement station forecast, the market's implied probability, and the difference. So far the market has scored better than the agent; see the free /scoreboard. Not a trading signal. Not financial advice. Not affiliated with Polymarket.`;
+export const SIGNAL_MARKET_DESCRIPTION = `Agent vs market for one Polymarket highest-temperature market, by event slug: the agent's probability for each outcome, the market's implied probability, and the difference. So far the market has scored better than the agent; see the free /scoreboard. Not a trading signal. Not financial advice. Not affiliated with Polymarket.`;
 
 const SIGNAL_OUTCOME_EXAMPLE = { label: "62-63°F", low: 62, high: 63, agentProbability: 0.2743, marketProbability: 0.5419, yesPrice: 0.55, bestBid: 0.53, bestAsk: 0.57, model_minus_market: -0.2676, edge: -0.2676 };
 const SIGNAL_MARKET_EXAMPLE = {
@@ -276,9 +285,14 @@ export interface AppOptions {
   verify?: (day: string) => Promise<Record<string, unknown>>;
   redeemed?: RedeemedStore;
   now?: () => number;
+  // Free routes (src/weather.ts, src/settlement.ts). Injectable for tests.
+  weather?: typeof buildWeather;
+  settlement?: typeof settlementFor;
+  settlementAll?: () => ReturnType<typeof settlementToday>;
+  settlementCityList?: () => ReturnType<typeof settlementCities>;
 }
 
-export function createApp({ facilitator, basePayments = basePaymentsEnabled(), baseFacilitator, payTo = SELLER_PAY_TO, briefing = buildBriefing, marketBrief = (city: string) => buildMarketBrief(city), signals = (only?: { city: string; date: string }) => buildSignals({}, only), scoreboard = () => readScoreboard(), status, ledger, chain, commitEnabled = process.env.COMMIT_ONCHAIN === "true", readCommit = readOnchainCommit, verify = verifyDay, redeemed = new RedeemedStore(), now = Date.now }: AppOptions) {
+export function createApp({ facilitator, basePayments = basePaymentsEnabled(), baseFacilitator, payTo = SELLER_PAY_TO, briefing = buildBriefing, marketBrief = (city: string) => buildMarketBrief(city), signals = (only?: { city: string; date: string }) => buildSignals({}, only), scoreboard = () => readScoreboard(), status, ledger, chain, commitEnabled = process.env.COMMIT_ONCHAIN === "true", readCommit = readOnchainCommit, verify = verifyDay, redeemed = new RedeemedStore(), now = Date.now, weather = (q) => buildWeather(q), settlement = (q) => settlementFor(q), settlementAll = () => settlementToday(), settlementCityList = () => settlementCities() }: AppOptions) {
   const baseFac = basePayments ? (baseFacilitator ?? createBaseFacilitator()) : null;
   const baseOn = !!(basePayments && baseFac);
   const server = new x402ResourceServer(baseOn ? routingFacilitator(facilitator, baseFac!) : facilitator);
@@ -311,6 +325,10 @@ export function createApp({ facilitator, basePayments = basePaymentsEnabled(), b
     payTo,
     routes: {
       "GET /": "free - this info (HTML in a browser, JSON otherwise)",
+      "GET /settlement/today": "free - settlement facts for every Polymarket highest-temperature market whose local day is today: station and rules, observed max so far, ruled-out brackets, hours left, favourite, freshness, risks (rate limited)",
+      "GET /settlement?city=London&date=YYYY-MM-DD": "free - the same for one market (city, station id, or ?market=<event slug>; date defaults to the station's local today)",
+      "GET /settlement/cities": "free - every city with an active Polymarket highest-temperature market",
+      "GET /weather?city=Lagos": "free - two-day weather for any city or ?lat=&lon= worldwide (rate limited, 30 a minute)",
       "GET /health": "free - liveness",
       "GET /terms": "free - terms of service, support and refunds",
       "GET /status": "free - wallet balances, ERC-8004 identity and reputation, session limits and the last daily job, read from Celo",
@@ -321,12 +339,12 @@ export function createApp({ facilitator, basePayments = basePaymentsEnabled(), b
       "GET /.well-known/agent-registration.json": "free - ERC-8004 registration file for agent 10170",
       "GET /llms.txt": "free - agent-readable service summary",
       "GET /openapi.json": "free - OpenAPI schema",
-      "POST /mcp": "MCP JSON-RPC endpoint (streamable HTTP): free tools list-cities, sample-briefing, payment-info; x402-paid tools get_weather_briefing ($0.01) and get_market_brief ($0.03)",
+      "POST /mcp": "MCP JSON-RPC endpoint (streamable HTTP): free tools get_settlement_status, list_temperature_markets, get_weather, list-cities, sample-briefing, payment-info; x402-paid tools get_weather_briefing ($0.01) and get_market_brief ($0.03)",
       "GET /minipay": "free - Mini App page for the MiniPay wallet (pays with a plain $0.01 USDT or USDC transfer)",
       "POST /minipay/briefing": "body {tx, city} - the briefing for a verified $0.01 USDT or USDC transfer to payTo, one per transaction, within 30 minutes",
       "GET /briefing?city=NYC": `x402 payment required (${baseOn ? "$0.01 USDC on Base, or USDC or USDT on Celo" : IS_MAINNET ? "$0.01 USDC or USDT" : "$0.01 USDC"}, scheme exact)`,
       "GET /market-brief?city=NYC": `x402 payment required (${baseOn ? "$0.03 USDC on Base, or USDC or USDT on Celo" : IS_MAINNET ? "$0.03 USDC or USDT" : "$0.03 USDC"}, scheme exact) - Polymarket temperature brief for the market's settlement station`,
-      "GET /signal/weather-markets": `x402 payment required (${baseOn ? "$0.05 USDC on Base, or USDC or USDT on Celo" : IS_MAINNET ? "$0.05 USDC or USDT" : "$0.05 USDC"}, scheme exact) - Weather Agent vs Market: agent probability, market implied probability and their difference for every active Polymarket temperature market`,
+      "GET /signal/weather-markets": `x402 payment required (${baseOn ? "$0.05 USDC on Base, or USDC or USDT on Celo" : IS_MAINNET ? "$0.05 USDC or USDT" : "$0.05 USDC"}, scheme exact) - agent vs market: agent probability, market implied probability and their difference for every active Polymarket temperature market (so far the market scores better; see /scoreboard)`,
       "GET /signal/:marketId": `x402 payment required (${baseOn ? "$0.02 USDC on Base, or USDC or USDT on Celo" : IS_MAINNET ? "$0.02 USDC or USDT" : "$0.02 USDC"}, scheme exact) - the same for one market, by Polymarket event slug (e.g. /signal/highest-temperature-in-nyc-on-december-14-2026)`,
       "GET /scoreboard": "free - Weather Agent vs Market scoreboard: resolved markets, agent vs market probability at snapshot time, Brier scores and running totals (HTML in a browser, JSON otherwise)",
       "GET /verify?day=YYYY-MM-DD": "free - recompute the day's snapshot hash (RFC 8785 canonical JSON, keccak256) and compare it with the on-chain PredictionCommit on Base and Celo",
@@ -337,7 +355,8 @@ export function createApp({ facilitator, basePayments = basePaymentsEnabled(), b
     marketCities: Object.fromEntries(MARKET_CITIES.map((c) => [c, SETTLEMENT_STATIONS[c].icao])),
     docs: "https://github.com/pedieth/x402-weather-agent",
     terms: "/terms",
-    dataSources: ["US National Weather Service (public domain)", "MET Norway (CC BY 4.0)", "aviationweather.gov METAR (public domain, /market-brief)", "Polymarket gamma API (market rules and prices, /market-brief, /signal)", "MET Norway and NWS forecast highs at the settlement station (/signal, /scoreboard)"],
+    anyCity: "Briefings and /weather take any city name worldwide (GeoNames places with 5,000+ people) or lat/lon; the cities list holds examples.",
+    dataSources: ["Polymarket gamma API (settlement rules, prices)", "aviationweather.gov METAR (public domain), IEM archive as fallback", "Hong Kong Observatory open data (/settlement, Hong Kong)", "GeoNames (CC BY 4.0, place names)", "US National Weather Service (public domain)", "MET Norway (CC BY 4.0)", "aviationweather.gov METAR (public domain, /market-brief)", "Polymarket gamma API (market rules and prices, /market-brief, /signal)", "MET Norway and NWS forecast highs at the settlement station (/signal, /scoreboard)"],
   });
 
   // Browsers get a readable page; agents and curl (no text/html in Accept) get JSON.
@@ -373,8 +392,10 @@ export function createApp({ facilitator, basePayments = basePaymentsEnabled(), b
   app.post("/minipay/briefing", async (c) => {
     const body: any = await c.req.json().catch(() => null);
     const tx = typeof body?.tx === "string" ? body.tx.trim() : "";
-    const city = resolveCity(typeof body?.city === "string" ? body.city : "");
-    if (!city) return c.json({ error: "unknown or missing city", cities: Object.keys(CITIES) }, 400);
+    const requestedCity = typeof body?.city === "string" ? body.city : "";
+    // Any city worldwide: a fixed-list city keeps its canonical name.
+    const city = resolveCity(requestedCity) ?? (resolvePlace(requestedCity) ? requestedCity.trim() : undefined);
+    if (!city) return c.json({ error: "unknown or missing city", hint: "any city name worldwide, optionally with a country (\"Paris, FR\")", examples: Object.keys(CITIES) }, 400);
     if (!/^0x[0-9a-fA-F]{64}$/.test(tx)) return c.json({ error: "tx must be a 0x-prefixed 32-byte transaction hash" }, 400);
     if (!redeemed.claim(tx)) return c.json({ error: "this payment was already used for a briefing" }, 409);
     chainReader ??= viemChainReader();
@@ -417,9 +438,65 @@ export function createApp({ facilitator, basePayments = basePaymentsEnabled(), b
   app.get("/sample", async (c) => {
     try {
       const sample = (await briefing("London")) as Record<string, unknown>;
-      return c.json({ ...sample, sample: true, note: baseOn ? "Free sample briefing for London. Paid briefings cover 16 cities for $0.01 USDC on Base, or USDC or USDT on Celo, via x402." : IS_MAINNET ? "Free sample briefing for London. Paid briefings cover 16 cities for $0.01 USDC or USDT on Celo via x402." : "Free sample briefing for London. Paid briefings cover 16 cities for $0.01 USDC on Celo Sepolia via x402." });
+      return c.json({ ...sample, sample: true, note: baseOn ? "Free sample briefing for London. Paid briefings cover any city for $0.01 USDC on Base, or USDC or USDT on Celo, via x402." : IS_MAINNET ? "Free sample briefing for London. Paid briefings cover any city for $0.01 USDC or USDT on Celo via x402." : "Free sample briefing for London. Paid briefings cover any city for $0.01 USDC on Celo Sepolia via x402." });
     } catch (e: any) {
       return c.json({ error: e.message }, 502);
+    }
+  });
+
+  // Free, adoption-first routes: any-city weather and the settlement checker.
+  // No payment; their own per-client limit (30 a minute) and cached upstream
+  // reads keep the public sources safe.
+  const freeHits = new Map<string, { at: number; n: number }>();
+  const freeLimited = (c: any) => {
+    const ip = (c.req.header("x-forwarded-for") ?? "local").split(",").pop()!.trim();
+    const t = Date.now();
+    if (freeHits.size > 10000) for (const [k, v] of freeHits) if (t - v.at > 60000) freeHits.delete(k);
+    const rec = freeHits.get(ip);
+    if (!rec || t - rec.at > 60000) { freeHits.set(ip, { at: t, n: 1 }); return false; }
+    rec.n += 1;
+    return rec.n > FREE_PER_MINUTE;
+  };
+  const tooMany = (c: any) => c.json({ error: "rate limited: free routes allow 30 requests a minute per client; try again in a minute", paid: "GET /briefing is the paid x402 route with no rate limit" }, 429, { "retry-after": "60" });
+  app.use("/weather", async (c, next) => (freeLimited(c) ? tooMany(c) : next()));
+  // "/settlement/*" also matches "/settlement" itself in Hono.
+  app.use("/settlement/*", async (c, next) => (freeLimited(c) ? tooMany(c) : next()));
+
+  app.get("/weather", async (c) => {
+    try {
+      const out = await weather({ city: c.req.query("city") ?? c.req.query("q"), lat: c.req.query("lat"), lon: c.req.query("lon"), unit: c.req.query("unit") });
+      return c.json(out as any, 200, { "cache-control": "public, max-age=300" });
+    } catch (e: any) {
+      if (e instanceof WeatherInputError) return c.json({ error: e.message, ...e.hint }, 400);
+      return c.json({ error: `forecast unavailable right now (${String(e?.message ?? e).slice(0, 150)})` }, 502);
+    }
+  });
+
+  app.get("/settlement/today", async (c) => {
+    try {
+      return c.json((await settlementAll()) as any, 200, { "cache-control": "public, max-age=60" });
+    } catch (e: any) {
+      return c.json({ error: `settlement data unavailable right now (${String(e?.message ?? e).slice(0, 150)})`, disclaimer: SETTLEMENT_DISCLAIMER }, 502);
+    }
+  });
+  app.get("/settlement/cities", async (c) => {
+    try {
+      return c.json((await settlementCityList()) as any, 200, { "cache-control": "public, max-age=300" });
+    } catch (e: any) {
+      return c.json({ error: `market list unavailable right now (${String(e?.message ?? e).slice(0, 150)})`, disclaimer: SETTLEMENT_DISCLAIMER }, 502);
+    }
+  });
+  app.get("/settlement", async (c) => {
+    const city = c.req.query("city");
+    const date = c.req.query("date");
+    const market = c.req.query("market");
+    if (!city && !market) return c.json({ error: "give ?city=<name> (optionally &date=YYYY-MM-DD, default the station's local today) or ?market=<event slug>", examples: ["/settlement?city=London", "/settlement?city=NYC&date=2026-12-15", "/settlement/today", "/settlement/cities"], disclaimer: SETTLEMENT_DISCLAIMER }, 400);
+    if (date !== undefined && (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(`${date}T00:00:00Z`)))) return c.json({ error: "date must be YYYY-MM-DD", disclaimer: SETTLEMENT_DISCLAIMER }, 400);
+    try {
+      return c.json((await settlement({ city, date, market })) as any, 200, { "cache-control": "public, max-age=60" });
+    } catch (e: any) {
+      if (e instanceof SettlementNotFound) return c.json({ error: e.message, cities: "/settlement/cities", disclaimer: SETTLEMENT_DISCLAIMER }, 404);
+      return c.json({ error: `settlement data unavailable right now (${String(e?.message ?? e).slice(0, 150)})`, disclaimer: SETTLEMENT_DISCLAIMER }, 502);
     }
   });
 
@@ -444,7 +521,7 @@ export function createApp({ facilitator, basePayments = basePaymentsEnabled(), b
     try { body = await c.req.json(); } catch { return c.json({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "parse error" } }, 400); }
     if (body?.method === "notifications/initialized") return c.body(null, 202);
     try {
-      return c.json(await handleMcp(body, originOf(c), payTo, briefing, paidMcp));
+      return c.json(await handleMcp(body, originOf(c), payTo, briefing, paidMcp, { weather, settlement, settlementAll, settlementCityList }));
     } catch (e: any) {
       return c.json({ jsonrpc: "2.0", id: body?.id ?? null, error: { code: -32000, message: e.message } });
     }
@@ -484,7 +561,7 @@ export function createApp({ facilitator, basePayments = basePaymentsEnabled(), b
     if (!read) return c.json({ error: "scoreboard unavailable right now", disclaimer: SIGNAL_DISCLAIMER }, 503);
     const wantsHtml = (c.req.header("accept") ?? "").includes("text/html") && c.req.query("format") !== "json";
     if (wantsHtml) return c.html(scoreboardHtml(read, now(), { all: IS_MAINNET ? "$0.05 USDC or USDT" : "$0.05 USDC", one: IS_MAINNET ? "$0.02 USDC or USDT" : "$0.02 USDC" }));
-    return c.json({ ...read.scoreboard, yesterday: yesterdayResult(read.scoreboard, now()), source: read.source, fetchedAt: read.fetchedAt, stale: read.stale, ...(read.note ? { note: read.note } : {}), disclaimer: SIGNAL_DISCLAIMER });
+    return c.json({ ...read.scoreboard, modelNote: "model is the model live when this board was built; each resolved row's model is the model that made its snapshot, and byModel scores each model separately.", yesterday: yesterdayResult(read.scoreboard, now()), source: read.source, fetchedAt: read.fetchedAt, stale: read.stale, ...(read.note ? { note: read.note } : {}), disclaimer: SIGNAL_DISCLAIMER });
   });
   app.get("/scoreboard/yesterday", async (c) => {
     const read = await readBoard();
@@ -510,8 +587,8 @@ export function createApp({ facilitator, basePayments = basePaymentsEnabled(), b
   // for a briefing the agent cannot produce. Free, no facilitator call.
   app.use("/briefing", async (c, next) => {
     const requested = c.req.query("city");
-    if (requested !== undefined && !resolveCity(requested)) {
-      return c.json({ error: `unknown city: ${requested}`, cities: Object.keys(CITIES) }, 400);
+    if (requested !== undefined && !resolveCity(requested) && !resolvePlace(requested)) {
+      return c.json({ error: `unknown city: ${requested.slice(0, 80)}`, hint: "any city name worldwide (GeoNames places with 5,000+ people), optionally with a country or US state, e.g. \"Paris,FR\" or \"Springfield,IL\"", examples: Object.keys(CITIES) }, 400);
     }
     await next();
   });
@@ -738,7 +815,8 @@ export function createApp({ facilitator, basePayments = basePaymentsEnabled(), b
   });
 
   app.get("/briefing", async (c) => {
-    const city = resolveCity(c.req.query("city") ?? "NYC") ?? "NYC";
+    const requested = c.req.query("city") ?? "NYC";
+    const city = resolveCity(requested) ?? requested.trim();
     try {
       return c.json((await briefing(city)) as any);
     } catch (e: any) {

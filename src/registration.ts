@@ -17,7 +17,7 @@ export function registrationFile(origin: string) {
     type: "https://eips.ethereum.org/EIPS/eip-8004#registration-v1",
     name: "x402 Weather Agent",
     description:
-      "Weather Agent vs Market probability probability comparisons against market prices ($0.05 all markets, $0.02 one market), a two-day weather briefing for 16 cities ($0.01) and a Polymarket temperature-market brief for the station each market settles on ($0.03), all in USDC on Base first, or USDC or USDT on Celo, sold per request over x402 (the paid MCP tools settle on Celo), with a free public Brier-score scoreboard at /scoreboard. Not financial advice; not affiliated with Polymarket. Paid endpoints are available over HTTP and as MCP tools. Buys data the same way from an Altana smart wallet under a capped session key.",
+      "Weather and Polymarket temperature-market data for agents. Free: a settlement checker for every Polymarket highest-temperature market (station, rules, observed max, ruled-out brackets, settlement risks) and two-day weather for any city. Paid per request over x402, all in USDC on Base first, or USDC or USDT on Celo (the paid MCP tools settle on Celo): weather briefing for any city ($0.01), market brief at the station each market settles on ($0.03), and agent vs market probabilities ($0.05 all markets, $0.02 one). A free public Brier-score scoreboard at /scoreboard shows the market scoring better than the agent so far. Not financial advice; not affiliated with Polymarket. Buys data the same way from an Altana smart wallet under a capped session key.",
     image: `${origin}/logo.png`,
     services: [
       { name: "web", endpoint: origin },

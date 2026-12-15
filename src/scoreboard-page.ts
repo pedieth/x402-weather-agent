@@ -27,10 +27,10 @@ export function scoreboardHtml(read: ScoreboardRead, now: number, prices: { all:
     .map((d) => `<tr><td>${esc(d.date)}</td><td>${d.markets}</td><td>${num(d.agentBrier)}</td><td>${num(d.marketBrier)}</td><td>${d.agentWins} / ${d.marketWins}</td></tr>`)
     .join("");
   const marketRow = (r: (typeof sb.resolved)[number]) =>
-    `<tr><td>${esc(r.date)}</td><td><a href="https://polymarket.com/event/${esc(r.marketId)}" rel="noopener">${esc(r.city)}</a></td><td>${esc(r.winner)}</td><td>${pct(r.agentProbability)}</td><td>${pct(r.marketProbability)}</td><td>${num(r.agentBrier)}</td><td>${num(r.marketBrier)}</td><td>${esc(r.better)}</td><td>${esc(r.takenAt.slice(0, 16).replace("T", " "))} UTC</td></tr>`;
+    `<tr><td>${esc(r.date)}</td><td><a href="https://polymarket.com/event/${esc(r.marketId)}" rel="noopener">${esc(r.city)}</a></td><td>${esc(r.winner)}</td><td>${pct(r.agentProbability)}</td><td>${pct(r.marketProbability)}</td><td>${num(r.agentBrier)}</td><td>${num(r.marketBrier)}</td><td>${esc(r.better)}</td><td>${esc(r.model ?? "unknown")}</td><td>${esc(r.takenAt.slice(0, 16).replace("T", " "))} UTC</td></tr>`;
   const recent = sb.resolved.slice(0, 60).map(marketRow).join("");
   const yRows = y.markets.map(marketRow).join("");
-  const head = `<tr><th>Date</th><th>Market</th><th>Result</th><th>Agent p(result)</th><th>Market p(result)</th><th>Agent Brier</th><th>Market Brier</th><th>Better</th><th>Snapshot</th></tr>`;
+  const head = `<tr><th>Date</th><th>Market</th><th>Result</th><th>Agent p(result)</th><th>Market p(result)</th><th>Agent Brier</th><th>Market Brier</th><th>Better</th><th>Model</th><th>Snapshot</th></tr>`;
   const snaps = sb.snapshots
     .slice(0, 14)
     .map((s) => `<tr><td>${esc(s.day)}</td><td>${esc(s.takenAt.slice(0, 19).replace("T", " "))} UTC</td><td>${s.markets}</td><td class="mono">${esc(s.predictionsHash.slice(0, 23))}…</td><td><a href="${DATA_URL}/${esc(s.file.replace(/^snapshots\//, "snapshots/"))}" rel="noopener">file</a>${s.celoscan ? ` · <a href="${esc(s.celoscan)}" rel="noopener">on-chain commit</a>` : ""}</td></tr>`)
@@ -77,12 +77,12 @@ ${recent ? `<table>${head}${recent}</table>` : "<p>No resolved markets yet.</p>"
 <p>One snapshot a day, taken from 12:00 UTC, of the markets whose local day has not ended yet (dated up to the next UTC day). Each snapshot is timestamped with server time (UTC, the clock of the scheduled job that takes it) and committed to the public <a href="${DATA_URL}" rel="noopener">scoreboard-data branch</a>; its sha256 over the canonical predictions lets anyone check the file was not edited later.</p>
 ${snaps ? `<table><tr><th>Day</th><th>Taken at</th><th>Markets</th><th>Predictions hash</th><th></th></tr>${snaps}</table>` : "<p>No snapshots yet.</p>"}
 
-<h2>The live signal</h2>
+<h2>Live agent vs market probabilities</h2>
 <p>The same model, live, for every active market: <code>GET /signal/weather-markets</code> (x402, ${esc(prices.all)}) or one market by its Polymarket slug: <code>GET /signal/highest-temperature-in-nyc-on-&lt;month&gt;-&lt;day&gt;-&lt;year&gt;</code> (x402, ${esc(prices.one)}). Each outcome has the agent's probability, the market's implied probability and the difference between them. JSON of this page: <code>/scoreboard</code> with <code>Accept: application/json</code>; yesterday only: <code>/scoreboard/yesterday</code>.</p>
-<p>Model: ${esc(sb.model)} (experimental). ${esc(sb.scoring)}</p>
+<p>Model live now: ${esc(sb.model)} (experimental). Each resolved row above is labelled with the model that made its snapshot, which can be an earlier one. ${esc(sb.scoring)}</p>
 ${
-  (sb.byModel ?? []).length > 1
-    ? `<p>By the model that made each snapshot: ${(sb.byModel ?? []).map((m) => `${esc(m.model)}: ${m.markets} market${m.markets === 1 ? "" : "s"}, agent Brier ${num(m.agentBrier)}, market ${num(m.marketBrier)}`).join("; ")}.</p>`
+  (sb.byModel ?? []).length
+    ? `<table><tr><th>Model that made the snapshot</th><th>Markets</th><th>Agent Brier</th><th>Market Brier</th><th>Agent / market better</th></tr>${(sb.byModel ?? []).map((m) => `<tr><td>${esc(m.model)}${m.model === sb.model ? " (live now)" : ""}</td><td>${m.markets}</td><td>${num(m.agentBrier)}</td><td>${num(m.marketBrier)}</td><td>${m.agentWins} / ${m.marketWins}</td></tr>`).join("")}</table>${(sb.byModel ?? []).some((m) => m.model === sb.model) ? "" : `<p>${esc(sb.model)} has no resolved snapshot yet; its first rows appear after the next daily snapshot resolves.</p>`}`
     : ""
 }
 

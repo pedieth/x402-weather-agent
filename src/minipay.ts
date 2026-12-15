@@ -23,6 +23,7 @@
 // redeemed in the previous process could be redeemed once more. At $0.01 per
 // briefing that is an accepted risk; a database would close it.
 import { createPublicClient, decodeEventLog, decodeFunctionData, encodeAbiParameters, encodeEventTopics, erc20Abi, http, getAddress, type Address, type Hash } from "viem";
+import { readFileSync, writeFileSync, renameSync } from "node:fs";
 import { RPC_URL, USDC, USDT, BRIEFING_PRICE, IS_MAINNET } from "./config.js";
 
 export const REDEEM_WINDOW_MS = 30 * 60_000;
@@ -151,9 +152,36 @@ const TX_HASH = /^0x[0-9a-fA-F]{64}$/;
 
 // One briefing per transaction. claim() is synchronous so two requests for the
 // same hash cannot both pass while the first is still reading the chain.
+// Optional persistence: with `file` set, the claimed hashes are written to
+// that JSON file on every change (atomic rename) and read back on start, so a
+// process restart inside the 30-minute window cannot re-open a redeemed
+// payment. On Render's free tier the disk survives a process restart but not a
+// redeploy or a spin-down to a new instance, so this narrows the gap described
+// above; it does not close it. A file that cannot be read or written is
+// ignored (memory only), never fatal.
 export class RedeemedStore {
   private seen = new Map<string, number>(); // hash -> time claimed (ms)
-  constructor(private windowMs = REDEEM_WINDOW_MS, private max = MAX_REDEEMED, private now = () => Date.now()) {}
+  constructor(private windowMs = REDEEM_WINDOW_MS, private max = MAX_REDEEMED, private now = () => Date.now(), private file?: string) {
+    if (file) {
+      try {
+        const saved = JSON.parse(readFileSync(file, "utf8"));
+        const cutoff = this.now() - 2 * this.windowMs;
+        for (const [k, t] of Object.entries(saved?.claimed ?? {}).sort((a: any, b: any) => a[1] - b[1])) if (typeof t === "number" && t >= cutoff && /^0x[0-9a-f]{64}$/.test(k)) this.seen.set(k, t);
+      } catch {
+        // no file yet, or unreadable: start empty
+      }
+    }
+  }
+  private persist() {
+    if (!this.file) return;
+    try {
+      const tmp = `${this.file}.${process.pid}.tmp`;
+      writeFileSync(tmp, JSON.stringify({ claimed: Object.fromEntries(this.seen) }), { mode: 0o600 });
+      renameSync(tmp, this.file);
+    } catch {
+      // disk unavailable: keep serving from memory
+    }
+  }
   has(hash: string) {
     return this.seen.has(hash.toLowerCase());
   }
@@ -163,10 +191,11 @@ export class RedeemedStore {
     if (this.seen.has(key)) return false;
     this.seen.set(key, this.now());
     while (this.seen.size > this.max) this.seen.delete(this.seen.keys().next().value as string);
+    this.persist();
     return true;
   }
   release(hash: string) {
-    this.seen.delete(hash.toLowerCase());
+    if (this.seen.delete(hash.toLowerCase())) this.persist();
   }
   get size() {
     return this.seen.size;
