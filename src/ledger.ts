@@ -24,6 +24,8 @@ import { getAddress, formatUnits, type Address } from "viem";
 import { USDC, USDT, SELLER_PAY_TO, BRIEFING_PRICE } from "./config.js";
 import { DATA_SELLER_PAY_TO } from "./agent-job.js";
 import { deliveryFor, type DeliveryCheck } from "./delivery.js";
+import { baseLedgerEntries } from "./base-ledger.js";
+import { BASE_PAY_TO } from "./config.js";
 
 export const BLOCKSCOUT_API = "https://celo.blockscout.com/api/v2";
 
@@ -34,6 +36,7 @@ export interface LedgerEntry {
   counterparty: Address;
   label?: string;
   via: "x402" | "minipay";
+  network?: "celo" | "base"; // absent means Celo (entries before Base was added)
   tx: string;
   block: number;
   at: string; // ISO timestamp from the block
@@ -51,6 +54,8 @@ export interface Ledger {
   totals: { sales: number; purchases: number; earned: string; spent: string; net: string };
   entries: LedgerEntry[]; // newest first, at most 20
   note: string;
+  // Per-network totals, when Base was read too.
+  byNetwork?: Record<string, { sales: number; purchases: number; earned: string; spent: string; net: string; source: string; stale: boolean }>;
 }
 
 const KNOWN: Record<string, string> = {
@@ -160,9 +165,51 @@ export function withDeliveries(l: Ledger | null, lookup = deliveryFor): Ledger |
   };
 }
 
-export async function getLedger(opts: { wallet?: Address; fetch?: typeof fetch } = {}): Promise<Ledger | null> {
-  return withDeliveries(await readLedger(opts));
+export async function getLedger(opts: { wallet?: Address; fetch?: typeof fetch; base?: typeof baseLedgerEntries | null } = {}): Promise<Ledger | null> {
+  const readBase = opts.base === undefined ? baseLedgerEntries : opts.base;
+  const [celo, base] = await Promise.all([readLedger(opts), readBase ? readBase().catch(() => null) : Promise.resolve(null)]);
+  return withDeliveries(mergeBase(celo, base));
 }
+
+const totalsOf = (entries: LedgerEntry[]) => {
+  const units = (e: LedgerEntry) => BigInt(Math.round(Number(e.amount) * 1e6));
+  const earned = entries.filter((e) => e.kind === "sale").reduce((s, e) => s + units(e), 0n);
+  const spent = entries.filter((e) => e.kind === "purchase").reduce((s, e) => s + units(e), 0n);
+  return { sales: entries.filter((e) => e.kind === "sale").length, purchases: entries.filter((e) => e.kind === "purchase").length, earned: fmt(earned), spent: fmt(spent), net: fmt(earned - spent) };
+};
+
+// Adds Base x402 entries to the Celo ledger: combined totals, per-network
+// totals, entries newest first by time. Celo stays the base record; Base
+// failing only marks its own row stale (or leaves it out before a first read).
+export function mergeBase(celo: Ledger | null, base: { entries: LedgerEntry[]; stale: boolean; complete: boolean } | null): Ledger | null {
+  if (!celo && !base) return null;
+  const celoAll = celo ? (celoEntriesAll.get(celo) ?? celo.entries) : [];
+  const celoTagged = celoAll.map((e) => ({ ...e, network: e.network ?? ("celo" as const) }));
+  const baseEntries = base?.entries ?? [];
+  const all = [...celoTagged, ...baseEntries].sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0));
+  const byNetwork: NonNullable<Ledger["byNetwork"]> = {};
+  if (celo) byNetwork.celo = { ...celo.totals, source: celo.source, stale: celo.stale };
+  if (base) byNetwork.base = { ...totalsOf(baseEntries), source: `Base USDC transfers via eth_getLogs (x402 transferWithAuthorization to ${BASE_PAY_TO})`, stale: base.stale || !base.complete };
+  // Combined totals: Celo's own totals (which cover its full history, not only
+  // the 20 entries kept) plus Base's.
+  const c = celo?.totals ?? { sales: 0, purchases: 0, earned: "0.00", spent: "0.00", net: "0.00" };
+  const b = totalsOf(baseEntries);
+  const add = (x: string, y: string) => fmt(BigInt(Math.round(Number(x) * 1e6)) + BigInt(Math.round(Number(y) * 1e6)));
+  return {
+    wallet: celo?.wallet ?? BASE_PAY_TO,
+    checkedAt: new Date().toISOString(),
+    source: [celo?.source, base ? "Base USDC transfers via a public Base RPC" : null].filter(Boolean).join("; "),
+    stale: !!(celo?.stale || base?.stale),
+    totals: { sales: c.sales + b.sales, purchases: c.purchases + b.purchases, earned: add(c.earned, b.earned), spent: add(c.spent, b.spent), net: add(c.net, b.net) },
+    entries: all.slice(0, 20),
+    note: (celo?.note ?? "") + (base ? " Base: x402 settlements in USDC on Base (EIP-3009 transferWithAuthorization)." : " Base could not be read right now."),
+    byNetwork,
+  };
+}
+
+// summarize() keeps only 20 entries; the full Celo list is kept here so a
+// merge can interleave Celo and Base entries by time.
+const celoEntriesAll = new WeakMap<Ledger, LedgerEntry[]>();
 
 async function readLedger(opts: { wallet?: Address; fetch?: typeof fetch } = {}): Promise<Ledger | null> {
   const wallet = opts.wallet ?? SELLER_PAY_TO;
@@ -170,7 +217,9 @@ async function readLedger(opts: { wallet?: Address; fetch?: typeof fetch } = {})
   if (inflight) return inflight;
   inflight = (async () => {
     try {
-      const value = summarize(toEntries(await fetchTransfers(wallet, opts.fetch ?? fetch), wallet), wallet);
+      const entries = toEntries(await fetchTransfers(wallet, opts.fetch ?? fetch), wallet);
+      const value = summarize(entries, wallet);
+      celoEntriesAll.set(value, entries);
       cached = { at: Date.now(), value };
       return value;
     } catch {

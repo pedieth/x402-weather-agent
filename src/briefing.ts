@@ -8,6 +8,8 @@
 //     commercial use allowed with attribution.
 // Cities are the 12 Polymarket weather cities plus four high-demand cities.
 
+import { geocode } from "./geo.js";
+
 export type Unit = "F" | "C";
 export interface CityMeta {
   lat: number;
@@ -75,6 +77,52 @@ export interface Briefing {
   // Present only when the forecast was made for a point other than the
   // city's default (e.g. a market's settlement station).
   point?: { lat: number; lon: number; station?: string };
+  // Present for a place outside the fixed city list, found in the bundled
+  // GeoNames table (src/geo.ts) or given as coordinates.
+  location?: WeatherLocation;
+}
+
+export interface WeatherLocation {
+  query: string;
+  name: string;
+  admin1?: string;
+  country?: string;
+  countryName?: string;
+  lat: number;
+  lon: number;
+  timezone: string;
+  matchedBy: "fixed city list" | "name" | "name+qualifier" | "coordinates";
+  timezoneSource?: string;
+  alternatives?: { name: string; admin1: string; country: string; population: number }[];
+}
+
+// Countries whose public weather is usually read in Fahrenheit.
+export const FAHRENHEIT_COUNTRIES = new Set(["US", "PR", "GU", "VI", "AS", "MP", "UM", "LR", "BS", "BZ", "KY", "PW", "FM", "MH"]);
+
+// Any place worldwide: a fixed-list city, else the most populous GeoNames
+// place with that name (optionally "Name, Country" or "Name, State").
+export function resolvePlace(name: string | undefined | null): { city: string; meta: CityMeta; location?: WeatherLocation } | undefined {
+  const fixed = resolveCity(name);
+  if (fixed) return { city: fixed, meta: CITIES[fixed] };
+  const hit = geocode(name);
+  if (!hit) return undefined;
+  const p = hit.place;
+  return {
+    city: p.name,
+    meta: { lat: p.lat, lon: p.lon, unit: FAHRENHEIT_COUNTRIES.has(p.country) ? "F" : "C", tz: p.timezone },
+    location: {
+      query: String(name).trim(),
+      name: p.name,
+      ...(p.admin1 ? { admin1: p.admin1 } : {}),
+      country: p.country,
+      countryName: p.countryName,
+      lat: p.lat,
+      lon: p.lon,
+      timezone: p.timezone,
+      matchedBy: hit.matchedBy,
+      ...(hit.alternatives.length ? { alternatives: hit.alternatives } : {}),
+    },
+  };
 }
 
 // Case-insensitive lookup: "nyc", "Nyc" and "NYC" all resolve to "NYC".
@@ -109,9 +157,45 @@ export interface ForecastPoint {
   station?: string;
 }
 
+// Bounded: any-city lookups add keys, so the oldest entries are dropped.
+const MAX_CACHE = 3000;
+function remember(key: string, value: Briefing) {
+  cache.delete(key);
+  cache.set(key, { at: Date.now(), value });
+  while (cache.size > MAX_CACHE) cache.delete(cache.keys().next().value as string);
+}
+
+// Forecast for any place (fixed city, GeoNames name, or coordinates): same
+// sources, timeouts and caching as the fixed cities. US places try NWS first.
+// Cached per ~1 km grid cell and unit, reused only on the same local date.
+export async function placeBriefing(label: string, meta: CityMeta, location?: WeatherLocation): Promise<Briefing> {
+  const r2 = (n: number) => Math.round(n * 100) / 100;
+  const cell = { ...meta, lat: r2(meta.lat), lon: r2(meta.lon) };
+  const key = `geo:${cell.lat},${cell.lon}:${cell.unit}`;
+  const hit = cache.get(key);
+  if (hit && Date.now() - hit.at < CACHE_MS && localDate(hit.at, meta.tz) === localDate(Date.now(), meta.tz)) return { ...hit.value, city: label, ...(location ? { location } : {}) };
+  let pending = inflight.get(key);
+  if (!pending) {
+    pending = fetchBriefing(label, cell, key)
+      .then((value) => {
+        remember(key, value);
+        return value;
+      })
+      .finally(() => inflight.delete(key));
+    inflight.set(key, pending);
+  }
+  const value = await pending;
+  return { ...value, city: label, ...(location ? { location } : {}) };
+}
+
 export async function buildBriefing(name: string, point?: ForecastPoint): Promise<Briefing> {
   const city = resolveCity(name);
-  if (!city) throw new Error(`unknown city: ${name}`);
+  if (!city) {
+    // Not one of the fixed cities: any place in the bundled GeoNames table.
+    const place = point ? undefined : resolvePlace(name);
+    if (!place) throw new Error(`unknown city: ${name}`);
+    return placeBriefing(place.city, place.meta, place.location);
+  }
   const key = point ? `${city}@${point.lat},${point.lon}` : city;
   const hit = cache.get(key);
   // A cached briefing is only reused on the same local date in that city:
@@ -125,7 +209,7 @@ export async function buildBriefing(name: string, point?: ForecastPoint): Promis
   const request = fetchBriefing(city, meta, key)
     .then((value) => {
       const out = point ? { ...value, point: { lat: point.lat, lon: point.lon, ...(point.station ? { station: point.station } : {}) } } : value;
-      cache.set(key, { at: Date.now(), value: out });
+      remember(key, out);
       return out;
     })
     .finally(() => inflight.delete(key));
@@ -133,7 +217,7 @@ export async function buildBriefing(name: string, point?: ForecastPoint): Promis
   return request;
 }
 
-async function fetchBriefing(city: string, meta: CityMeta, key: string): Promise<Briefing> {
+export async function fetchBriefing(city: string, meta: CityMeta, key: string): Promise<Briefing> {
   if (meta.unit === "F") {
     try {
       return await briefingFromNWS(city, meta, key);

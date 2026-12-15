@@ -1,24 +1,35 @@
-// Agent discovery surfaces, inspired by the x402 Bazaar discovery pattern,
-// A2A agent cards, llms.txt and MCP. Implemented with zero new dependencies:
-// plain JSON/text documents plus a minimal MCP JSON-RPC endpoint exposing
-// only free tools (sample, cities, payment info). Paid briefings still go
-// through the x402 payment middleware; MCP never bypasses payment.
+// Agent discovery surfaces: x402 manifest, A2A agent card, llms.txt, OpenAPI
+// and a minimal MCP JSON-RPC endpoint. Plain JSON/text, no extra
+// dependencies. Free tools answer directly; paid tools go through the x402
+// MCP payment wrapper (src/mcp-paid.ts), so MCP never bypasses payment.
+//
+// Wording rule for every surface: say plainly what a call answers. The agent's
+// own probabilities are "agent vs market", not an "edge" or a "signal": so far
+// the market has scored better than the agent (see /scoreboard). Not financial
+// advice. Not affiliated with Polymarket.
 import { NETWORK, IS_MAINNET, BASE_NETWORK, BASE_PAY_TO } from "./config.js";
 import { CITIES } from "./briefing.js";
 import { MARKET_CITIES, SETTLEMENT_STATIONS } from "./stations.js";
 import { A2A_PROTOCOL_VERSION, REGISTRATION_PATH } from "./registration.js";
+import { WeatherInputError } from "./weather.js";
+import { SettlementNotFound, SETTLEMENT_DISCLAIMER } from "./settlement.js";
+
+const PAY_BASE = "USDC on Base first, or USDC or USDT on Celo";
+const payWords = (basePayments: boolean) => (basePayments ? PAY_BASE : IS_MAINNET ? "USDC or USDT on Celo" : "USDC on Celo Sepolia");
 
 export function x402Manifest(origin: string, payTo: string, accepts: unknown, basePayments = false) {
   return {
     x402Version: 2,
     name: "x402-weather-agent",
-    description: basePayments ? "Weather Agent vs Market signals ($0.05 for all markets, $0.02 per market), daily weather briefings for 16 cities ($0.01) and Polymarket market briefs ($0.03), all in USDC on Base first, or USDC or USDT on Celo, sold per request over x402." : "Daily weather briefings for 16 cities, sold per request over x402 on Celo.",
+    description: basePayments
+      ? `Free: settlement facts for every Polymarket highest-temperature market (station, rules, observed max, ruled-out brackets) and two-day weather for any city. Paid per request over x402, ${PAY_BASE}: weather briefing $0.01, market brief $0.03, agent vs market probabilities $0.05 for all markets or $0.02 for one.`
+      : `Free: settlement facts for every Polymarket highest-temperature market and two-day weather for any city. Paid per request over x402 on Celo: weather briefing $0.01, market brief $0.03, agent vs market probabilities $0.05 or $0.02.`,
     resources: [
       {
         resource: `${origin}/briefing`,
         type: "http",
         method: "GET",
-        description: "Weather briefing for one city. Query: city (one of the listed cities).",
+        description: "Two-day weather briefing for any city worldwide. Query: city.",
         mimeType: "application/json",
         accepts: (accepts as any[]).map((a) => ({
           scheme: a.scheme,
@@ -32,13 +43,18 @@ export function x402Manifest(origin: string, payTo: string, accepts: unknown, ba
       },
     ],
     freeResources: [
+      { resource: `${origin}/settlement/today`, description: "Free settlement checker for every Polymarket highest-temperature market whose local day is today: settlement station and rules, observed max so far, ruled-out brackets, hours left, market favourite, data freshness and settlement risks. Not financial advice." },
+      { resource: `${origin}/settlement?city={city}&date={YYYY-MM-DD}`, description: "Free settlement checker for one market (city name, station id, or ?market=<event slug>)." },
+      { resource: `${origin}/settlement/cities`, description: "Free list of every city with an active Polymarket highest-temperature market, its station, unit and open dates." },
+      { resource: `${origin}/weather?city={city}`, description: "Free two-day weather for any city name or ?lat=&lon= worldwide (MET Norway, NWS for US places). Rate limited." },
       { resource: `${origin}/sample`, description: "Free sample London briefing, same shape as paid." },
-      { resource: `${origin}/status`, description: "Agent wallet, identity, session and daily job status." },
-      { resource: `${origin}/scoreboard`, description: "Weather Agent vs Market scoreboard: agent vs market probabilities at snapshot time, Brier scores, running totals. Not financial advice. Not affiliated with Polymarket." },
-      { resource: `${origin}/mcp`, description: "MCP endpoint (streamable HTTP, JSON-RPC): free tools plus x402-paid get_weather_briefing ($0.01) and get_market_brief ($0.03)." },
+      { resource: `${origin}/scoreboard`, description: "Free agent vs market scoreboard: probabilities at snapshot time, Brier scores, which model made each row. Not financial advice. Not affiliated with Polymarket." },
+      { resource: `${origin}/status`, description: "Agent wallets (Celo and Base), identity, session and daily job status." },
+      { resource: `${origin}/mcp`, description: "MCP endpoint (streamable HTTP, JSON-RPC): free tools get_settlement_status, list_temperature_markets, get_weather; x402-paid tools get_weather_briefing ($0.01) and get_market_brief ($0.03)." },
       { resource: `${origin}${REGISTRATION_PATH}`, description: "ERC-8004 registration file." },
     ],
     cities: Object.keys(CITIES),
+    anyCity: true,
     payTo,
     network: basePayments ? BASE_NETWORK : NETWORK,
     networks: basePayments ? [BASE_NETWORK, NETWORK] : [NETWORK],
@@ -47,56 +63,78 @@ export function x402Manifest(origin: string, payTo: string, accepts: unknown, ba
 }
 
 export function agentCard(origin: string, payTo: string, basePayments = false) {
+  const pay = payWords(basePayments);
+  const chainTags = basePayments ? ["base", "celo"] : ["celo"];
   return {
     name: "x402 Weather Agent",
-    description: basePayments ? "An agent that sells Weather Agent vs Market probability signals ($0.05 for all active markets, $0.02 per market), a two-day weather briefing for 16 cities at $0.01 a call and a Polymarket temperature-market brief at $0.03 a call, all in USDC on Base first, or USDC or USDT on Celo, over x402. It publishes a free scoreboard of its probabilities against the market's, commits each day's snapshot hash on Base and Celo, and buys data the same way under a capped session key. Skills are called over the x402 HTTP endpoints or the MCP endpoint listed below." : "An agent that sells a two-day weather briefing for 16 cities at $0.01 a call, a Polymarket temperature-market brief at $0.03 a call, and Weather Agent vs Market probability signals ($0.05 for all active markets, $0.02 per market), in USDC or USDT on Celo over x402, publishes a free scoreboard of its probabilities against the market's, and buys data the same way under a capped session key. Skills are called over the x402 HTTP endpoints or the MCP endpoint listed below.",
+    description: basePayments
+      ? `Weather and Polymarket temperature-market data for agents. Free: a settlement checker for every Polymarket highest-temperature market (about 50 cities: station, rules, observed max, ruled-out brackets, risks) and two-day weather for any city worldwide. Paid per request over x402, ${PAY_BASE}: weather briefing $0.01, market brief $0.03, and agent vs market probabilities ($0.05 all markets, $0.02 one). A free scoreboard shows the agent's probabilities against the market's; so far the market scores better. Not financial advice.`
+      : `Weather and Polymarket temperature-market data for agents. Free: a settlement checker for every Polymarket highest-temperature market and two-day weather for any city worldwide. Paid per request over x402 in ${pay}: weather briefing $0.01, market brief $0.03, and agent vs market probabilities ($0.05 all markets, $0.02 one). A free scoreboard shows the agent's probabilities against the market's. Not financial advice.`,
     url: origin,
     protocolVersion: A2A_PROTOCOL_VERSION,
     iconUrl: `${origin}/logo.png`,
     documentationUrl: "https://github.com/pedieth/x402-weather-agent",
     provider: { organization: "pedi", url: "https://github.com/pedieth" },
-    version: "1.1.0",
+    version: "1.2.0",
     capabilities: { streaming: false, pushNotifications: false },
     defaultInputModes: ["application/json"],
     defaultOutputModes: ["application/json"],
     skills: [
       {
+        id: "settlement-checker",
+        name: "Polymarket temperature settlement checker (free)",
+        description: "For every Polymarket 'Highest temperature in <city>' market: the station and rules it settles on, the highest qualifying observation so far in the station's local day (METAR, or the Hong Kong Observatory), when it was seen, hours left in the local day, brackets already ruled out, the market's favourite, data freshness, and settlement risks such as a reading 0.1 °C from a rounding boundary or missing reports. Free, rate limited. Not financial advice. Not affiliated with Polymarket.",
+        tags: ["weather", "polymarket", "settlement", "metar", "prediction-markets", "free"],
+        examples: [`GET ${origin}/settlement/today`, `GET ${origin}/settlement?city=London`, `GET ${origin}/settlement/cities`],
+      },
+      {
+        id: "any-city-weather",
+        name: "Any-city weather (free)",
+        description: "Current temperature, today's and tomorrow's high and low, and rain for any city name or lat/lon worldwide. MET Norway everywhere, US National Weather Service first for US places. Free, rate limited.",
+        tags: ["weather", "forecast", "free"],
+        examples: [`GET ${origin}/weather?city=Lagos`, `GET ${origin}/weather?lat=-33.92&lon=18.42`],
+      },
+      {
         id: "weather-briefing",
-        name: "Weather briefing",
-        description: "Current temperature, today and tomorrow high and low, and rain chance for one city.",
-        tags: basePayments ? ["weather", "x402", "base", "celo", "micropayments"] : ["weather", "x402", "celo", "micropayments"],
+        name: "Weather briefing (paid)",
+        description: `The same two-day briefing as /weather for any city, as a paid x402 route without the free rate limit. $0.01 in ${pay}.`,
+        tags: ["weather", "x402", ...chainTags, "micropayments"],
         examples: [`GET ${origin}/briefing?city=NYC`, `GET ${origin}/sample`],
       },
       {
         id: "market-brief",
-        name: "Polymarket temperature market brief",
-        description: `For one city's Polymarket "Highest temperature" market, at the station it settles on: observed high so far today (METAR), forecast high, the day's brackets with current prices, and which bracket each high falls in. $0.03 over x402. Informational only, not financial advice. Cities: ${MARKET_CITIES.join(", ")}.`,
-        tags: basePayments ? ["weather", "polymarket", "metar", "prediction-markets", "x402", "base", "celo"] : ["weather", "polymarket", "metar", "prediction-markets", "x402", "celo"],
+        name: "Polymarket temperature market brief (paid)",
+        description: `For one city's Polymarket "Highest temperature" market, at the station it settles on: observed high so far today (METAR), forecast high, the brackets with current prices, and which bracket each high falls in. $0.03 in ${pay}. Informational only, not financial advice. Cities: ${MARKET_CITIES.join(", ")}.`,
+        tags: ["weather", "polymarket", "metar", "prediction-markets", "x402", ...chainTags],
         examples: [`GET ${origin}/market-brief?city=NYC`, `GET ${origin}/market-brief?city=London`],
       },
       {
         id: "weather-market-signal",
-        name: "Weather Agent vs Market signal",
-        description: `For every active Polymarket "Highest temperature" market (${MARKET_CITIES.join(", ")}; local today and the next two days): the agent's probability per outcome from the settlement station's forecast high (MET Norway, plus NWS for US stations), the market's implied probability and their difference. $0.05 for all markets, $0.02 for one market by event slug, over x402. Not financial advice. Not affiliated with Polymarket.`,
-        tags: basePayments ? ["weather", "polymarket", "probability", "prediction-markets", "x402", "base", "celo"] : ["weather", "polymarket", "probability", "prediction-markets", "x402", "celo"],
+        name: "Agent vs market probabilities (paid)",
+        description: `For every active Polymarket "Highest temperature" market (${MARKET_CITIES.join(", ")}; local today and the next two days): the agent's probability for each outcome from the settlement station's forecast (MET Norway, plus NWS for US stations), the market's implied probability, and the difference. So far the market has scored better than the agent (see /scoreboard). $0.05 for all markets, $0.02 for one, in ${pay}. Not a trading signal. Not financial advice. Not affiliated with Polymarket.`,
+        tags: ["weather", "polymarket", "probability", "prediction-markets", "x402", ...chainTags],
         examples: [`GET ${origin}/signal/weather-markets`, `GET ${origin}/signal/highest-temperature-in-nyc-on-december-14-2026`],
       },
       {
         id: "scoreboard",
-        name: "Weather Agent vs Market scoreboard",
-        description: "Free: resolved markets with the agent's and the market's probability at snapshot time, Brier scores for both, running totals and yesterday's result. Not financial advice. Not affiliated with Polymarket.",
+        name: "Agent vs market scoreboard (free)",
+        description: "Resolved markets with the agent's and the market's probability at snapshot time, Brier scores for both, the model that made each row, running totals and yesterday's result. Not financial advice. Not affiliated with Polymarket.",
         tags: ["weather", "polymarket", "brier", "forecast-verification"],
         examples: [`GET ${origin}/scoreboard`, `GET ${origin}/scoreboard/yesterday`],
       },
       {
         id: "mcp-tools",
         name: "MCP tools",
-        description: "MCP endpoint (streamable HTTP) with free tools (list-cities, sample-briefing, payment-info) and x402-paid tools get_weather_briefing ($0.01) and get_market_brief ($0.03), paid with the x402 MCP transport.",
-        tags: ["mcp", "x402", "weather"],
+        description: "MCP endpoint (streamable HTTP). Free tools: get_settlement_status, list_temperature_markets, get_weather, list-cities, sample-briefing, payment-info. x402-paid tools: get_weather_briefing ($0.01) and get_market_brief ($0.03), paid with the x402 MCP transport.",
+        tags: ["mcp", "x402", "weather", "polymarket"],
         examples: [`POST ${origin}/mcp {"jsonrpc":"2.0","id":1,"method":"tools/list"}`],
       },
     ],
     endpoints: {
+      settlementToday: `${origin}/settlement/today`,
+      settlement: `${origin}/settlement?city=London`,
+      settlementCities: `${origin}/settlement/cities`,
+      weather: `${origin}/weather?city=Lagos`,
       briefing: `${origin}/briefing?city=NYC`,
       marketBrief: `${origin}/market-brief?city=NYC`,
       signals: `${origin}/signal/weather-markets`,
@@ -121,6 +159,8 @@ export function agentCard(origin: string, payTo: string, basePayments = false) {
         marketBrief: basePayments ? "$0.03 USDC on Base, or USDC or USDT on Celo" : IS_MAINNET ? "$0.03 USDC or USDT" : "$0.03 USDC",
         signals: basePayments ? "$0.05 USDC on Base, or USDC or USDT on Celo" : IS_MAINNET ? "$0.05 USDC or USDT" : "$0.05 USDC",
         signal: basePayments ? "$0.02 USDC on Base, or USDC or USDT on Celo" : IS_MAINNET ? "$0.02 USDC or USDT" : "$0.02 USDC",
+        settlement: "free",
+        weather: "free",
       },
       payTo,
       payToByNetwork: basePayments ? { [BASE_NETWORK]: BASE_PAY_TO, [NETWORK]: payTo } : { [NETWORK]: payTo },
@@ -131,24 +171,34 @@ export function agentCard(origin: string, payTo: string, basePayments = false) {
 }
 
 export function llmsTxt(origin: string, basePayments = false) {
+  const paid = basePayments ? ` (${PAY_BASE})` : "";
   return [
     "# x402 Weather Agent",
     "",
-    basePayments ? "> Weather Agent vs Market signals ($0.05 for all markets, $0.02 per market), daily weather briefings for 16 cities ($0.01) and Polymarket market briefs ($0.03), all in USDC on Base first, or USDC or USDT on Celo, sold per request over x402. Free sample and status endpoints for agents." : "> Daily weather briefings for 16 cities, sold per request over x402 on Celo for $0.01 USDC or USDT. Free sample and status endpoints for agents.",
+    basePayments
+      ? `> Weather and Polymarket temperature-market data for agents. Free: settlement checker for every Polymarket highest-temperature market and two-day weather for any city. Paid per request over x402, ${PAY_BASE}: briefings $0.01, market briefs $0.03, agent vs market probabilities $0.05/$0.02.`
+      : "> Weather and Polymarket temperature-market data for agents. Free: settlement checker for every Polymarket highest-temperature market and two-day weather for any city. Paid per request over x402 on Celo for $0.01 USDC or USDT and up.",
     "",
-    "## Endpoints",
-    `- [Free sample briefing](${origin}/sample): London briefing, same JSON shape as paid.`,
-    `- [Paid briefing](${origin}/briefing?city=NYC): $0.01 over x402${basePayments ? " (USDC on Base first, or USDC or USDT on Celo)" : ""}. Cities: ${Object.keys(CITIES).join(", ")}.`,
-    `- [Paid market brief](${origin}/market-brief?city=NYC): $0.03 over x402${basePayments ? " (USDC on Base first, or USDC or USDT on Celo)" : ""}. Polymarket "Highest temperature" brief for the station each market settles on (${MARKET_CITIES.map((c) => `${c} ${SETTLEMENT_STATIONS[c].icao}`).join(", ")}): observed high so far today from METAR, forecast high, bracket prices, and which bracket each falls in. Not financial advice.`,
-    `- [Paid Weather Agent vs Market signal](${origin}/signal/weather-markets): $0.05 over x402${basePayments ? " (USDC on Base first, or USDC or USDT on Celo)" : ""} for every active Polymarket temperature market (or $0.02 for one: ${origin}/signal/<event-slug>). Agent probability per outcome from the station forecast high (MET Norway, plus NWS for US stations), market implied probability and their difference.`,
-    `- [Free scoreboard](${origin}/scoreboard): agent vs market probabilities at snapshot time, Brier scores, running totals, yesterday's result (JSON with Accept: application/json; ${origin}/scoreboard/yesterday).`,
-    "- Not financial advice. Not affiliated with Polymarket.",
+    "## Free (no payment, 30 requests a minute per client)",
+    `- [Settlement checker, all markets today](${origin}/settlement/today): for every Polymarket "Highest temperature in <city>" market whose local day is today (about 50 cities): settlement station and rules (unit, rounding), observed max so far and when, hours left in the local day, brackets already ruled out ("dead"), the market's favourite, last observation time, data freshness, and settlement risks.`,
+    `- [Settlement checker, one market](${origin}/settlement?city=London): ?city=<name or station id>&date=YYYY-MM-DD (default: the station's local today), or ?market=<event slug>.`,
+    `- [Cities with a market](${origin}/settlement/cities): city, station, unit, time zone and open dates.`,
+    `- [Any-city weather](${origin}/weather?city=Lagos): two-day forecast for any city name ("Paris,FR", "Springfield,IL") or ?lat=&lon=; ?unit=C|F. MET Norway, plus NWS first for US places.`,
+    `- [Sample briefing](${origin}/sample): London, same JSON shape as paid.`,
+    `- [Scoreboard](${origin}/scoreboard): agent vs market probabilities at snapshot time, Brier scores, the model behind each row (JSON with Accept: application/json; ${origin}/scoreboard/yesterday).`,
+    "",
+    "## Paid (x402)",
+    `- [Paid briefing](${origin}/briefing?city=NYC): $0.01 over x402${paid}. Same data as /weather, any city, no free-tier rate limit.`,
+    `- [Paid market brief](${origin}/market-brief?city=NYC): $0.03 over x402${paid}. Polymarket "Highest temperature" brief at the station each market settles on (${MARKET_CITIES.map((c) => `${c} ${SETTLEMENT_STATIONS[c].icao}`).join(", ")}): observed high so far today, forecast high, bracket prices, and which bracket each falls in.`,
+    `- [Paid agent vs market probabilities](${origin}/signal/weather-markets): $0.05 over x402${paid} for every active market (or $0.02 for one: ${origin}/signal/<event-slug>). The agent's probability per outcome, the market's implied probability and the difference. So far the market scores better than the agent; check /scoreboard before relying on it.`,
+    "",
+    "## Notes",
+    "- Not financial advice. Not affiliated with Polymarket. Observations are provisional; each market resolves on its own rules and source.",
+    `- MCP endpoint: POST ${origin}/mcp (JSON-RPC). Free tools: get_settlement_status, list_temperature_markets, get_weather, list-cities, sample-briefing, payment-info. Paid tools: get_weather_briefing $0.01, get_market_brief $0.03.`,
     `- [ERC-8004 registration](${origin}${REGISTRATION_PATH}): agent 10170 on Celo.`,
-    `- [Agent status](${origin}/status): wallet balances, ERC-8004 identity, session limits, daily job.`,
-    `- [x402 discovery manifest](${origin}/.well-known/x402): machine-readable payment requirements.`,
-    `- [Agent card](${origin}/.well-known/agent-card.json): A2A-style agent description.`,
-    `- [OpenAPI](${origin}/openapi.json): API schema.`,
-    `- MCP endpoint: POST ${origin}/mcp (JSON-RPC, free tools: list-cities, sample-briefing, payment-info; x402-paid tools: get_weather_briefing $0.01, get_market_brief $0.03).`,
+    `- [Agent status](${origin}/status): wallet balances${basePayments ? " on Celo and Base" : ""}, ERC-8004 identity, session limits, daily job.`,
+    `- [x402 discovery manifest](${origin}/.well-known/x402), [agent card](${origin}/.well-known/agent-card.json), [OpenAPI](${origin}/openapi.json).`,
+    "- Data: Polymarket gamma API, aviationweather.gov METAR, Iowa Environmental Mesonet (fallback), Hong Kong Observatory open data, MET Norway (CC BY 4.0), US National Weather Service, GeoNames (CC BY 4.0).",
     "",
     "## Source",
     "- [GitHub](https://github.com/pedieth/x402-weather-agent)",
@@ -156,37 +206,171 @@ export function llmsTxt(origin: string, basePayments = false) {
   ].join("\n");
 }
 
-export function openApi(origin: string, basePayments = false) {
-  const briefing = {
-    type: "object",
-    properties: {
-      city: { type: "string" },
-      unit: { type: "string", enum: ["F", "C"] },
-      generatedAt: { type: "string", format: "date-time" },
-      currentTemp: { type: "number" },
-      todayMax: { type: "number" },
-      todayMin: { type: "number" },
-      tomorrowMax: { type: "number" },
-      tomorrowMin: { type: "number" },
-      precipChanceToday: { type: "number" },
-      precipChanceTomorrow: { type: "number" },
-      source: { type: "string" },
+// JSON schemas shared by the OpenAPI document and the MCP tool descriptions.
+const BRIEFING_SCHEMA = {
+  type: "object",
+  properties: {
+    city: { type: "string" },
+    unit: { type: "string", enum: ["F", "C"] },
+    generatedAt: { type: "string", format: "date-time" },
+    currentTemp: { type: "number" },
+    todayMax: { type: "number", description: "Forecast high for the rest of today (local)" },
+    todayMin: { type: "number" },
+    tomorrowMax: { type: "number" },
+    tomorrowMin: { type: "number" },
+    precipChanceToday: { type: "number", description: "Percent, NWS only" },
+    precipChanceTomorrow: { type: "number" },
+    precipMmToday: { type: "number", description: "mm, MET Norway only" },
+    precipMmTomorrow: { type: "number" },
+    source: { type: "string" },
+    attribution: { type: "string" },
+    location: {
+      type: "object",
+      description: "Present for places outside the fixed city list",
+      properties: {
+        query: { type: "string" },
+        name: { type: "string" },
+        admin1: { type: "string" },
+        country: { type: "string", description: "ISO 3166-1 alpha-2" },
+        lat: { type: "number" },
+        lon: { type: "number" },
+        timezone: { type: "string" },
+        matchedBy: { type: "string", enum: ["fixed city list", "name", "name+qualifier", "coordinates"] },
+        alternatives: { type: "array", items: { type: "object" }, description: "Other places with the same name, most populous first" },
+      },
     },
-  };
+  },
+};
+
+const BRACKET_STATUS_SCHEMA = {
+  type: "object",
+  properties: {
+    label: { type: "string", example: "62-63°F" },
+    low: { type: ["number", "null"], description: "Inclusive whole-degree lower bound; null = open-ended" },
+    high: { type: ["number", "null"] },
+    yesPrice: { type: ["number", "null"] },
+    bestBid: { type: ["number", "null"] },
+    bestAsk: { type: ["number", "null"] },
+    impliedProbability: { type: ["number", "null"], description: "YES prices normalised to sum 1" },
+    status: { type: "string", enum: ["dead", "alive", "contains_observed_max"], description: "dead = already ruled out by the observations" },
+    deadReason: { type: "string" },
+  },
+};
+
+export const SETTLEMENT_REPORT_SCHEMA = {
+  type: "object",
+  required: ["marketId", "city", "date", "phase", "settlement", "localDay", "observed", "brackets", "deadBrackets", "favourite", "freshness", "risks"],
+  properties: {
+    marketId: { type: "string", description: "Polymarket event slug", example: "highest-temperature-in-london-on-december-15-2026" },
+    city: { type: "string" },
+    date: { type: "string", format: "date", description: "Market date in the station's local time" },
+    title: { type: ["string", "null"] },
+    url: { type: "string" },
+    phase: { type: "string", enum: ["not_started", "in_progress", "day_over"], description: "Where the station's local day is now" },
+    settlement: {
+      type: "object",
+      properties: {
+        type: { type: "string", enum: ["metar", "hko", "wunderground", "unknown"] },
+        station: { type: ["object", "null"], properties: { id: { type: "string", description: "ICAO id, or HKO" }, name: { type: ["string", "null"] }, lat: { type: ["number", "null"] }, lon: { type: ["number", "null"] }, timezone: { type: "string" }, timezoneSource: { type: "string" } } },
+        resolutionSource: { type: ["string", "null"] },
+        unit: { type: "string", enum: ["F", "C"] },
+        rules: { type: "object", properties: { type: { type: "string" }, unit: { type: "string" }, value: { type: "string" }, rounding: { type: "string" }, conversion: { type: ["string", "null"] }, roundingStated: { type: "boolean" } } },
+      },
+    },
+    localDay: { type: "object", properties: { start: { type: "string", format: "date-time" }, end: { type: "string", format: "date-time" }, timezone: { type: "string" }, hoursLeft: { type: "number" } } },
+    observed: {
+      type: ["object", "null"],
+      properties: {
+        maxCelsius: { type: "number" },
+        maxMarketValue: { type: "number", description: "The max so far as the market counts it, in the market unit (rounded per the rules; truncated for Hong Kong, see risks)" },
+        maxAt: { type: "string", format: "date-time" },
+        maxAtLocal: { type: "string" },
+        maxPrecision: { type: "string" },
+        reportsCounted: { type: "integer" },
+        lastObservationAt: { type: "string", format: "date-time" },
+        lastObservationAgeMinutes: { type: "integer" },
+        latestCelsius: { type: "number" },
+        source: { type: "string" },
+      },
+    },
+    brackets: { type: "array", items: BRACKET_STATUS_SCHEMA },
+    deadBrackets: { type: "array", items: { type: "string" } },
+    observedBracket: { type: ["string", "null"], description: "Bracket that holds the max so far (the final value can only be this or higher)" },
+    favourite: { type: ["object", "null"], properties: { label: { type: "string" }, yesPrice: { type: "number" }, impliedProbability: { type: ["number", "null"] }, isDead: { type: "boolean" } } },
+    freshness: { type: "object", properties: { generatedAt: { type: "string" }, observationsFetchedAt: { type: ["string", "null"] }, lastObservationAgeMinutes: { type: ["integer", "null"] }, stale: { type: "boolean" } } },
+    risks: {
+      type: "array",
+      items: { type: "object", properties: { code: { type: "string", enum: ["rounding_edge", "whole_degree_reading", "observation_gap", "stale_observations", "no_observations", "hko_provisional", "rounding_unstated", "fallback_source", "wunderground_source", "station_conflict", "unknown_rules", "market_closed", "awaiting_resolution", "late_in_day", "station_changed", "favourite_ruled_out", "dead_bracket_priced"] }, note: { type: "string" } } },
+    },
+    market: { type: "object", properties: { active: { type: ["boolean", "null"] }, closed: { type: ["boolean", "null"] }, volume: { type: ["number", "null"] }, liquidity: { type: ["number", "null"] } } },
+  },
+};
+
+export function openApi(origin: string, basePayments = false) {
+  const free429 = { description: "Rate limited (30 requests a minute per client on free routes)" };
   return {
     openapi: "3.1.0",
-    info: { title: "x402 Weather Agent", version: "1.1.0", description: basePayments ? "Weather Agent vs Market signals, weather briefings and market briefs in USDC on Base first, or USDC or USDT on Celo. Sold per request over x402." : "Weather briefings sold per request over x402 on Celo." },
+    info: {
+      title: "x402 Weather Agent",
+      version: "1.2.0",
+      description: basePayments
+        ? `Free settlement checker for Polymarket highest-temperature markets and free any-city weather; paid briefings, market briefs and agent vs market probabilities in ${PAY_BASE}, per request over x402. Not financial advice.`
+        : "Free settlement checker for Polymarket highest-temperature markets and free any-city weather; paid weather briefings over x402 on Celo. Not financial advice.",
+    },
     servers: [{ url: origin }],
+    components: { schemas: { Briefing: BRIEFING_SCHEMA, SettlementReport: SETTLEMENT_REPORT_SCHEMA, BracketStatus: BRACKET_STATUS_SCHEMA } },
     paths: {
-      "/sample": { get: { summary: "Free sample London briefing", responses: { "200": { description: "Briefing", content: { "application/json": { schema: briefing } } } } } },
+      "/settlement/today": {
+        get: {
+          summary: "Free: settlement facts for every Polymarket highest-temperature market whose local day is today",
+          description: "Station and rules each market settles on, observed max so far, hours left, ruled-out brackets, the favourite, freshness and settlement risks. Cached for about 2 minutes. Not financial advice.",
+          responses: {
+            "200": { description: "All of today's markets", content: { "application/json": { schema: { type: "object", properties: { generatedAt: { type: "string" }, count: { type: "integer" }, coverage: { type: "object" }, markets: { type: "array", items: { $ref: "#/components/schemas/SettlementReport" } }, skipped: { type: "array", items: { type: "object" } }, sources: { type: "array", items: { type: "string" } }, disclaimer: { type: "string" } } } } } },
+            "429": free429,
+            "502": { description: "Upstream unavailable" },
+          },
+        },
+      },
+      "/settlement": {
+        get: {
+          summary: "Free: settlement facts for one Polymarket highest-temperature market",
+          parameters: [
+            { name: "city", in: "query", required: false, schema: { type: "string", example: "London" }, description: "City as Polymarket names it, an alias (NYC, LA, SF), or the station id (EGLC)" },
+            { name: "date", in: "query", required: false, schema: { type: "string", format: "date" }, description: "Market date; default the station's local today" },
+            { name: "market", in: "query", required: false, schema: { type: "string" }, description: "Polymarket event slug instead of city and date" },
+          ],
+          responses: {
+            "200": { description: "One market", content: { "application/json": { schema: { type: "object", properties: { report: { $ref: "#/components/schemas/SettlementReport" }, sources: { type: "array", items: { type: "string" } }, disclaimer: { type: "string" } } } } } },
+            "400": { description: "Missing city/market or a bad date" },
+            "404": { description: "No such market" },
+            "429": free429,
+            "502": { description: "Upstream unavailable" },
+          },
+        },
+      },
+      "/settlement/cities": { get: { summary: "Free: every city with an active Polymarket highest-temperature market", responses: { "200": { description: "Cities with station, unit, time zone and open dates" }, "429": free429 } } },
+      "/weather": {
+        get: {
+          summary: "Free: two-day weather for any city or lat/lon worldwide",
+          parameters: [
+            { name: "city", in: "query", required: false, schema: { type: "string", example: "Lagos" }, description: "Any city name; add a country or US state to narrow it (Paris,FR; Springfield,IL)" },
+            { name: "lat", in: "query", required: false, schema: { type: "number" } },
+            { name: "lon", in: "query", required: false, schema: { type: "number" } },
+            { name: "unit", in: "query", required: false, schema: { type: "string", enum: ["C", "F"] }, description: "Default: F for US places, C elsewhere" },
+          ],
+          responses: { "200": { description: "Forecast", content: { "application/json": { schema: { $ref: "#/components/schemas/Briefing" } } } }, "400": { description: "Unknown place or bad coordinates" }, "429": free429, "502": { description: "Forecast source unavailable" } },
+        },
+      },
+      "/sample": { get: { summary: "Free sample London briefing", responses: { "200": { description: "Briefing", content: { "application/json": { schema: { $ref: "#/components/schemas/Briefing" } } } } } } },
       "/briefing": {
         get: {
-          summary: "Paid weather briefing (x402, $0.01)",
-          parameters: [{ name: "city", in: "query", required: false, schema: { type: "string", enum: Object.keys(CITIES), default: "NYC" } }],
+          summary: "Paid weather briefing for any city (x402, $0.01)",
+          description: "Same data as the free /weather, as a paid x402 route without the free rate limit.",
+          parameters: [{ name: "city", in: "query", required: false, schema: { type: "string", default: "NYC" }, description: "Any city name worldwide" }],
           responses: {
-            "200": { description: "Briefing after payment", content: { "application/json": { schema: briefing } } },
+            "200": { description: "Briefing after payment", content: { "application/json": { schema: { $ref: "#/components/schemas/Briefing" } } } },
             "402": { description: "Payment required (x402 payment requirements in body and headers)" },
-            "400": { description: "Unknown city" },
+            "400": { description: "Unknown city (free, before payment)" },
           },
         },
       },
@@ -205,21 +389,22 @@ export function openApi(origin: string, basePayments = false) {
       },
       "/signal/weather-markets": {
         get: {
-          summary: "Paid Weather Agent vs Market signals for every active Polymarket temperature market (x402, $0.05)",
-          description: "Agent probability per outcome, market implied probability and their difference. Not financial advice. Not affiliated with Polymarket.",
-          responses: { "200": { description: "Signals after payment" }, "402": { description: "Payment required" }, "502": { description: "Upstream unavailable (payment not settled)" } },
+          summary: "Paid agent vs market probabilities for every active Polymarket temperature market (x402, $0.05)",
+          description: "The agent's probability per outcome, the market's implied probability and their difference. So far the market has scored better than the agent (see /scoreboard). Not a trading signal. Not financial advice. Not affiliated with Polymarket.",
+          responses: { "200": { description: "Probabilities after payment" }, "402": { description: "Payment required" }, "502": { description: "Upstream unavailable (payment not settled)" } },
         },
       },
       "/signal/{marketId}": {
         get: {
-          summary: "Paid Weather Agent vs Market signal for one market (x402, $0.02)",
+          summary: "Paid agent vs market probabilities for one market (x402, $0.02)",
           parameters: [{ name: "marketId", in: "path", required: true, schema: { type: "string", example: "highest-temperature-in-nyc-on-december-14-2026" } }],
-          responses: { "200": { description: "Signal after payment" }, "400": { description: "Not an active highest-temperature market id (free, before payment)" }, "402": { description: "Payment required" }, "404": { description: "Market cannot be priced now (payment not settled)" }, "502": { description: "Upstream unavailable (payment not settled)" } },
+          responses: { "200": { description: "Probabilities after payment" }, "400": { description: "Not an active highest-temperature market id (free, before payment)" }, "402": { description: "Payment required" }, "404": { description: "Market cannot be priced now (payment not settled)" }, "502": { description: "Upstream unavailable (payment not settled)" } },
         },
       },
-      "/scoreboard": { get: { summary: "Free Weather Agent vs Market scoreboard (Brier scores, running totals)", responses: { "200": { description: "Scoreboard (HTML for browsers, JSON otherwise)" } } } },
+      "/scoreboard": { get: { summary: "Free agent vs market scoreboard (Brier scores by model, running totals)", responses: { "200": { description: "Scoreboard (HTML for browsers, JSON otherwise)" } } } },
       "/scoreboard/yesterday": { get: { summary: "Free: yesterday's resolved markets and scores", responses: { "200": { description: "Yesterday's result" } } } },
-      "/status": { get: { summary: "Agent wallet, identity, session and daily job status", responses: { "200": { description: "Status" } } } },
+      "/status": { get: { summary: "Agent wallets on Celo and Base, identity, session and daily job status", responses: { "200": { description: "Status" } } } },
+      "/ledger": { get: { summary: "x402 sales and purchases on Celo and Base", responses: { "200": { description: "Ledger" } } } },
       "/health": { get: { summary: "Liveness probe", responses: { "200": { description: "OK" } } } },
     },
   };
@@ -227,8 +412,40 @@ export function openApi(origin: string, basePayments = false) {
 
 export const MCP_TOOLS = [
   {
+    name: "get_settlement_status",
+    description:
+      "Free. Settlement facts for Polymarket 'Highest temperature in <city>' markets: the station and rules a market settles on, the highest qualifying observation so far in the station's local day and when, hours left, brackets already ruled out, the market's favourite, data freshness and settlement risks. Give a city (or station id) and optionally a date (YYYY-MM-DD, default the station's local today); give no city to get every market whose local day is today. Not financial advice.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        city: { type: "string", description: "City as Polymarket names it (London, NYC, Seoul, Hong Kong...) or its station id (EGLC). Omit for all of today's markets." },
+        date: { type: "string", description: "Market date, YYYY-MM-DD. Default: the station's local today." },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "list_temperature_markets",
+    description: "Free. Every city with an active Polymarket highest-temperature market: settlement station, unit, time zone and the dates open now.",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+  },
+  {
+    name: "get_weather",
+    description: "Free. Two-day weather for any city name or lat/lon worldwide: current temperature, today's and tomorrow's high and low, rain chance or expected rain. MET Norway, with the US National Weather Service first for US places.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        city: { type: "string", description: "Any city name; add a country or US state to narrow it (\"Paris, FR\", \"Springfield, IL\")" },
+        lat: { type: "number" },
+        lon: { type: "number" },
+        unit: { type: "string", enum: ["C", "F"], description: "Default: F for US places, C elsewhere" },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
     name: "list-cities",
-    description: "List the 16 cities with paid weather briefings.",
+    description: "List the fixed example cities (briefings now accept any city name) and the cities with a Polymarket temperature market brief.",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
   },
   {
@@ -238,7 +455,7 @@ export const MCP_TOOLS = [
   },
   {
     name: "payment-info",
-    description: "How to buy a briefing for any city over x402 (price, network, endpoint).",
+    description: "How to buy a briefing for a city over x402: endpoint, price, network and where payment goes.",
     inputSchema: { type: "object", properties: { city: { type: "string", description: "City name, optional" } }, additionalProperties: false },
   },
 ];
@@ -249,7 +466,15 @@ export interface PaidMcp {
   call: (name: string, args: any, meta: Record<string, unknown> | undefined) => Promise<unknown | undefined>;
 }
 
-export async function handleMcp(body: any, origin: string, payTo: string, briefing: (city: string) => Promise<unknown>, paid?: PaidMcp) {
+// Free tools that read upstream data (src/weather.ts, src/settlement.ts).
+export interface FreeMcp {
+  weather: (q: { city?: string; lat?: string | number; lon?: string | number; unit?: string }) => Promise<unknown>;
+  settlement: (q: { city?: string; date?: string }) => Promise<unknown>;
+  settlementAll: () => Promise<unknown>;
+  settlementCityList: () => Promise<unknown>;
+}
+
+export async function handleMcp(body: any, origin: string, payTo: string, briefing: (city: string) => Promise<unknown>, paid?: PaidMcp, free?: FreeMcp) {
   const id = body?.id ?? null;
   const reply = (result: unknown) => ({ jsonrpc: "2.0", id, result });
   const fail = (code: number, message: string) => ({ jsonrpc: "2.0", id, error: { code, message } });
@@ -258,19 +483,47 @@ export async function handleMcp(body: any, origin: string, payTo: string, briefi
       return reply({
         protocolVersion: body?.params?.protocolVersion ?? "2025-03-26",
         capabilities: { tools: {} },
-        serverInfo: { name: "x402-weather-agent", version: "1.1.0" },
+        serverInfo: { name: "x402-weather-agent", version: "1.2.0" },
+        instructions: "Free tools: get_settlement_status (Polymarket temperature settlement facts), list_temperature_markets, get_weather (any city). Paid x402 tools: get_weather_briefing, get_market_brief. Not financial advice.",
       });
     case "ping":
       return reply({});
     case "tools/list":
-      return reply({ tools: [...MCP_TOOLS, ...(paid?.tools ?? [])] });
+      return reply({ tools: [...(free ? MCP_TOOLS : MCP_TOOLS.slice(3)), ...(paid?.tools ?? [])] });
     case "tools/call": {
       const name = body?.params?.name;
+      const args = body?.params?.arguments ?? {};
       const text = (value: unknown) => reply({ content: [{ type: "text", text: JSON.stringify(value) }] });
-      if (name === "list-cities") return text({ cities: Object.keys(CITIES) });
-      if (name === "sample-briefing") { const sample = (await briefing("London")) as Record<string, unknown>; return text({ ...sample, sample: true, note: "Free sample briefing for London. Paid briefings cover 16 cities via x402." }); }
+      const toolError = (message: string) => reply({ content: [{ type: "text", text: message }], isError: true });
+      if (free && name === "get_weather") {
+        try {
+          return text(await free.weather({ city: typeof args.city === "string" ? args.city : undefined, lat: args.lat, lon: args.lon, unit: args.unit }));
+        } catch (e: any) {
+          return toolError(e instanceof WeatherInputError ? e.message : `Forecast unavailable right now: ${String(e?.message ?? e).slice(0, 200)}`);
+        }
+      }
+      if (free && name === "get_settlement_status") {
+        try {
+          const city = typeof args.city === "string" && args.city.trim() ? args.city : undefined;
+          const date = typeof args.date === "string" && args.date.trim() ? args.date.trim() : undefined;
+          if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) return toolError("date must be YYYY-MM-DD");
+          if (!city) return text(await free.settlementAll());
+          return text(await free.settlement({ city, date }));
+        } catch (e: any) {
+          return toolError(e instanceof SettlementNotFound ? `${e.message}. Call list_temperature_markets for the cities. ${SETTLEMENT_DISCLAIMER}` : `Settlement data unavailable right now: ${String(e?.message ?? e).slice(0, 200)}`);
+        }
+      }
+      if (free && name === "list_temperature_markets") {
+        try {
+          return text(await free.settlementCityList());
+        } catch (e: any) {
+          return toolError(`Market list unavailable right now: ${String(e?.message ?? e).slice(0, 200)}`);
+        }
+      }
+      if (name === "list-cities") return text({ cities: Object.keys(CITIES), anyCity: "Briefings and /weather accept any city name worldwide; these are examples.", marketBriefCities: MARKET_CITIES });
+      if (name === "sample-briefing") { const sample = (await briefing("London")) as Record<string, unknown>; return text({ ...sample, sample: true, note: "Free sample briefing for London. Free any-city weather: get_weather. Paid briefings via x402." }); }
       if (name === "payment-info") {
-        const city = typeof body?.params?.arguments?.city === "string" ? body.params.arguments.city : "NYC";
+        const city = typeof args.city === "string" ? args.city : "NYC";
         return text({
           endpoint: `${origin}/briefing?city=${encodeURIComponent(city)}`,
           protocol: "x402",
@@ -278,11 +531,11 @@ export async function handleMcp(body: any, origin: string, payTo: string, briefi
           network: NETWORK,
           price: IS_MAINNET ? "$0.01 USDC or USDT" : "$0.01 USDC",
           payTo,
+          free: `${origin}/weather?city=${encodeURIComponent(city)} answers the same data free, rate limited`,
           note: "Call the endpoint with an x402 client; it answers 402 with payment requirements, then 200 with the briefing after payment.",
         });
       }
       if (paid && typeof name === "string") {
-        const args = body?.params?.arguments ?? {};
         const meta = body?.params?._meta && typeof body.params._meta === "object" ? body.params._meta : undefined;
         const result = await paid.call(name, args, meta);
         if (result !== undefined) return reply(result);

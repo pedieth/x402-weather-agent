@@ -82,6 +82,32 @@ export function readMetar(raw: string): { tenthsC: number; fromRemark: boolean }
   return undefined;
 }
 
+export interface RoutineReading extends MetarReading {}
+
+// Routine METAR readings of one station on its local day, oldest first, read
+// the way the market rules read them: SPECI reports (by metarType or by the
+// line itself) are skipped, the hourly T-group remark in tenths of a degree C
+// is used when present, else the whole-degree body temperature, and a report
+// counts when its time in the station's time zone falls on `date`. Rows are
+// aviationweather.gov JSON (icaoId, obsTime, rawOb, metarType); rows of other
+// stations are ignored. Shared by /market-brief, /signal and /settlement.
+export function routineReadings(rows: any[], icao: string, date: string, tz: string, now: number): RoutineReading[] {
+  const out: RoutineReading[] = [];
+  const seen = new Set<number>();
+  for (const r of rows ?? []) {
+    if (String(r?.icaoId ?? r?.stationId ?? "").toUpperCase() !== icao) continue;
+    if (String(r?.metarType ?? "").toUpperCase() === "SPECI") continue;
+    const at = typeof r?.obsTime === "number" ? r.obsTime * 1000 : Date.parse(String(r?.reportTime ?? ""));
+    if (!Number.isFinite(at) || at > now + 3600_000 || localDate(at, tz) !== date) continue;
+    const raw = typeof r?.rawOb === "string" ? r.rawOb : "";
+    const v = readMetar(raw);
+    if (!v || seen.has(at)) continue;
+    seen.add(at);
+    out.push({ at, raw, ...v });
+  }
+  return out.sort((a, b) => a.at - b.at);
+}
+
 export interface Deps {
   fetch?: typeof fetch;
   forecast?: (city: string, point: ForecastPoint) => Promise<Briefing>;

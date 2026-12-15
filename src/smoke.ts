@@ -24,6 +24,20 @@ check("service info lists USDC and USDT", /USDC/.test(infoBody.price ?? "") && /
 check("service info payTo is the agent wallet", String(infoBody.payTo).toLowerCase() === PAY_TO);
 check("service info lists 16 cities", Array.isArray(infoBody.cities) && infoBody.cities.length === 16);
 
+// Free routes (settlement checker, any-city weather).
+const cities = await get("/settlement/cities");
+const citiesBody: any = await cities.json().catch(() => ({}));
+check("GET /settlement/cities lists 40+ markets", cities.status === 200 && Number(citiesBody.count) >= 40, `${cities.status} ${citiesBody.count}`);
+const today = await get("/settlement/today");
+const todayBody: any = await today.json().catch(() => ({}));
+check("GET /settlement/today reports markets with stations and observations", today.status === 200 && todayBody.count >= 20 && todayBody.markets.every((m: any) => m.settlement?.station?.id && Array.isArray(m.brackets)), `${today.status} ${todayBody.count}`);
+check("settlement payloads carry the disclaimer and no payment header", /not financial advice/i.test(todayBody.disclaimer ?? "") && !today.headers.get("payment-required"));
+const london = await get("/settlement?city=London");
+check("GET /settlement?city=London names EGLC", london.status === 200 && (await london.json().catch(() => ({})) as any).report?.settlement?.station?.id === "EGLC");
+const wx = await get("/weather?city=Lagos");
+const wxBody: any = await wx.json().catch(() => ({}));
+check("GET /weather?city=Lagos answers free with MET Norway attribution", wx.status === 200 && wxBody.location?.country === "NG" && /MET Norway/.test(wxBody.attribution ?? ""), String(wx.status));
+
 const page = await get("/", { accept: "text/html" });
 const html = await page.text();
 check("GET / returns the landing page to browsers", /text\/html/.test(page.headers.get("content-type") ?? "") && html.includes("x402 Weather Agent"));
@@ -42,7 +56,7 @@ const assets = accepts.map((a) => String(a.asset).toLowerCase());
 check("402 offers USDC and USDT", assets.includes(USDC) && assets.includes(USDT), assets.join(","));
 check("402 price is $0.01 to the agent wallet", accepts.length > 0 && accepts.every((a) => a.amount === "10000" && String(a.payTo).toLowerCase() === PAY_TO && a.network === "eip155:42220"));
 
-const bad = await get("/briefing?city=Atlantis");
+const bad = await get("/briefing?city=Gotham");
 check("unknown city is a free 400, not a 402", bad.status === 400 && !bad.headers.get("payment-required"), String(bad.status));
 
 const lower = await get("/briefing?city=london");

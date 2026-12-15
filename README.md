@@ -6,7 +6,13 @@
   <img src="assets/logo.png" alt="x402 Weather Agent" width="120">
 </p>
 
-An agent that pays per request for weather data over [x402](https://x402.org) - and sells weather briefings and Weather Agent vs Market signals the same way. Signals, briefings and market briefs take USDC on Base first, or USDC or USDT on Celo.
+An agent that pays per request for weather data over [x402](https://x402.org) - and serves weather and Polymarket temperature-market data to other agents.
+
+**Free, no wallet needed** ([docs](docs/FREE-ROUTES.md)):
+- **Settlement Checker** - for every Polymarket "Highest temperature" market (about 50 cities, discovered live): the station and rules it settles on, the observed max so far in the station's local day, brackets already ruled out, hours left, the favourite, data freshness and settlement risks. `GET /settlement/today`, `GET /settlement?city=London`, MCP `get_settlement_status`. Checked against 96 of 96 resolved METAR markets.
+- **Any-city weather** - two-day forecast for any city name or lat/lon worldwide. `GET /weather?city=Lagos`, MCP `get_weather`.
+
+**Paid over x402** (USDC on Base first, or USDC or USDT on Celo): weather briefings for any city ($0.01), market briefs ($0.03) and agent vs market probabilities ($0.05 / $0.02). So far the market has scored better than the agent on the public [scoreboard](#weather-agent-vs-market); not financial advice.
 
 Built for Celo's Agents Open for Business hackathon (Nov 20 - Dec 7, 2026), Altana Smart Agentic Wallets track. Live on Celo mainnet.
 
@@ -193,10 +199,14 @@ Base URL: https://x402-weather-agent.onrender.com (Celo mainnet, `eip155:42220`)
 |---|---|---|
 | `GET /` | free | Landing page in a browser; JSON service info (network, price, `payTo`, routes, cities) for agents and curl. `?format=json` forces JSON |
 | `GET /health` | free | `{"ok":true,...}` liveness probe, no upstream calls |
+| `GET /settlement/today` | free, 30/min | Settlement facts for every Polymarket highest-temperature market whose local day is today: station and rules, observed max, ruled-out brackets, hours left, favourite, freshness, risks. See [docs/FREE-ROUTES.md](docs/FREE-ROUTES.md) |
+| `GET /settlement?city=London[&date=YYYY-MM-DD]` | free, 30/min | The same for one market (city, alias, station id, or `?market=<slug>`) |
+| `GET /settlement/cities` | free, 30/min | Every city with an active market: station, unit, time zone, open dates |
+| `GET /weather?city=Lagos` | free, 30/min | Two-day weather for any city name or `?lat=&lon=` worldwide, `?unit=C\|F` |
 | `GET /sample` | free | Sample London briefing, same JSON shape as the paid briefing |
 | `GET /terms` | free | Terms of service, support and refunds (HTML) |
 | `GET /status` | free | Wallet balances, ERC-8004 identity and reputation, session limits and expiry (`expiresAt`, `hoursLeft`, and a `warning` within 72 hours of expiry or after it) and the last daily job (including its delivery check, after a failure the next retry time, and after a skip the reason), read from Celo (cached 60 s; session expiry is recomputed on every read) |
-| `GET /ledger` | free | Every x402 and MiniPay sale and purchase the agent has made, with Celoscan tx hashes, delivery check results and totals received, spent and net, read from Celo token transfers (cached 5 min) |
+| `GET /ledger` | free | Every x402 and MiniPay sale and purchase the agent has made on Celo, and x402 sales and purchases in USDC on Base, with tx hashes, delivery check results, totals received, spent and net, and per-network totals in `byNetwork` (cached 5 min) |
 | `GET /minipay` | $0.01 transfer | Page for the MiniPay wallet: pays with a plain USDT or USDC transfer instead of x402 (see [Pay from MiniPay](#pay-from-minipay)) |
 | `POST /minipay/briefing` | free to call | Body `{"tx":"0x...","city":"NYC"}`. Checks the transfer onchain and returns the briefing, once per transaction. `404` if the transaction is not found, `402` if it is not a valid payment, `409` if already used, `410` if older than 30 minutes |
 | `GET /.well-known/x402` | free | x402 discovery manifest for crawlers and indexes: the `/briefing` and `/market-brief` resources with the same `accepts` their 402s return |
@@ -205,11 +215,11 @@ Base URL: https://x402-weather-agent.onrender.com (Celo mainnet, `eip155:42220`)
 | `GET /logo.png`, `GET /logo.svg` | free | Agent image |
 | `GET /llms.txt` | free | Agent-readable service summary |
 | `GET /openapi.json` | free | OpenAPI schema |
-| `POST /mcp` | free tools; paid tools over x402 | MCP JSON-RPC endpoint (Streamable HTTP) with free tools (list-cities, sample-briefing, payment-info) and x402-paid tools `get_weather_briefing` ($0.01) and `get_market_brief` ($0.03); see [Paid MCP tools](#paid-mcp-tools-on-the-hosted-endpoint) |
-| `GET /briefing?city=NYC` | x402, $0.01 (USDC on Base `0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913` first, or USDC `0xcebA9300f2b948710d2653dD7B07f33A8B32118C` or USDT `0x48065fbBE25f71C9282ddf5e1cD6D6A887483D5e` on Celo, scheme `exact`, EIP-3009) | JSON weather briefing for one city: current temperature, today's and tomorrow's high and low, chance of rain. Unknown cities get a free `400` before any payment is asked; a bare `/briefing` with no city returns the normal `402`, so crawlers can read the price. The 402 also carries the x402 Bazaar discovery extension (input and output schema) |
+| `POST /mcp` | free tools; paid tools over x402 | MCP JSON-RPC endpoint (Streamable HTTP) with free tools (get_settlement_status, list_temperature_markets, get_weather, list-cities, sample-briefing, payment-info) and x402-paid tools `get_weather_briefing` ($0.01) and `get_market_brief` ($0.03); see [Paid MCP tools](#paid-mcp-tools-on-the-hosted-endpoint) |
+| `GET /briefing?city=NYC` | x402, $0.01 (USDC on Base `0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913` first, or USDC `0xcebA9300f2b948710d2653dD7B07f33A8B32118C` or USDT `0x48065fbBE25f71C9282ddf5e1cD6D6A887483D5e` on Celo, scheme `exact`, EIP-3009) | JSON weather briefing for any city worldwide (same data as the free `/weather`, without its rate limit): current temperature, today's and tomorrow's high and low, chance of rain. Places that cannot be found get a free `400` before any payment is asked; a bare `/briefing` with no city returns the normal `402`, so crawlers can read the price. The 402 also carries the x402 Bazaar discovery extension (input and output schema) |
 | `GET /market-brief?city=NYC` | x402, $0.03 (USDC on Base first, or USDC or USDT on Celo, scheme `exact`) | Polymarket "Highest temperature" brief for the market's settlement station: observed high so far today (METAR), forecast high, brackets with prices, and which bracket each falls in. Cities without a market get a free `400`; a bare `/market-brief` returns the `402` for NYC. See [Polymarket market brief](#polymarket-market-brief) |
 
-Cities (16, case-insensitive): `NYC, Chicago, Miami, Houston, LA, Boston, SF, Denver, Seattle, Atlanta, London, Toronto, Paris, Tokyo, Dubai, Istanbul`. US cities are in Fahrenheit; London, Toronto, Paris, Tokyo, Dubai and Istanbul are in Celsius. Forecasts are cached for 10 minutes, and never across the city's local midnight. Each upstream call times out after 8 seconds; an NWS forecast that is slow, failing or not updated for 12 hours falls back to MET Norway. The other cities have no second source (Open-Meteo's free API is non-commercial, so it is not used), so a MET Norway outage returns `502`, which is never settled.
+Cities: any place name in the bundled GeoNames table (64,773 places with 5,000+ people, CC BY 4.0), optionally with a country or US state (`Paris,FR`, `Springfield,IL`). The 16 fixed cities below keep their exact names and forecast points: `NYC, Chicago, Miami, Houston, LA, Boston, SF, Denver, Seattle, Atlanta, London, Toronto, Paris, Tokyo, Dubai, Istanbul`. US cities are in Fahrenheit; London, Toronto, Paris, Tokyo, Dubai and Istanbul are in Celsius. Forecasts are cached for 10 minutes, and never across the city's local midnight. Each upstream call times out after 8 seconds; an NWS forecast that is slow, failing or not updated for 12 hours falls back to MET Norway. The other cities have no second source (Open-Meteo's free API is non-commercial, so it is not used), so a MET Norway outage returns `502`, which is never settled.
 
 Data sources: US cities come from the US National Weather Service (`api.weather.gov`, public domain), with MET Norway as a fallback. The other cities come from MET Norway Locationforecast 2.0 (`api.met.no`); data from MET Norway, licensed under [NLOD 2.0 and CC BY 4.0](https://api.met.no/doc/License), and those briefings carry an `attribution` field. MET Norway gives precipitation amounts (`precipMmToday`, `precipMmTomorrow`) rather than a chance of rain, so `precipChanceToday` and `precipChanceTomorrow` are only set for NWS data. Only sources whose terms allow commercial resale are used; CI enforces this.
 

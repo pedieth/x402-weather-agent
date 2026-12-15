@@ -146,7 +146,7 @@ test("service info, agent card, llms.txt and OpenAPI describe /market-brief; exi
   assert.equal(card.identity.agentId, 10170);
   assert.equal(card.payment.price, "$0.01 USDC or USDT");
   assert.equal(card.endpoints.mcp, "https://example.com/mcp");
-  assert.deepEqual(card.skills.map((s: any) => s.id), ["weather-briefing", "market-brief", "weather-market-signal", "scoreboard", "mcp-tools"]);
+  assert.deepEqual(card.skills.map((s: any) => s.id), ["settlement-checker", "any-city-weather", "weather-briefing", "market-brief", "weather-market-signal", "scoreboard", "mcp-tools"]);
   assert.equal(card.protocolVersion, "0.3.0");
   const llms = await (await app.request("https://example.com/llms.txt")).text();
   assert.match(llms, /market-brief\?city=NYC/);

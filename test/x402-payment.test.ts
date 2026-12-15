@@ -165,7 +165,8 @@ test("unknown city is rejected with 400 before any payment is requested", async 
   assert.equal(res.headers.get("payment-required"), null);
   const body = await res.json();
   assert.match(body.error, /unknown city/);
-  assert.ok(body.cities.includes("NYC"));
+  assert.ok(body.examples.includes("NYC"));
+  assert.match(body.hint, /any city/);
   assert.equal(calls.verify.length, 0);
   assert.equal(calls.settle.length, 0);
 });
@@ -307,7 +308,7 @@ test("bare GET /briefing (no city) returns 402 with a readable price; unknown ci
   assert.ok(req.extensions?.bazaar, "bazaar discovery extension is declared on the 402");
   assert.equal(req.extensions.bazaar.info.input.queryParams.city, "London");
 
-  const unknown = await app.request("/briefing?city=Atlantis");
+  const unknown = await app.request("/briefing?city=Gotham");
   assert.equal(unknown.status, 400);
   assert.equal(unknown.headers.get("payment-required"), null);
   assert.equal(calls.verify.length, 0);

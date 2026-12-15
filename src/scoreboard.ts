@@ -176,7 +176,7 @@ export interface DayScore {
 
 export interface Scoreboard {
   updatedAt: string;
-  model: string;
+  model: string; // the model live when the board was built; rows carry the model that made them
   scoring: string;
   totals: { markets: number; agentBrier: number | null; marketBrier: number | null; agentWins: number; marketWins: number; ties: number; agentFavoriteHits: number; marketFavoriteHits: number };
   // Totals per model that made the snapshots (a model change starts a new row).

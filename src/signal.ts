@@ -42,7 +42,7 @@
 //
 // Not financial advice. Not affiliated with Polymarket.
 import { CITIES, localDate, UPSTREAM_TIMEOUT_MS, USER_AGENT, type Unit } from "./briefing.js";
-import { GAMMA_API, METAR_API, bracketsFromEvent, marketDegrees, readMetar, type MarketBracket } from "./market.js";
+import { GAMMA_API, METAR_API, bracketsFromEvent, marketDegrees, routineReadings, type MarketBracket } from "./market.js";
 import { MARKET_CITIES, SETTLEMENT_STATIONS, stationFromRules, polymarketEventSlug } from "./stations.js";
 import { MODEL_V2_ID, loadCalibration, localHourOf, v2Probabilities, type Calibration, type HourlyPoint, type SourceInput } from "./model-v2.js";
 import { MODEL_V3_ID, loadIntradayCalibration, marketBlend, v3Probabilities, type IntradayCalibration } from "./model-v3.js";
@@ -423,16 +423,8 @@ async function fetchEvents(doFetch: typeof fetch, slugs: string[]): Promise<Map<
 // Observed whole-degree high so far on a station's local day from routine
 // METARs (same reading rules as /market-brief).
 export function observedHighFrom(rows: any[], icao: string, date: string, tz: string, unit: Unit, now: number): number | null {
-  let best: number | null = null;
-  for (const r of rows ?? []) {
-    if (String(r?.icaoId ?? r?.stationId ?? "").toUpperCase() !== icao) continue;
-    if (String(r?.metarType ?? "").toUpperCase() === "SPECI") continue;
-    const at = typeof r?.obsTime === "number" ? r.obsTime * 1000 : Date.parse(String(r?.reportTime ?? ""));
-    if (!Number.isFinite(at) || at > now + 3600_000 || localDate(at, tz) !== date) continue;
-    const v = readMetar(typeof r?.rawOb === "string" ? r.rawOb : "");
-    if (v && (best === null || v.tenthsC > best)) best = v.tenthsC;
-  }
-  return best === null ? null : marketDegrees(best, unit);
+  const obs = observationsFrom(rows, icao, date, tz, now);
+  return obs ? marketDegrees(obs.maxTenthsC, unit) : null;
 }
 
 export interface StationObservations {
@@ -442,21 +434,15 @@ export interface StationObservations {
 }
 
 // Routine METAR readings for a station's local day up to now: the max so far
-// and the latest reading (same reading rules as /market-brief).
+// and the latest reading (same reading rules as /market-brief, shared
+// routineReadings in src/market.ts).
 export function observationsFrom(rows: any[], icao: string, date: string, tz: string, now: number): StationObservations | null {
-  let best: number | null = null;
-  let latest: { at: number; t: number } | null = null;
-  for (const r of rows ?? []) {
-    if (String(r?.icaoId ?? r?.stationId ?? "").toUpperCase() !== icao) continue;
-    if (String(r?.metarType ?? "").toUpperCase() === "SPECI") continue;
-    const at = typeof r?.obsTime === "number" ? r.obsTime * 1000 : Date.parse(String(r?.reportTime ?? ""));
-    if (!Number.isFinite(at) || at > now + 3600_000 || localDate(at, tz) !== date) continue;
-    const v = readMetar(typeof r?.rawOb === "string" ? r.rawOb : "");
-    if (!v) continue;
-    if (best === null || v.tenthsC > best) best = v.tenthsC;
-    if (!latest || at > latest.at) latest = { at, t: v.tenthsC };
-  }
-  return best === null ? null : { maxTenthsC: best, latestAt: latest?.at ?? null, latestTenthsC: latest?.t ?? null };
+  const readings = routineReadings(rows, icao, date, tz, now);
+  if (!readings.length) return null;
+  let best = readings[0].tenthsC;
+  for (const r of readings) if (r.tenthsC > best) best = r.tenthsC;
+  const latest = readings[readings.length - 1];
+  return { maxTenthsC: best, latestAt: latest.at, latestTenthsC: latest.tenthsC };
 }
 
 // v1's probabilities (kept for the backtest): equal-weight mixture around the
