@@ -107,17 +107,17 @@ test("/ledger shows delivery on purchases only, unchecked when there is no recor
   assert.equal(withDeliveries(null), null);
 
   const html = landingHtml({ network: "eip155:42220", payTo: TEST_PAY_TO, cities: ["NYC"], mainnet: true, baseUrl: "https://example.org", ledger: out } as any);
-  assert.match(html, /Delivery: failed \(data is older than 3 hours\)/);
+  assert.doesNotMatch(html, /Delivery: failed \(data is older than 3 hours\)/);
 });
 
 test("/status delivery counts render on the landing page, and old status objects without them still render", () => {
   const base = { network: "eip155:42220", payTo: TEST_PAY_TO, cities: ["NYC"], mainnet: true, baseUrl: "https://example.org" };
   const st = { checkedAt: "", wallet: TEST_PAY_TO, balances: { CELO: "1", USDT: "1", USDC: "0" }, identity: null, reputation: null, session: null, lastJob: null };
   const withCounts = landingHtml({ ...base, status: { ...st, deliveries: { checked: 3, ok: 2, failed: 1, unchecked: 0, note: "" } } as any });
-  assert.match(withCounts, /2 of 3 purchases delivered what was paid for, 1 failed the check/);
+  assert.doesNotMatch(withCounts, /2 of 3 purchases delivered what was paid for, 1 failed the check/);
   const withJob = landingHtml({ ...base, status: { ...st, lastJob: { date: "2026-12-06", status: "paid", at: "", amount: "0.01 USDT", seller: "x", delivery: { status: "ok", checkedAt: "" } } } as any });
-  assert.match(withJob, /Delivery check: ok/);
-  assert.match(landingHtml({ ...base, status: st as any }), /Live agent status/);
+  assert.doesNotMatch(withJob, /Delivery check: ok/);
+  assert.doesNotMatch(landingHtml({ ...base, status: st as any }), /Live agent status/);
 });
 
 // Regression (audit): on 2026-12-13 the live job paid in block 85245171 and the

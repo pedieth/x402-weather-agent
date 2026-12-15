@@ -253,7 +253,7 @@ function mockUpstreams(opts: { metFails?: boolean; gammaFails?: boolean; events?
   return { fetch: f, calls };
 }
 
-test("signal for one market: probabilities sum to 1, edge = agent - market, disclaimers", async () => {
+test("signal for one market: probabilities sum to 1, model_minus_market = agent - market, disclaimers", async () => {
   S.clearSignalCache();
   const up = mockUpstreams({ events: [event("NYC", "2026-12-14", NYC_LADDER)] });
   const r = await S.buildSignals({ fetch: up.fetch, now: () => NOW }, { city: "NYC", date: "2026-12-14" });
@@ -271,7 +271,7 @@ test("signal for one market: probabilities sum to 1, edge = agent - market, disc
   assert.equal(r.model, "station-blend-gauss-v2");
   close(m.outcomes.reduce((a, o) => a + o.agentProbability, 0), 1, 1e-3);
   close(m.outcomes.reduce((a, o) => a + o.marketProbability!, 0), 1, 1e-3);
-  for (const o of m.outcomes) close(o.edge!, o.agentProbability - o.marketProbability!, 2e-4);
+  for (const o of m.outcomes) { close(o.model_minus_market!, o.agentProbability - o.marketProbability!, 2e-4); assert.equal(o.edge, o.model_minus_market); }
   // Both sources say 63 F. v2 corrects MET Norway by KLGA's calibrated bias
   // (its hourly-model max runs cool) and keeps NWS's official high as is, so
   // the favourite is 62-63 or 64-65 and nothing further out.
@@ -280,7 +280,10 @@ test("signal for one market: probabilities sum to 1, edge = agent - market, disc
   const p = Object.fromEntries(m.outcomes.map((o) => [o.label, o.agentProbability]));
   assert.ok(p["62-63°F"] + p["64-65°F"] > 0.5);
   assert.equal(m.closesAt, "2026-12-15T05:00:00.000Z");
-  assert.ok(m.bestEdge === null || m.bestEdge.edge > 0);
+  assert.ok(m.largest_difference === null || m.largest_difference.model_minus_market > 0);
+  assert.equal(r.model_track_record.model_brier, 0.605);
+  assert.equal(r.model_track_record.market_brier, 0.477);
+  assert.match(r.model_track_record.note, /not a trading signal/);
   assert.match(r.disclaimer, /Not financial advice/);
   assert.match(r.disclaimer, /Not affiliated with Polymarket/);
   assert.ok(!up.calls.some((u) => /meteo/i.test(u)), "no non-commercial source");
@@ -334,13 +337,13 @@ test("upstream failures: gamma down throws; MET down falls back to NWS; no sourc
   assert.ok(r.skipped.some((s) => s.marketId === "highest-temperature-in-london-on-december-14-2026" && /no forecast source/.test(s.reason)));
 });
 
-test("incomplete market prices: agent probabilities still served, edge null", async () => {
+test("incomplete market prices: agent probabilities still served, difference null", async () => {
   S.clearSignalCache();
   const ev = event("NYC", "2026-12-14", NYC_LADDER);
   ev.markets[1].outcomePrices = "[]";
   const r = await S.buildSignals({ fetch: mockUpstreams({ events: [ev] }).fetch, now: () => NOW }, { city: "NYC", date: "2026-12-14" });
   const m = r.markets[0];
-  assert.ok(m.outcomes.every((o) => o.edge === null && o.marketProbability === null));
+  assert.ok(m.outcomes.every((o) => o.model_minus_market === null && o.edge === null && o.marketProbability === null));
   assert.equal(m.bestEdge, null);
   assert.ok(m.warnings.some((w) => /prices incomplete/.test(w)));
 });

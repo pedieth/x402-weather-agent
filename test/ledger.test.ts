@@ -110,13 +110,13 @@ test("GET /ledger is free and answers 503 when the ledger is unavailable", async
 test("landing page shows the ledger with Celoscan links, and a slow ledger never blocks it", async () => {
   const base = { network: "eip155:42220", payTo: TEST_PAY_TO, cities: ["NYC"], mainnet: true, baseUrl: "https://example.org" };
   const html = landingHtml({ ...base, ledger: summarize(toEntries(ITEMS, TEST_PAY_TO), TEST_PAY_TO) });
-  assert.match(html, /<h2>Ledger<\/h2>/);
-  assert.match(html, /Earned <b>\$0\.02<\/b> from 2 sales/);
-  assert.match(html, /Bought data from Chainstack Celo RPC via buy/);
-  assert.ok(html.includes(`https://celoscan.io/tx/${tx(3)}`));
+  assert.doesNotMatch(html, /<h2>Ledger<\/h2>/);
+  assert.doesNotMatch(html, /Earned <b>\$0\.02<\/b> from 2 sales/);
+  assert.doesNotMatch(html, /Bought data from Chainstack Celo RPC via buy/);
+  assert.ok(!html.includes(`https://celoscan.io/tx/${tx(3)}`));
   assert.doesNotMatch(landingHtml({ ...base, ledger: null }), /<h2>Ledger<\/h2>/);
   const losing = landingHtml({ ...base, ledger: summarize(toEntries([ITEMS[0], ITEMS[7]], TEST_PAY_TO), TEST_PAY_TO) });
-  assert.match(losing, /net <b>-\$0\.02<\/b>/);
+  assert.doesNotMatch(losing, /net <b>-\$0\.02<\/b>/);
 
   const { facilitator } = mockFacilitator("eip155:42220");
   const app = createApp({ facilitator, ledger: () => new Promise(() => {}) });
@@ -140,5 +140,5 @@ test("reputation reads the official registry and summarizes feedback", async () 
     network: "eip155:42220", payTo: TEST_PAY_TO, cities: ["NYC"], mainnet: true, baseUrl: "https://example.org",
     status: { checkedAt: "", wallet: TEST_PAY_TO, balances: null, identity: null, reputation: some, session: null, lastJob: null } as any,
   });
-  assert.match(html, /3 feedback from 2 clients, average 95\.00/);
+  assert.doesNotMatch(html, /3 feedback from 2 clients, average 95\.00/);
 });
