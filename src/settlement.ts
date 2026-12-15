@@ -19,7 +19,7 @@
 // Caching: market list 3 min, METAR 5 min, HKO 5 min, whole reports 2 min.
 // Informational only, not financial advice. Not affiliated with Polymarket.
 import { localDate, UPSTREAM_TIMEOUT_MS, USER_AGENT, type Unit } from "./briefing.js";
-import { GAMMA_API, METAR_API, bracketsFromEvent, inBracket, marketDegrees, routineReadings, type MarketBracket, type RoutineReading } from "./market.js";
+import { GAMMA_API, METAR_API, fetchMetarChunk, mapLimit, metarChunks, bracketsFromEvent, inBracket, marketDegrees, routineReadings, type MarketBracket, type RoutineReading } from "./market.js";
 import { RESOLUTION_STATIONS, HKO_STATION, type ResolutionStation } from "./settlement-stations.js";
 import { SETTLEMENT_STATIONS } from "./stations.js";
 import { normalizeName, timezoneFor } from "./geo.js";
@@ -488,29 +488,26 @@ async function eventBySlug(doFetch: typeof fetch, slug: string, now: number): Pr
   });
 }
 
-// METAR rows for many stations, batched; per-batch cache.
+// METAR rows for many stations, in chunks small enough to stay under the
+// source's 400-row cap (see metarChunks in src/market.ts); per-chunk cache.
 async function metarRows(doFetch: typeof fetch, ids: string[], hours: number, now: number): Promise<{ rows: any[]; failed: string[]; fetchedAt: number }> {
   const rows: any[] = [];
   const failed: string[] = [];
   let fetchedAt = now;
   const sorted = [...new Set(ids)].sort();
-  const batches: string[][] = [];
-  for (let i = 0; i < sorted.length; i += 12) batches.push(sorted.slice(i, i + 12));
-  await Promise.all(
-    batches.map(async (batch) => {
-      const key = `metar:${batch.join(",")}:${hours}`;
-      try {
-        const hit = cache.get(key);
-        const at = hit && now - hit.at < OBS_CACHE_MS ? hit.at : now;
-        const body = await cached(key, OBS_CACHE_MS, now, async () => (await get(doFetch, `${METAR_API}/metar?ids=${batch.join(",")}&format=json&hours=${hours}`)).json());
-        fetchedAt = Math.min(fetchedAt, at);
-        if (Array.isArray(body)) rows.push(...body);
-        else failed.push(...batch);
-      } catch {
-        failed.push(...batch);
-      }
-    }),
-  );
+  const load = async (batch: string[]) => (await get(doFetch, `${METAR_API}/metar?ids=${batch.join(",")}&format=json&hours=${hours}`)).json();
+  await mapLimit(metarChunks(sorted, hours), 4, async (batch) => {
+    const key = `metar:${batch.join(",")}:${hours}`;
+    try {
+      const hit = cache.get(key);
+      const at = hit && now - hit.at < OBS_CACHE_MS ? hit.at : now;
+      const body = await cached(key, OBS_CACHE_MS, now, () => fetchMetarChunk(load, batch));
+      fetchedAt = Math.min(fetchedAt, at);
+      rows.push(...body);
+    } catch {
+      failed.push(...batch);
+    }
+  });
   return { rows, failed, fetchedAt };
 }
 

@@ -328,8 +328,13 @@ test("today's report: every market dated today in its station's local time, META
   assert.equal(r.count, 5);
   assert.deepEqual(r.coverage.byType, { metar: 4, hko: 1 });
   const awc = calls.filter((u) => new URL(u).hostname === "aviationweather.gov");
-  assert.equal(awc.length, 1); // one batch for four stations
-  assert.equal(new URL(awc[0]).searchParams.get("ids"), "EGLC,KLGA,KORD,NZWN");
+  // Chunked so that no request can reach the source's 400-row cap
+  // (stations x hours x 2.5 <= 300), and every station asked exactly once.
+  // Chunked under the source's 400-row cap: the recorded fixture answers 400
+  // rows for all four stations (it was itself cut at the cap), so that request
+  // is split and each half asked again. Every station is covered.
+  assert.deepEqual(new URL(awc[0]).searchParams.get("ids"), "EGLC,KLGA,KORD,NZWN");
+  assert.deepEqual(awc.slice(1).map((u) => new URL(u).searchParams.get("ids")), ["EGLC,KLGA", "KORD,NZWN"]);
   const wellington = r.markets.find((m) => m.city === "Wellington")!;
   assert.equal(wellington.localDay.hoursLeft, 1.5);
   assert.ok(r.markets.every((m) => m.observed !== null));
@@ -386,4 +391,57 @@ test("city list: stations, units, open dates, stale markets marked", async () =>
   assert.equal(jinan.type, "wunderground");
   const nyc = r.cities.find((c) => c.slug === "nyc")!;
   assert.deepEqual([nyc.station, nyc.unit, nyc.timezone, nyc.stale], ["KLGA", "F", "America/New_York", false]);
+});
+
+// ---------------------------------------------------------------- 400-row cap (regression)
+
+test("METAR chunking: chunk size from hours, split again when an answer hits the 400-row cap, foreign rows dropped", async () => {
+  const { metarChunkSize, metarChunks, fetchMetarChunk, METAR_ROW_CAP } = await import("../src/market.js");
+  assert.equal(METAR_ROW_CAP, 400);
+  assert.equal(metarChunkSize(24), 5);
+  assert.equal(metarChunkSize(30), 4);
+  assert.equal(metarChunkSize(168), 1);
+  assert.deepEqual(metarChunks(["A", "B", "C", "D", "E"], 30), [["A", "B", "C", "D"], ["E"]]);
+  // A source that caps at 400 rows, newest first, 60 rows per station.
+  const calls: string[][] = [];
+  const load = async (ids: string[]) => {
+    calls.push(ids);
+    const rows = ids.flatMap((id) => Array.from({ length: 250 }, (_, i) => ({ icaoId: id, obsTime: 1_000_000 - i * 1800 })));
+    rows.sort((a, b) => b.obsTime - a.obsTime);
+    return [...rows.slice(0, 400), { icaoId: "XXXX", obsTime: 1 }];
+  };
+  const rows = await fetchMetarChunk(load, ["AAAA", "BBBB"]);
+  assert.deepEqual(calls, [["AAAA", "BBBB"], ["AAAA"], ["BBBB"]]);
+  assert.equal(rows.filter((r) => r.icaoId === "AAAA").length, 250, "no report lost");
+  assert.equal(rows.filter((r) => r.icaoId === "BBBB").length, 250);
+  assert.ok(!rows.some((r) => r.icaoId === "XXXX"), "rows for stations not asked are dropped");
+  await assert.rejects(fetchMetarChunk(async () => ({ error: "x" }), ["AAAA"]), /other than a list/);
+});
+
+test("settlementToday with a source that caps at 400 rows: the early-morning max still counts", async () => {
+  S.clearSettlementCache();
+  S.clearSettlementToday();
+  const { f } = fakeUpstream();
+  // Same upstream, but /metar answers at most 400 rows, newest first, and
+  // every station reports every 5 minutes, so one request for all four
+  // stations would lose the start of the local day.
+  const capped = (async (input: any, init?: any) => {
+    const u = new URL(String(input));
+    if (u.hostname !== "aviationweather.gov") return f(input, init);
+    const ids = u.searchParams.get("ids")!.split(",");
+    const base = METAR.filter((m) => ids.includes(m.icaoId) && m.metarType === "METAR");
+    const dense = base.flatMap((m) => Array.from({ length: 12 }, (_, i) => ({ ...m, obsTime: m.obsTime - i * 300 })));
+    dense.sort((a, b) => b.obsTime - a.obsTime);
+    return Response.json(dense.slice(0, 400));
+  }) as typeof fetch;
+  const r = await S.settlementToday({ fetch: capped, now: () => FIXTURE_NOW });
+  S.clearSettlementCache();
+  S.clearSettlementToday();
+  const full = await S.settlementToday({ fetch: f, now: () => FIXTURE_NOW });
+  for (const m of full.markets.filter((x) => x.settlement.type === "metar")) {
+    const got = r.markets.find((x) => x.marketId === m.marketId)!;
+    assert.equal(got.observed?.maxCelsius, m.observed?.maxCelsius, m.city);
+  }
+  S.clearSettlementCache();
+  S.clearSettlementToday();
 });

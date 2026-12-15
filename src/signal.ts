@@ -42,7 +42,7 @@
 //
 // Not financial advice. Not affiliated with Polymarket.
 import { CITIES, localDate, UPSTREAM_TIMEOUT_MS, USER_AGENT, type Unit } from "./briefing.js";
-import { GAMMA_API, METAR_API, bracketsFromEvent, marketDegrees, routineReadings, type MarketBracket } from "./market.js";
+import { GAMMA_API, METAR_API, fetchMetarChunk, mapLimit, metarChunks, bracketsFromEvent, marketDegrees, routineReadings, type MarketBracket } from "./market.js";
 import { MARKET_CITIES, SETTLEMENT_STATIONS, stationFromRules, polymarketEventSlug } from "./stations.js";
 import { MODEL_V2_ID, loadCalibration, localHourOf, v2Probabilities, type Calibration, type HourlyPoint, type SourceInput } from "./model-v2.js";
 import { loadStationBias, stationBiasFor, type StationBiasTable } from "./station-bias.js";
@@ -656,6 +656,16 @@ export const methodFor = (cfg: ModelConfig) =>
 export const METHOD =
   "Equal-weight mixture of normals around each source's forecast high at the settlement station (MET Norway for every city, plus the US National Weather Service for US stations), each corrected by the station's calibrated mean error for that source and lead and dressed with its calibrated error sigma (global defaults where history is thin); whole-degree outcomes integrated over [low-0.5, high+0.5). Same day, once routine METARs show a high so far: final high = max(observed, rest-of-day high), the rest-of-day high centred on the hourly forecast for the hours left (nudged by the latest observation's gap to the forecast) with a sigma that shrinks after the usual afternoon peak; outcomes below the observed high get zero. Probabilities floored at 0.1% and renormalised. Market probability = YES prices normalised to sum 1. model_minus_market = agent - market.";
 
+// Same-day observations for the settlement stations, in chunks under the
+// source's 400-row cap (src/market.ts). Fails only when every chunk failed.
+async function metarRowsFor(doFetch: typeof fetch, icaos: string[]): Promise<any[]> {
+  const chunks = metarChunks(icaos, 30);
+  const res = await mapLimit(chunks, 4, (ids) => fetchMetarChunk((x) => getJson(doFetch, `${METAR_API}/metar?ids=${x.join(",")}&format=json&hours=30`), ids));
+  const ok = res.filter((r): r is PromiseFulfilledResult<any[]> => r.status === "fulfilled");
+  if (!ok.length && res.length) throw (res[0] as PromiseRejectedResult).reason;
+  return ok.flatMap((r) => r.value);
+}
+
 export async function buildSignals(deps: SignalDeps = {}, only?: { city: string; date: string }): Promise<SignalReport> {
   const doFetch = deps.fetch ?? fetch;
   const now = (deps.now ?? Date.now)();
@@ -666,7 +676,7 @@ export async function buildSignals(deps: SignalDeps = {}, only?: { city: string;
   const [evR, ensR, metR] = await Promise.allSettled([
     cached(`events|${slugs.join(",")}`, EVENTS_CACHE_MS, now, () => fetchEvents(doFetch, slugs)),
     Promise.allSettled(cities.map((c) => cached(`fc|${c}`, FORECAST_CACHE_MS, now, () => fetchSources(doFetch, c, now)))),
-    cached(`metar|${icaos.join(",")}`, METAR_CACHE_MS, now, () => getJson(doFetch, `${METAR_API}/metar?ids=${icaos.join(",")}&format=json&hours=30`)),
+    cached(`metar|${icaos.join(",")}`, METAR_CACHE_MS, now, () => metarRowsFor(doFetch, icaos)),
   ]);
   if (evR.status === "rejected") throw new Error(`Polymarket gamma API unavailable (${String(evR.reason?.message ?? evR.reason).slice(0, 120)})`);
   if (ensR.status === "rejected") throw new Error("forecast sources unavailable");

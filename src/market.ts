@@ -116,6 +116,55 @@ export interface Deps {
 
 const headers = { "User-Agent": USER_AGENT, Accept: "application/json" };
 
+// aviationweather.gov answers at most 400 rows per /metar request, newest
+// first, so a request for many stations over many hours silently loses its
+// oldest reports (12 stations x 24 h came back as 400 rows, about 19 h each,
+// on 2026-12-15). Requests are therefore split so that each expects well under
+// the cap (about 2 reports an hour per station, half-hourly stations included,
+// plus SPECIs), and a request that still comes back at the cap is split again.
+export const METAR_ROW_CAP = 400;
+const METAR_ROWS_PER_STATION_HOUR = 2.5;
+const METAR_ROWS_TARGET = 300;
+export function metarChunkSize(hours: number): number {
+  return Math.max(1, Math.floor(METAR_ROWS_TARGET / (Math.max(1, hours) * METAR_ROWS_PER_STATION_HOUR)));
+}
+export function metarChunks(ids: string[], hours: number): string[][] {
+  const size = metarChunkSize(hours);
+  const out: string[][] = [];
+  for (let i = 0; i < ids.length; i += size) out.push(ids.slice(i, i + size));
+  return out;
+}
+// One chunk: `load` fetches the JSON for some ids. Rows for stations that were
+// not asked for are dropped. Throws when the answer is not a list.
+export async function fetchMetarChunk(load: (ids: string[]) => Promise<unknown>, ids: string[]): Promise<any[]> {
+  const body = await load(ids);
+  if (!Array.isArray(body)) throw new Error("aviationweather.gov answered something other than a list");
+  if (body.length >= METAR_ROW_CAP && ids.length > 1) {
+    const mid = Math.ceil(ids.length / 2);
+    const [a, b] = await Promise.all([fetchMetarChunk(load, ids.slice(0, mid)), fetchMetarChunk(load, ids.slice(mid))]);
+    return [...a, ...b];
+  }
+  const want = new Set(ids.map((x) => x.toUpperCase()));
+  return body.filter((r) => want.has(String(r?.icaoId ?? "").toUpperCase()));
+}
+// Runs fn over items, at most `limit` at a time, keeping order.
+export async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>): Promise<PromiseSettledResult<R>[]> {
+  const out: PromiseSettledResult<R>[] = new Array(items.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < items.length) {
+      const i = next++;
+      try {
+        out[i] = { status: "fulfilled", value: await fn(items[i]) };
+      } catch (reason) {
+        out[i] = { status: "rejected", reason };
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+  return out;
+}
+
 async function getJson(doFetch: typeof fetch, url: string): Promise<any> {
   const res = await doFetch(url, { headers, signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS) });
   if (!res.ok) throw new Error(`${new URL(url).hostname} answered ${res.status}`);
