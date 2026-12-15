@@ -1,0 +1,42 @@
+{
+ "version": 1,
+ "since": "2026-12-15T11:52:36.151Z",
+ "updatedAt": "2026-12-15T13:51:02.014Z",
+ "closed": {
+  "totals": {},
+  "days": {}
+ },
+ "current": {
+  "bootId": "16588a354c1f7b7178d1dc4a",
+  "bootedAt": "2026-12-15T11:52:36.151Z",
+  "totals": {
+   "mcp:initialize": 40,
+   "mcp:list_temperature_markets": 1,
+   "mcp:other": 9,
+   "mcp:tools/list": 22,
+   "mcp:unknown_tool": 1,
+   "sample": 1,
+   "settlement": 1,
+   "settlement/history": 2,
+   "settlement/today": 2,
+   "weather": 2
+  },
+  "days": {
+   "2026-12-15": {
+    "requests": {
+     "mcp:initialize": 40,
+     "mcp:list_temperature_markets": 1,
+     "mcp:other": 9,
+     "mcp:tools/list": 22,
+     "mcp:unknown_tool": 1,
+     "sample": 1,
+     "settlement": 1,
+     "settlement/history": 2,
+     "settlement/today": 2,
+     "weather": 2
+    },
+    "uniqueClients": 3
+   }
+  }
+ }
+}
