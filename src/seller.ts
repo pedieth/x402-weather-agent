@@ -14,6 +14,7 @@ import { RedeemedStore, REDEEM_WINDOW_MS, MAX_REDEEMED } from "./minipay.js";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { settlementToday } from "./settlement.js";
+import { startKeepWarm } from "./keep-warm.js";
 
 // MiniPay used-payment list, kept on local disk so a process restart cannot
 // re-open a redeemed payment (see RedeemedStore). Default: a private .data/
@@ -48,3 +49,7 @@ startDailyJob();
 
 // Daily on-chain snapshot commit. Off unless COMMIT_ONCHAIN=true.
 startCommitJob();
+
+// Self-ping so the Render free instance does not sleep (src/keep-warm.ts).
+// Runs only where RENDER_EXTERNAL_URL (or KEEP_WARM_URL) is set; KEEP_WARM=off disables it.
+startKeepWarm();

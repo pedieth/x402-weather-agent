@@ -187,13 +187,13 @@ A transfer unlocks one briefing if it is a successful direct `transfer` of at le
 - MCP Registry: `io.github.pedieth/x402-weather-agent` (remote, Streamable HTTP, `/mcp`).
 - On the service itself: `/.well-known/x402` (both paid resources), `/.well-known/agent-card.json` (A2A card with the briefing, market-brief and MCP skills), `/llms.txt`, `/openapi.json`, the MCP endpoint at `POST /mcp`, and a free sample briefing at `/sample`.
 - Every 402 response carries the x402 Bazaar discovery extension (input and output schema), service name, icon and tags, and the ERC-8021 builder-code extension (`celo_94e8e232cbb1`); the JSON body repeats the `PAYMENT-REQUIRED` header for crawlers that only read the body.
-- `.github/workflows/keep-warm.yml` pings `/health` every 10 minutes so crawlers do not hit a cold start (best effort; see the note in the workflow about Render's 750 free instance-hours).
+- Keep-warm: on Render the service pings its own public `/health` every 10 minutes (`src/keep-warm.ts`, on wherever Render sets `RENDER_EXTERNAL_URL`; `KEEP_WARM=off` disables it), so the free instance does not sleep and crawlers and first-time users do not hit a cold start. `.github/workflows/keep-warm.yml` pings from GitHub Actions too, but GitHub starts scheduled runs late or skips them (2 runs of its every-10-minutes schedule in two days), so it only helps wake an instance that is already asleep. Render's free tier includes 750 instance-hours a month per workspace; one always-on service uses about 744 in a 31-day month, so set `KEEP_WARM=off` if the workspace runs other free services.
 
 ## Public endpoints (for agents)
 
 Base URL: https://x402-weather-agent.onrender.com (Celo mainnet, `eip155:42220`).
 
-> Hosted on Render's free tier: after ~15 min idle the instance sleeps and the first request takes about 30-60 s while it wakes. Use a client timeout of at least 90 s for the first call; after that responses take well under a second.
+> Hosted on Render's free tier. The service keeps itself awake (it pings its own `/health` every 10 minutes), but after a deploy or a platform restart the first request can still take 30-60 s. Use a client timeout of at least 90 s for the first call; after that responses take well under a second.
 
 | Route | Payment | What it returns |
 |---|---|---|
