@@ -1,0 +1,158 @@
+{
+ "version": 1,
+ "model": "station-intraday-v3",
+ "generatedAt": "2026-12-15T09:07:34.464Z",
+ "window": {
+  "start": "2026-11-01",
+  "end": "2026-11-30"
+ },
+ "method": "Rest-of-day high error (observed minus forecast centre, C) per forecast source and 2-hour bucket of station local time. Observed: max routine METAR reading after the sample time in the station's local day (IEM ASOS archive, live reading rules). Centre: model v2's restOfDayCentre on the run public at the sample time (Open-Meteo single-runs: ECMWF IFS 0.25 for MET Norway, NCEP NBM for NWS), station lead-0 bias removed, latest-observation gap blended in. Samples every 2 h UTC, winsorised at +-6 C; bias = median, sigma = 1.4826 x median absolute deviation; buckets with fewer than 20 samples use the pooled value. Regenerate with scripts/calibrate-intraday.ts.",
+ "hours": [
+  0,
+  2,
+  4,
+  6,
+  8,
+  10,
+  12,
+  14,
+  16,
+  18,
+  20,
+  22
+ ],
+ "sources": {
+  "MET Norway": {
+   "bias": [
+    0.448,
+    0.441,
+    0.341,
+    0.371,
+    0.309,
+    0.294,
+    0.277,
+    0.404,
+    0.399,
+    0.546,
+    0.353,
+    0.413
+   ],
+   "sigma": [
+    1.105,
+    1.084,
+    1.102,
+    1.009,
+    1.093,
+    0.846,
+    0.824,
+    0.607,
+    0.663,
+    0.77,
+    0.754,
+    0.625
+   ],
+   "n": [
+    425,
+    420,
+    420,
+    420,
+    420,
+    420,
+    420,
+    420,
+    420,
+    420,
+    420,
+    180
+   ]
+  },
+  "NWS": {
+   "bias": [
+    0.28,
+    0.252,
+    0.22,
+    0.182,
+    0.033,
+    -0.027,
+    0.017,
+    -0.042,
+    0.211,
+    0.301,
+    0.166,
+    0.244
+   ],
+   "sigma": [
+    1.161,
+    1.07,
+    1.05,
+    1.042,
+    0.978,
+    0.836,
+    0.756,
+    0.638,
+    0.596,
+    0.568,
+    0.535,
+    0.589
+   ],
+   "n": [
+    274,
+    270,
+    270,
+    270,
+    270,
+    270,
+    270,
+    270,
+    270,
+    270,
+    270,
+    150
+   ]
+  },
+  "default": {
+   "bias": [
+    0.37,
+    0.348,
+    0.299,
+    0.284,
+    0.209,
+    0.148,
+    0.166,
+    0.221,
+    0.312,
+    0.438,
+    0.27,
+    0.359
+   ],
+   "sigma": [
+    1.111,
+    1.088,
+    1.099,
+    1.051,
+    1.025,
+    0.907,
+    0.804,
+    0.692,
+    0.659,
+    0.69,
+    0.656,
+    0.639
+   ],
+   "n": [
+    699,
+    690,
+    690,
+    690,
+    690,
+    690,
+    690,
+    690,
+    690,
+    690,
+    690,
+    330
+   ]
+  }
+ }
+}
