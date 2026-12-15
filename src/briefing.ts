@@ -147,8 +147,12 @@ async function fetchBriefing(city: string, meta: CityMeta, key: string): Promise
 }
 
 // "YYYY-MM-DD" for an instant in the city's own time zone.
+// One formatter per time zone (constructing Intl.DateTimeFormat is slow).
+const dateFormatters = new Map<string, Intl.DateTimeFormat>();
 export function localDate(at: Date | number, tz: string): string {
-  const parts = new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(at);
+  let fmt = dateFormatters.get(tz);
+  if (!fmt) dateFormatters.set(tz, (fmt = new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" })));
+  const parts = fmt.formatToParts(at);
   const get = (t: string) => parts.find((p) => p.type === t)!.value;
   return `${get("year")}-${get("month")}-${get("day")}`;
 }

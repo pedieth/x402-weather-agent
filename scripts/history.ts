@@ -157,3 +157,27 @@ export function datesBetween(start: string, end: string): string[] {
   for (let t = Date.parse(start + "T00:00:00Z"); t <= Date.parse(end + "T00:00:00Z"); t += 86400_000) out.push(new Date(t).toISOString().slice(0, 10));
   return out;
 }
+
+// ---------------------------------------------------------------- market prices
+
+// A Polymarket gamma event by slug (outcomes, token ids, settled prices).
+export async function gammaEvent(slug: string): Promise<any | null> {
+  const list = await cachedGet(`https://gamma-api.polymarket.com/events?slug=${encodeURIComponent(slug)}`);
+  return Array.isArray(list) ? (list[0] ?? null) : null;
+}
+
+export interface PricePoint {
+  at: number; // ms, start of the bucket
+  price: number;
+}
+
+// Hourly YES price history of one outcome token between two instants (Polymarket
+// data API, at most 15 days per request; hourly buckets for about 30 days back).
+export async function priceHistory(tokenId: string, start: number, end: number): Promise<PricePoint[]> {
+  const url = `https://data-api.polymarket.com/v2/prices-history?token_id=${tokenId}&start=${Math.floor(start / 1000)}&end=${Math.floor(end / 1000)}&bucket_seconds=3600`;
+  const body = await cachedGet(url);
+  return (body?.data ?? [])
+    .map((p: any) => ({ at: Number(p.timestamp) * 1000, price: Number(p.price) }))
+    .filter((p: PricePoint) => Number.isFinite(p.at) && Number.isFinite(p.price))
+    .sort((a: PricePoint, b: PricePoint) => a.at - b.at);
+}
