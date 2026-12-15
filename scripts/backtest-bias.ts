@@ -44,6 +44,44 @@ function pBetter(rows: MarketRow[], a: (r: MarketRow) => number, b: (r: MarketRo
   return wins / n;
 }
 
+// Per-city allowlist (SIGNAL_BIAS_CITIES), validated out of sample: split the
+// window into two halves; on one half pick the cities where v2+bias has the
+// lower mean Brier, then score "bias only in those cities" on the other half
+// against v2 alone. Both directions, plus the pooled cross-validated result.
+export function folds(b: MarketRow[], start: string, end: string): void {
+  const days = Math.round((Date.parse(`${end}T00:00:00Z`) - Date.parse(`${start}T00:00:00Z`)) / 86400_000) + 1;
+  const mid = addDays(start, Math.floor(days / 2) - 1);
+  const halves = [
+    { name: `${start}..${mid}`, rows: b.filter((r) => r.date <= mid) },
+    { name: `${addDays(mid, 1)}..${end}`, rows: b.filter((r) => r.date > mid) },
+  ];
+  const v2 = (r: MarketRow) => brierScore(r.v2, r.winner);
+  const v2b = (r: MarketRow) => brierScore(r.v2b!, r.winner);
+  const pooled: { r: MarketRow; allow: boolean }[] = [];
+  console.log(`Per-city allowlist, out of sample (select where v2+bias beats v2 on one half, test on the other):`);
+  for (const [sel, tst] of [[0, 1], [1, 0]] as const) {
+    const S = halves[sel].rows;
+    const T = halves[tst].rows;
+    const cities = [...new Set(S.map((r) => r.city))];
+    const allow = new Set(cities.filter((c) => {
+      const rs = S.filter((r) => r.city === c);
+      return mean(rs.map(v2b)) < mean(rs.map(v2));
+    }));
+    const al = (r: MarketRow) => (allow.has(r.city) ? v2b(r) : v2(r));
+    const inS = mean(S.map(al));
+    console.log(`  select on ${halves[sel].name} (n=${S.length}): allowlist = ${[...allow].join(",") || "(none)"}; in-sample v2 ${f4(mean(S.map(v2)))} -> allowlist ${f4(inS)}`);
+    console.log(`  test on   ${halves[tst].name} (n=${T.length}): v2 ${f4(mean(T.map(v2)))}  v2+bias all ${f4(mean(T.map(v2b)))}  allowlist ${f4(mean(T.map(al)))}  market ${f4(mean(T.map((r) => brierScore(r.market, r.winner))))}  P(allowlist<v2) ${pBetter(T, al, v2).toFixed(3)}`);
+    for (const c of allow) {
+      const rs = T.filter((r) => r.city === c);
+      console.log(`      ${c.padEnd(10)} n=${String(rs.length).padStart(3)}  v2 ${f4(mean(rs.map(v2)))}  v2+bias ${f4(mean(rs.map(v2b)))}`);
+    }
+    for (const r of T) pooled.push({ r, allow: allow.has(r.city) });
+  }
+  const P = pooled.map((x) => x.r);
+  const alP = (r: MarketRow) => (pooled.find((x) => x.r === r)!.allow ? v2b(r) : v2(r));
+  console.log(`  pooled out of sample (n=${P.length}): v2 ${f4(mean(P.map(v2)))}  allowlist ${f4(mean(P.map(alP)))}  P(allowlist<v2) ${pBetter(P, alP, v2).toFixed(3)}`);
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const args = process.argv.slice(2);
   const pos = args.filter((a, i) => !a.startsWith("--") && !(i > 0 && args[i - 1].startsWith("--")));
@@ -74,6 +112,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     console.log(`  ${name.padEnd(16)} ${String(rs.length).padStart(4)}  ${f4(br("v2"))}  ${f4(br("v2b"))}   ${f4(br("v3"))}  ${f4(br("v3b"))}   ${f4(br("market"))}   ${p2.toFixed(3).padStart(5)}          ${p3.toFixed(3).padStart(5)}`);
   }
   console.log(`  markets: ${new Set(b.map((r) => `${r.city}|${r.date}`)).size}`);
+  if (args.includes("--folds")) folds(b, start, end);
   if (args.includes("--by-city")) {
     for (const city of [...new Set(b.map((r) => r.city))]) {
       const rs = b.filter((r) => r.city === city);

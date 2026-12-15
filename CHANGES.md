@@ -1,3 +1,32 @@
+# CHANGES: per-city station-bias allowlist + updated track record (branch `bias-cities`)
+
+## Result: no default city list; bias stays off
+
+Picking the cities where the rolling station bias helps, using the same 14 days it is scored on, is in-sample selection. Validated honestly with two folds (`npx tsx scripts/backtest-bias.ts --folds`): choose the cities where v2+bias beat v2 on one week, then score "bias only in those cities" on the other week against v2 alone. Same 193 markets, 2026-12-01..14, 14 cities, 4 snapshot times, walk-forward bias (14 days, shrink 7). Brier, lower is better; P = share of 2,000 paired bootstrap resamples over market-days in which the allowlist is better.
+
+| select on | allowlist picked | test on | n | v2 | v2+bias (all cities) | allowlist | market | P(allowlist better) |
+|---|---|---|---|---|---|---|---|---|
+| Dec 1-7 | NYC, LA, SF, Denver, Tokyo | Dec 8-14 | 380 | 0.5529 | 0.5571 | **0.5509** | 0.4291 | 0.834 |
+| Dec 8-14 | NYC, LA, Denver, Seattle, Toronto | Dec 1-7 | 392 | 0.5334 | 0.5392 | **0.5352** | 0.4183 | 0.264 |
+| pooled out of sample | | both | 772 | 0.5430 | 0.5480 | 0.5429 | 0.4236 | 0.549 |
+
+- One fold improves (not significantly), the other gets worse; pooled it is a wash (0.5430 -> 0.5429). The rule was "default on only if both out-of-sample folds improve", so **no default list ships** and the live model is unchanged.
+- Only NYC, LA and Denver were picked in both folds; SF, Tokyo, Seattle and Toronto flipped between weeks (Tokyo, Seattle and Toronto made the test week worse). Two weeks is too little to pick cities.
+
+## `SIGNAL_BIAS_CITIES` (`src/signal.ts`)
+
+- With `SIGNAL_BIAS=station`, the bias applies only to the cities listed, e.g. `SIGNAL_BIAS_CITIES=LA,SF,Denver,NYC`; every other city (London, ...) stays uncorrected. `*` or `all` = every city.
+- Names match the model's city keys ignoring case, whitespace, hyphens and underscores; also the Polymarket slug, the station ICAO and full names (`Los Angeles`, `san-francisco`, `New York`, `KLAX`).
+- Unknown names are skipped with a console warning, never a crash. Unset, empty or no known city = no city: the bias is not applied, the model id has no `+stationbias`, and a warning says so. (Before this change `SIGNAL_BIAS=station` alone meant every city; that now needs `SIGNAL_BIAS_CITIES=*`. Neither variable is set in production.)
+- The model id records the list, e.g. `station-blend-gauss-v2+stationbias[LA,SF,Denver,NYC]`, and so does the method text.
+- Tests (`test/station-bias.test.ts`): alias and case/whitespace matching against every model city key, warnings for unknown names, empty/unset = none, and an end-to-end London signal that is identical to v2 when London is not listed and changes when it is.
+
+## Track record (`MODEL_TRACK_RECORD` in `src/signal.ts`, README)
+
+`model_track_record` in the paid `/signal/weather-markets` and `/signal/<marketId>` responses was the old 2026-12-01..12 figure (model 0.605, market 0.477). It is now the walk-forward backtest of the live model: station-blend-gauss-v2 Brier 0.5430 vs market 0.4236, 772 cases (193 markets x 4 snapshot times, 14 cities, 2026-12-01..14), with `kind: "backtest"`, `lower_is_better: true`, `better: "market"`, the snapshot times, the method, and a note that the market scored better and it is not a trading signal. Free routes (`/`, `/llms.txt`, `/openapi.json`, `/.well-known/*`) never carried the numbers.
+
+---
+
 # CHANGES: rolling per-station bias, behind a flag (branch `station-bias`)
 
 ## Result: off by default

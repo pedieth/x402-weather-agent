@@ -74,7 +74,7 @@ What changed for `/briefing`: nothing. It still forecasts for the city points it
 
 > **Not financial advice. Not affiliated with Polymarket.** An experiment that scores the agent's weather model against market prices. Nothing here is a recommendation to trade.
 
-For every active Polymarket "Highest temperature in &lt;city&gt; on &lt;date&gt;" market (14 cities, each city's local today and the next two days) the agent computes its own probability for each outcome, next to the market's implied probability, and the difference between them (`model_minus_market`). This is not a trading signal: in the 2026-12-01 to 2026-12-12 backtest the model Brier score was 0.605 and the market 0.477. A free public scoreboard measures, market by market, whether the agent or the market was closer.
+For every active Polymarket "Highest temperature in &lt;city&gt; on &lt;date&gt;" market (14 cities, each city's local today and the next two days) the agent computes its own probability for each outcome, next to the market's implied probability, and the difference between them (`model_minus_market`). This is not a trading signal: in a walk-forward backtest over 2026-12-01 to 2026-12-14 (193 resolved markets, 14 cities, 4 snapshot times, 772 cases) the model's Brier score was 0.5430 and the market's 0.4236. Lower is better, so the market scored better. A free public scoreboard measures, market by market, whether the agent or the market was closer.
 
 | Route | Payment | Returns |
 |---|---|---|

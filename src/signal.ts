@@ -59,21 +59,72 @@ export const NWS_API = "https://api.weather.gov";
 //                        (src/station-bias.ts), recorded as "+stationbias".
 //                        Off by default: it did not improve Brier on
 //                        held-out days (CHANGES.md).
+//   SIGNAL_BIAS_CITIES   which cities the station bias applies to when
+//                        SIGNAL_BIAS=station: a comma list of market cities
+//                        ("LA,SF,Denver,NYC"), matched case- and
+//                        whitespace-insensitively to the model's city keys
+//                        (also "Los Angeles", "san-francisco", "New York",
+//                        or the station ICAO such as KLAX), or "*" / "all"
+//                        for every city. Unset, empty or no known city =
+//                        no city: the bias is not applied and the model id
+//                        has no "+stationbias". Unknown names are skipped
+//                        with a warning. No default list: picking cities on
+//                        one week did not beat v2 on the other week in both
+//                        directions (CHANGES.md).
 // Anything unrecognised falls back to the defaults.
 export interface ModelConfig {
   model: typeof MODEL_V2_ID | typeof MODEL_V3_ID;
   blend: number;
   stationBias: boolean;
+  // With stationBias: the only cities it applies to (absent = every city,
+  // SIGNAL_BIAS_CITIES=*). stationBias is false when no city is listed.
+  biasCities?: string[];
   id: string;
 }
-export function modelConfig(env: NodeJS.ProcessEnv = process.env): ModelConfig {
+// Market city key (SETTLEMENT_STATIONS / CITIES) for a name in
+// SIGNAL_BIAS_CITIES: the key itself, its Polymarket slug, the station ICAO or
+// a common full name, ignoring case, surrounding and repeated whitespace,
+// hyphens and underscores. undefined when nothing matches.
+const BIAS_CITY_ALIASES: Record<string, string> = { "new york": "NYC", "new york city": "NYC", ny: "NYC", "los angeles": "LA", "san francisco": "SF" };
+const normCity = (x: string) => x.toLowerCase().replace(/[\s_-]+/g, " ").trim();
+export function biasCityKey(name: string): string | undefined {
+  const k = normCity(name);
+  if (!k) return undefined;
+  const alias = BIAS_CITY_ALIASES[k];
+  if (alias) return alias;
+  return MARKET_CITIES.find((c) => normCity(c) === k || normCity(SETTLEMENT_STATIONS[c].polymarketSlug) === k || SETTLEMENT_STATIONS[c].icao.toLowerCase() === k);
+}
+
+// SIGNAL_BIAS_CITIES -> "all", or the list of known city keys (possibly
+// empty). Unknown names go to `warn` and are skipped; never throws.
+export function parseBiasCities(raw: string | undefined, warn: (msg: string) => void = (m) => console.warn(m)): "all" | string[] {
+  const names = (raw ?? "").split(",").map((c) => c.trim()).filter(Boolean);
+  if (names.some((n) => n === "*" || n.toLowerCase() === "all")) return "all";
+  const out: string[] = [];
+  for (const n of names) {
+    const key = biasCityKey(n);
+    if (!key) warn(`SIGNAL_BIAS_CITIES: unknown city "${n}" ignored (known: ${MARKET_CITIES.join(", ")})`);
+    else if (!out.includes(key)) out.push(key);
+  }
+  return out;
+}
+
+export function modelConfig(env: NodeJS.ProcessEnv = process.env, warn?: (msg: string) => void): ModelConfig {
   const model = env.SIGNAL_MODEL?.trim() === MODEL_V3_ID ? MODEL_V3_ID : MODEL_V2_ID;
   const w = Number(env.SIGNAL_MARKET_BLEND ?? 0);
   const blend = Number.isFinite(w) && w > 0 ? Math.min(1, Math.round(w * 100) / 100) : 0;
-  const stationBias = env.SIGNAL_BIAS?.trim().toLowerCase() === "station";
-  return { model, blend, stationBias, id: model + (stationBias ? "+stationbias" : "") + (blend > 0 ? `+market${blend}` : "") };
+  const flag = env.SIGNAL_BIAS?.trim().toLowerCase() === "station";
+  const say = warn ?? ((m: string) => console.warn(m));
+  const cities = flag ? parseBiasCities(env.SIGNAL_BIAS_CITIES, say) : [];
+  const stationBias = flag && (cities === "all" || cities.length > 0);
+  if (flag && !stationBias) say("SIGNAL_BIAS=station but SIGNAL_BIAS_CITIES names no known city: station bias is not applied");
+  const biasCities = stationBias && cities !== "all" ? cities : undefined;
+  const biasTag = stationBias ? "+stationbias" + (biasCities ? `[${biasCities.join(",")}]` : "") : "";
+  return { model, blend, stationBias, ...(biasCities ? { biasCities } : {}), id: model + biasTag + (blend > 0 ? `+market${blend}` : "") };
 }
 export const MODEL_CONFIG = modelConfig();
+// Whether the rolling station bias applies to a market city under a config.
+export const biasAppliesTo = (cfg: ModelConfig, city: string): boolean => cfg.stationBias && (!cfg.biasCities || cfg.biasCities.includes(city));
 export const MODEL_ID = MODEL_CONFIG.id;
 export const MODEL_V1_ID = "station-blend-gauss-v1";
 // v1's point-forecast error of a day's high, in C, by lead (0 = the market's
@@ -328,11 +379,23 @@ export interface MarketSignal {
   warnings: string[];
 }
 
+// Walk-forward backtest of the live default model (scripts/backtest-bias.ts,
+// CHANGES.md): each resolved market's own ladder and hourly Polymarket prices,
+// calibration window ending 2026-11-30, before the scored days.
 export const MODEL_TRACK_RECORD = {
-  backtest_period: "2026-12-01 to 2026-12-12",
-  model_brier: 0.605,
-  market_brier: 0.477,
-  note: "Backtest only. The market scored better than the model in this period. not a trading signal",
+  kind: "backtest",
+  backtest_period: "2026-12-01 to 2026-12-14",
+  model: "station-blend-gauss-v2",
+  model_brier: 0.543,
+  market_brier: 0.4236,
+  lower_is_better: true,
+  better: "market",
+  cases: 772,
+  markets: 193,
+  cities: 14,
+  snapshot_times: ["D-1 13:00 UTC", "D 13:00 UTC", "D 10:00 local", "D 14:00 local"],
+  method: "Walk-forward backtest on 193 resolved Polymarket highest-temperature markets in 14 cities, each scored at 4 snapshot times (772 cases), against the market's own prices at the same moments.",
+  note: "Backtest only, not live results. Lower Brier is better: the market (0.4236) scored better than the model (0.5430) over 2026-12-01 to 2026-12-14. Not a trading signal.",
 } as const;
 
 export interface SignalReport {
@@ -537,7 +600,7 @@ export function signalForMarket(args: {
     sources: sourceInputs(sources, date, unit),
     observed: observations,
     calibration: args.calibration ?? calibration(),
-    ...(cfg.stationBias ? { stationBias: stationBiasFor(args.stationBias === undefined ? stationBiasTable() : args.stationBias, station.icao) } : {}),
+    ...(biasAppliesTo(cfg, city) ? { stationBias: stationBiasFor(args.stationBias === undefined ? stationBiasTable() : args.stationBias, station.icao) } : {}),
   };
   const model = cfg.model === MODEL_V3_ID ? v3Probabilities({ ...input, intraday: args.intraday ?? intradayCalibration() }, brackets) : v2Probabilities(input, brackets);
   if (!model) return { skip: "no forecast high for this date" };
@@ -588,7 +651,7 @@ export function signalForMarket(args: {
 export const METHOD_V3_SAME_DAY =
   " Model station-intraday-v3: same as v2 before the market's day; on the day, the rest-of-day high's bias and sigma come from a table by forecast source and station local hour, measured against a month of METARs (data/intraday-calibration.json), instead of v2's station sigma times a fixed afternoon shrink.";
 export const methodFor = (cfg: ModelConfig) =>
-  METHOD + (cfg.model === MODEL_V3_ID ? METHOD_V3_SAME_DAY : "") + (cfg.stationBias ? " Rolling station bias: each source's forecast is further corrected by the shrunk mean error of its station's last 14 days (data/station-bias.json)." : "") + (cfg.blend > 0 ? ` Agent probability = ${Math.round((1 - cfg.blend) * 100) / 100} x model + ${cfg.blend} x market probability (market blend), floored and renormalised.` : "");
+  METHOD + (cfg.model === MODEL_V3_ID ? METHOD_V3_SAME_DAY : "") + (cfg.stationBias ? " Rolling station bias: each source's forecast is further corrected by the shrunk mean error of its station's last 14 days (data/station-bias.json)" + (cfg.biasCities ? `, only for ${cfg.biasCities.join(", ")}.` : ".") : "") + (cfg.blend > 0 ? ` Agent probability = ${Math.round((1 - cfg.blend) * 100) / 100} x model + ${cfg.blend} x market probability (market blend), floored and renormalised.` : "");
 
 export const METHOD =
   "Equal-weight mixture of normals around each source's forecast high at the settlement station (MET Norway for every city, plus the US National Weather Service for US stations), each corrected by the station's calibrated mean error for that source and lead and dressed with its calibrated error sigma (global defaults where history is thin); whole-degree outcomes integrated over [low-0.5, high+0.5). Same day, once routine METARs show a high so far: final high = max(observed, rest-of-day high), the rest-of-day high centred on the hourly forecast for the hours left (nudged by the latest observation's gap to the forecast) with a sigma that shrinks after the usual afternoon peak; outcomes below the observed high get zero. Probabilities floored at 0.1% and renormalised. Market probability = YES prices normalised to sum 1. model_minus_market = agent - market.";

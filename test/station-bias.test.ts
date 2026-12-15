@@ -10,6 +10,7 @@ const B = await import("../src/station-bias.js");
 const M2 = await import("../src/model-v2.js");
 const M3 = await import("../src/model-v3.js");
 const S = await import("../src/signal.js");
+const ST = await import("../src/stations.js");
 
 const close = (a: number, b: number, eps = 1e-9) => assert.ok(Math.abs(a - b) <= eps, `${a} != ${b} (eps ${eps})`);
 
@@ -88,12 +89,80 @@ test("v2 and v3 subtract the station bias where they remove the calibrated bias;
   close(a3.components[0].mu - b3.components[0].mu, 0.9);
 });
 
+const quiet = (msgs: string[] = []) => (m: string) => void msgs.push(m);
+
 test("SIGNAL_BIAS flag: off by default, recorded in the model id when on", () => {
   assert.equal(S.modelConfig({}).stationBias, false);
   assert.equal(S.MODEL_CONFIG.stationBias, false);
-  assert.deepEqual(S.modelConfig({ SIGNAL_BIAS: "station" }), { model: "station-blend-gauss-v2", blend: 0, stationBias: true, id: "station-blend-gauss-v2+stationbias" });
-  assert.equal(S.modelConfig({ SIGNAL_MODEL: "station-intraday-v3", SIGNAL_BIAS: "station", SIGNAL_MARKET_BLEND: "0.5" }).id, "station-intraday-v3+stationbias+market0.5");
-  assert.equal(S.modelConfig({ SIGNAL_BIAS: "yes" }).stationBias, false);
-  assert.ok(S.methodFor(S.modelConfig({ SIGNAL_BIAS: "station" })).includes("Rolling station bias"));
+  assert.deepEqual(S.modelConfig({ SIGNAL_BIAS: "station", SIGNAL_BIAS_CITIES: "*" }), { model: "station-blend-gauss-v2", blend: 0, stationBias: true, id: "station-blend-gauss-v2+stationbias" });
+  assert.equal(S.modelConfig({ SIGNAL_MODEL: "station-intraday-v3", SIGNAL_BIAS: "station", SIGNAL_BIAS_CITIES: "all", SIGNAL_MARKET_BLEND: "0.5" }).id, "station-intraday-v3+stationbias+market0.5");
+  assert.equal(S.modelConfig({ SIGNAL_BIAS: "yes", SIGNAL_BIAS_CITIES: "*" }).stationBias, false);
+  assert.ok(S.methodFor(S.modelConfig({ SIGNAL_BIAS: "station", SIGNAL_BIAS_CITIES: "*" })).includes("Rolling station bias"));
   assert.ok(!S.methodFor(S.modelConfig({})).includes("Rolling station bias"));
+});
+
+test("SIGNAL_BIAS_CITIES: matching is case/whitespace-insensitive and uses the model's city keys", () => {
+  for (const [name, key] of [
+    ["LA", "LA"], ["la", "LA"], ["  La ", "LA"], ["Los Angeles", "LA"], ["los   angeles", "LA"], ["los-angeles", "LA"], ["KLAX", "LA"],
+    ["SF", "SF"], ["sf", "SF"], ["San Francisco", "SF"], ["san-francisco", "SF"], ["ksfo", "SF"],
+    ["NYC", "NYC"], ["nyc", "NYC"], ["New York", "NYC"], ["new york city", "NYC"], ["NY", "NYC"], ["KLGA", "NYC"],
+    ["denver", "Denver"], ["LONDON", "London"], ["istanbul", "Istanbul"],
+  ] as const) assert.equal(S.biasCityKey(name), key, name);
+  // Every key it returns is a model city key (same table the signal uses).
+  const { SETTLEMENT_STATIONS } = ST;
+  for (const k of Object.keys(SETTLEMENT_STATIONS)) assert.equal(S.biasCityKey(k), k);
+  assert.equal(S.biasCityKey("Atlantis"), undefined);
+  assert.equal(S.biasCityKey("   "), undefined);
+});
+
+test("SIGNAL_BIAS_CITIES: unknown names warn and are skipped; empty/unset = no cities", () => {
+  const msgs: string[] = [];
+  const cfg = S.modelConfig({ SIGNAL_BIAS: "station", SIGNAL_BIAS_CITIES: " la,SF , denver,new york,Atlantis,,LA" }, quiet(msgs));
+  assert.deepEqual(cfg.biasCities, ["LA", "SF", "Denver", "NYC"]);
+  assert.equal(cfg.stationBias, true);
+  assert.equal(cfg.id, "station-blend-gauss-v2+stationbias[LA,SF,Denver,NYC]");
+  assert.equal(msgs.length, 1);
+  assert.match(msgs[0], /unknown city "Atlantis"/);
+  assert.ok(S.methodFor(cfg).includes("only for LA, SF, Denver, NYC"));
+  assert.equal(S.biasAppliesTo(cfg, "LA"), true);
+  assert.equal(S.biasAppliesTo(cfg, "London"), false);
+  // Unset, empty, blank or only unknown names: no city, no "+stationbias", a warning.
+  for (const raw of [undefined, "", "  ", " , ,", "Atlantis"]) {
+    const m: string[] = [];
+    const c = S.modelConfig({ SIGNAL_BIAS: "station", ...(raw === undefined ? {} : { SIGNAL_BIAS_CITIES: raw }) }, quiet(m));
+    assert.equal(c.stationBias, false, String(raw));
+    assert.equal(c.biasCities, undefined);
+    assert.equal(c.id, "station-blend-gauss-v2");
+    for (const city of ["LA", "London"]) assert.equal(S.biasAppliesTo(c, city), false);
+    assert.ok(m.some((x) => /names no known city/.test(x)), String(raw));
+  }
+  // The list alone, without SIGNAL_BIAS=station, does nothing and warns nothing.
+  const m2: string[] = [];
+  assert.deepEqual(S.modelConfig({ SIGNAL_BIAS_CITIES: "London,Atlantis" }, quiet(m2)), S.modelConfig({}));
+  assert.equal(m2.length, 0);
+  assert.deepEqual(S.parseBiasCities(undefined, quiet()), []);
+  assert.equal(S.parseBiasCities("LA, *", quiet()), "all");
+  assert.equal(S.MODEL_CONFIG.biasCities, undefined);
+});
+
+test("SIGNAL_BIAS_CITIES end to end: London stays uncorrected when not listed", async () => {
+  const { polymarketEventSlug } = await import("../src/stations.js");
+  const labels = ["8°C or below", "9°C", "10°C", "11°C", "12°C", "13°C or higher"];
+  const prices = [0.05, 0.15, 0.3, 0.3, 0.15, 0.05];
+  const event = {
+    slug: polymarketEventSlug("London", "2026-12-14"),
+    title: "Highest temperature in London on December 14?",
+    closed: false,
+    resolutionSource: "",
+    markets: labels.map((l, i) => ({ groupItemTitle: l, outcomes: '["Yes","No"]', outcomePrices: JSON.stringify([String(prices[i]), "0.5"]) })),
+  };
+  // A large EGLC (London City) bias in the table: it would move London if applied.
+  const table = { version: 1 as const, generatedAt: "", asOf: "2026-12-15", days: 14, shrink: 7, method: "t", stations: { EGLC: { "MET Norway": [{ bias: 2, n: 14 }, { bias: 2, n: 14 }] } } };
+  const args = { city: "London", date: "2026-12-14", event, sources: [{ source: "MET Norway" as const, highs: { "2026-12-14": 10.6 }, updatedAt: null }], observedHigh: null, calibration: CAL, stationBias: table, now: Date.UTC(2026, 11, 13, 12, 0) };
+  const probs = (env: NodeJS.ProcessEnv) => S.signalForMarket({ ...args, model: S.modelConfig(env, quiet()) }).signal!.outcomes.map((o) => o.agentProbability);
+  const off = probs({});
+  assert.deepEqual(probs({ SIGNAL_BIAS: "station", SIGNAL_BIAS_CITIES: "LA,SF,Denver,NYC" }), off);
+  assert.deepEqual(probs({ SIGNAL_BIAS: "station" }), off);
+  assert.notDeepEqual(probs({ SIGNAL_BIAS: "station", SIGNAL_BIAS_CITIES: "LA, london" }), off);
+  assert.notDeepEqual(probs({ SIGNAL_BIAS: "station", SIGNAL_BIAS_CITIES: "*" }), off);
 });
