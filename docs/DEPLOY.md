@@ -31,6 +31,14 @@ API alternative (needs a Render API key, which is not stored in this repo or its
 
 Optional env vars added with the free Settlement Checker (none is needed; the defaults work): `BASE_LEDGER_RPC_URL` (default `https://base-rpc.publicnode.com`), `BASE_LEDGER_FROM_BLOCK` (default `70650000`), `MINIPAY_REDEEMED_FILE` (default `.data/minipay-redeemed.json` in the working directory, `off` for memory only).
 
+## Keep-warm (free instance never sleeps)
+
+`src/keep-warm.ts` makes the running service GET its own public `/health` every 10 minutes. Render sets `RENDER_EXTERNAL_URL` on every web service, so it is on after a deploy with no env change; outside Render (local runs, tests, CI) nothing is pinged. The request leaves the instance and comes back through Render's edge as inbound traffic, which is what resets Render's 15-minute idle timer. Env: `KEEP_WARM=off` disables it, `KEEP_WARM_MINUTES` (1-14, default 10), `KEEP_WARM_URL` overrides the URL. The log shows `keep-warm: pinging https://…/health every 10 min` at boot and one line when pings start failing or recover.
+
+Cost: Render's free tier includes **750 instance-hours a month per workspace**. One always-on service uses about 744 hours in a 31-day month, so this fits only if it is the only free web service in the workspace that stays up. If more free services are added, set `KEEP_WARM=off` here (or on the others).
+
+Check after a deploy: leave the service alone for 20+ minutes, then `curl -w '%{time_total}\n' -o /dev/null -s https://x402-weather-agent.onrender.com/health` should answer in well under a second (a cold start takes 5-60 s). `.github/workflows/keep-warm.yml` is a backup only: GitHub ran its every-10-minutes schedule twice in two days (Dec 2026).
+
 Never change Render env vars as part of a code deploy. The session key (`AGENT_SESSION_PRIVATE_KEY`, `AGENT_SESSION_EXPIRY`) is renewed separately with `src/grant-session.ts`.
 
 ## Scoreboard data (no deploy involved)

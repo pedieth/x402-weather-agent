@@ -1,3 +1,12 @@
+# CHANGES: keep-warm self-ping (branch `keep-warm-self-ping`)
+
+- `src/keep-warm.ts`, started from `src/seller.ts`: the service GETs its own public `/health` every 10 minutes so the Render free instance does not sleep (cold starts were 5-9 s, up to 60 s). On only where `RENDER_EXTERNAL_URL` (set by Render) or `KEEP_WARM_URL` is set; `KEEP_WARM=off` disables, `KEEP_WARM_MINUTES` 1-14 (default 10). Timer is unref'd, pings never stack, failures are logged once per streak and never thrown.
+- Why not only the GitHub Actions workflow: `keep-warm.yml` (every 10 minutes since PR #20) ran twice in two days according to the Actions API; GitHub delays or drops scheduled runs. It stays as a backup.
+- Render free tier: 750 instance-hours a month per workspace; one always-on service is about 744. Documented in `docs/DEPLOY.md` and the README.
+- Tests: `test/keep-warm.test.ts` (env parsing and clamping, interval, unref, logging, no stacking). Checked locally: the running seller pinged its own `/health` with `KEEP_WARM_URL=http://127.0.0.1:3999 KEEP_WARM_MINUTES=1`, and logged a failure for an unreachable URL.
+
+---
+
 # CHANGES: per-city station-bias allowlist + updated track record (branch `bias-cities`)
 
 ## Result: no default city list; bias stays off
