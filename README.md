@@ -11,6 +11,8 @@ An agent that pays per request for weather data over [x402](https://x402.org) - 
 **Free, no wallet needed** ([docs](docs/FREE-ROUTES.md)):
 - **Settlement Checker** - for every Polymarket "Highest temperature" market (about 50 cities, discovered live): the station and rules it settles on, the observed max so far in the station's local day, brackets already ruled out, hours left, the favourite, data freshness and settlement risks. `GET /settlement/today`, `GET /settlement?city=London`, MCP `get_settlement_status`. Checked against 96 of 96 resolved METAR markets.
 - **Any-city weather** - two-day forecast for any city name or lat/lon worldwide. `GET /weather?city=Lagos`, MCP `get_weather`.
+- **Settlement archive** - every resolved market, recorded once a day: Polymarket's winning bracket and the station max for that local day, and whether they agree. `GET /settlement/history?city=NYC`, MCP `get_settlement_history`.
+- **Usage stats** - request counts per free route and MCP tool, 429s, distinct clients per day (no IPs stored). `GET /stats`.
 
 **Paid over x402** (USDC on Base first, or USDC or USDT on Celo): weather briefings for any city ($0.01), market briefs ($0.03) and agent vs market probabilities ($0.05 / $0.02). So far the market has scored better than the agent on the public [scoreboard](#weather-agent-vs-market); not financial advice.
 
@@ -202,6 +204,8 @@ Base URL: https://x402-weather-agent.onrender.com (Celo mainnet, `eip155:42220`)
 | `GET /settlement/today` | free, 30/min | Settlement facts for every Polymarket highest-temperature market whose local day is today: station and rules, observed max, ruled-out brackets, hours left, favourite, freshness, risks. See [docs/FREE-ROUTES.md](docs/FREE-ROUTES.md) |
 | `GET /settlement?city=London[&date=YYYY-MM-DD]` | free, 30/min | The same for one market (city, alias, station id, or `?market=<slug>`) |
 | `GET /settlement/cities` | free, 30/min | Every city with an active market: station, unit, time zone, open dates |
+| `GET /settlement/history` | free, 30/min | Settlement archive: `?date=`, `?city=`, both, or neither for the index ([docs](docs/FREE-ROUTES.md#settlement-archive)) |
+| `GET /stats` | free | Usage counts per free route and MCP tool, 429s, distinct clients per day; no IPs stored ([docs](docs/FREE-ROUTES.md#usage-stats)) |
 | `GET /weather?city=Lagos` | free, 30/min | Two-day weather for any city name or `?lat=&lon=` worldwide, `?unit=C\|F` |
 | `GET /sample` | free | Sample London briefing, same JSON shape as the paid briefing |
 | `GET /terms` | free | Terms of service, support and refunds (HTML) |

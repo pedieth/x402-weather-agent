@@ -13,10 +13,11 @@
 //   scoreboard/settlement-history/cities/<slug>.json every archived market of a city
 //
 // A record is written once and never rewritten. A market whose observations
-// cannot be read right now is retried on the next run, unless its local day
-// started more than 160 hours ago (the METAR source's reach), in which case it
-// is archived with observed: null. Hong Kong settles on the Observatory's
-// Daily Extract, which is not read here, so its records carry the winner only.
+// cannot be read right now is retried on the next run while its local day
+// started less than 160 hours ago (the reach of one METAR request); after that
+// it is left out rather than archived without a reading. Hong Kong settles on
+// the Observatory's Daily Extract, which is not read here, so its records
+// carry the winner only (observed: null).
 // Informational only, not financial advice. Not affiliated with Polymarket.
 import fs from "node:fs";
 import path from "node:path";
@@ -143,6 +144,7 @@ export interface ArchiveResult {
   checked: number;
   archived: string[];
   waiting: string[]; // resolved, but observations not readable yet; retried next run
+  outOfReach: string[]; // resolved, but its local day is beyond the METAR source's reach; not archived
   errors: string[];
 }
 
@@ -151,7 +153,7 @@ export async function runSettlementArchive(dir: string, deps: SettlementDeps = {
   const doFetch = deps.fetch ?? fetch;
   const now = (deps.now ?? Date.now)();
   const root = path.join(dir, "scoreboard", ARCHIVE_DIR);
-  const result: ArchiveResult = { checked: 0, archived: [], waiting: [], errors: [] };
+  const result: ArchiveResult = { checked: 0, archived: [], waiting: [], outOfReach: [], errors: [] };
 
   // Cities: every city with an open market, plus the station table (cities
   // whose markets are all closed right now are still archived).
@@ -214,7 +216,7 @@ export async function runSettlementArchive(dir: string, deps: SettlementDeps = {
     }
     const report = reports.get(desc.marketId) ?? null;
     if (report?.observed) records.push(recordFrom(desc, report, res, now));
-    else if (!inReach(desc)) records.push(recordFrom(desc, report, res, now, `No station reading archived: the local day started more than ${ARCHIVE_OBS_REACH_H} hours before it was archived.`));
+    else if (!inReach(desc)) result.outOfReach.push(desc.marketId);
     else result.waiting.push(desc.marketId);
   }
   if (!records.length) return result;

@@ -1,3 +1,29 @@
+# CHANGES: free usage stats + daily settlement archive (branch `free-usage-stats`)
+
+## `GET /stats` (`src/usage.ts`)
+
+- Counts requests per free route (`settlement`, `settlement/today`, `settlement/cities`, `settlement/history`, `weather`, `sample`), MCP calls by tool name (only names the server knows; others are `mcp:unknown_tool` / `mcp:other`), 429s per route, and distinct clients per UTC day. `/health`, `/stats`, pages and paid routes are not counted.
+- Privacy: no IPs stored or logged; distinct clients via a daily in-memory salted hash set (salt never written), only the count kept.
+- Persistence without a token on Render: the scoreboard job (step 5, `snapshotUsage`) reads `/stats` and merges its `live` block into `scoreboard/stats/usage.json` on `scoreboard-data` (`closed` = finished boots, `current` = latest boot by random `bootId`, replaced not added, so repeated reads never double-count). The service reads the file back on boot (`httpUsageLoader`, retried every 5 min) and shows saved + since-boot. Lost: requests between the last snapshot and a restart. Malformed files are never overwritten.
+- Before this is deployed, the job's `/stats` read answers 404 and the step is skipped.
+
+## `GET /settlement/history` + MCP `get_settlement_history` (`src/settlement-archive.ts`)
+
+- Scoreboard job step 4: for every city and the market dates of today and the 6 days before, finds markets Polymarket has resolved and records each once: winner, the station max for the local day (same reading as `/settlement`), the bracket it falls in, agreement, data risk codes. Files: `scoreboard/settlement-history/<date>.json`, `cities/<slug>.json`, `index.json`.
+- Not archived without a reading: a market whose observations are missing is retried while its local day started < 160 h ago, then left out. Hong Kong: winner only (`observed: null`).
+- First local run against live data: 276 markets (Dec 9-15), 270 METAR markets all agreeing with Polymarket's winner, 0 disagreements.
+- Reader: raw.githubusercontent.com, 10-minute cache; `?city=` accepts names, aliases and station ids.
+
+## Docs and discovery
+
+`/openapi.json` (`/stats`, `/settlement/history`, schemas `UsageStats`, `SettlementArchive`, `SettlementArchiveRecord`), `/llms.txt`, `/.well-known/x402` free resources, agent card endpoints, `GET /` routes, docs/FREE-ROUTES.md, docs/DEPLOY.md (snapshot before deploying), README.
+
+## Tests
+
+`test/usage.test.ts` (counter, hashing, caps, merge across boots, validation, loader, `/stats` counting through the app, snapshot -> restart -> totals), `test/settlement-archive.test.ts` (archive job with recorded gamma + METAR fixtures: agree/disagree, waiting, out of reach, void, HKO, no rewrites; reader; route; MCP tool).
+
+---
+
 # CHANGES: METAR 400-row cap (branch `fix/metar-row-cap`)
 
 ## Bug

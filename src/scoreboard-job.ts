@@ -4,6 +4,8 @@
 //   <dataDir>/scoreboard/snapshots/<UTC day>.json   one snapshot per UTC day
 //   <dataDir>/scoreboard/resolutions.json          marketId -> Resolution
 //   <dataDir>/scoreboard/scoreboard.json           what /scoreboard serves
+//   <dataDir>/scoreboard/settlement-history/...    daily settlement archive (src/settlement-archive.ts)
+//   <dataDir>/scoreboard/stats/usage.json          free-route usage counts read from the live /stats (src/usage.ts)
 //
 // Idempotent: a day's snapshot is written once (at or after 12:00 UTC, first
 // run wins) and never rewritten; resolutions are only added; scoreboard.json is
@@ -14,6 +16,8 @@ import path from "node:path";
 import { addDays, buildSignals, type SignalDeps } from "./signal.js";
 import { GAMMA_API } from "./market.js";
 import { USER_AGENT } from "./briefing.js";
+import { runSettlementArchive, type ArchiveResult } from "./settlement-archive.js";
+import { mergeUsage, parseLive, parseUsageFile } from "./usage.js";
 import { buildScoreboard, makeSnapshot, resolutionFromEvent, snapshotMarkets, SNAPSHOT_HOUR_UTC, type Resolution, type Snapshot } from "./scoreboard.js";
 
 export interface JobResult {
@@ -22,6 +26,40 @@ export interface JobResult {
   resolvedNow: string[];
   pending: number;
   scored: number;
+  archive?: Pick<ArchiveResult, "checked" | "waiting" | "errors"> & { archived: number; outOfReach: number };
+  usage?: string;
+}
+
+export const STATS_URL = process.env.STATS_URL ?? "https://x402-weather-agent.onrender.com/stats";
+
+// Step 5: read the live service's counters and merge them into the saved file.
+// Skips (never fails the job) when the service has no /stats yet or answers
+// something unexpected. The free instance may be asleep: generous timeout.
+export async function snapshotUsage(dir: string, deps: { fetch?: typeof fetch; now?: () => number; url?: string } = {}): Promise<string> {
+  const doFetch = deps.fetch ?? fetch;
+  const now = (deps.now ?? Date.now)();
+  const file = path.join(dir, "scoreboard", "stats", "usage.json");
+  let body: any;
+  try {
+    const res = await doFetch(deps.url ?? STATS_URL, { headers: { accept: "application/json", "User-Agent": USER_AGENT }, signal: AbortSignal.timeout(90_000) });
+    if (!res.ok) return `skipped: /stats answered ${res.status}`;
+    body = await res.json();
+  } catch (e: any) {
+    return `skipped: ${String(e?.message ?? e).slice(0, 120)}`;
+  }
+  const live = parseLive(body?.live);
+  if (!live) return "skipped: /stats has no valid live block";
+  let prev = null;
+  if (fs.existsSync(file)) {
+    prev = parseUsageFile(readJson<any>(file, null));
+    // Never overwrite a file this code cannot read; a human should look.
+    if (!prev) return "skipped: existing usage.json is malformed";
+  }
+  const next = mergeUsage(prev, live, now);
+  const strip = (x: any) => JSON.stringify({ ...x, updatedAt: undefined });
+  if (prev && strip(prev) === strip(next)) return "unchanged";
+  writeJson(file, next);
+  return "written";
 }
 
 const readJson = <T>(file: string, fallback: T): T => {
@@ -112,6 +150,22 @@ export async function runScoreboardJob(dir: string, deps: SignalDeps = {}): Prom
   if (!prev || strip(prev) !== strip(sb)) writeJson(sbFile, sb);
   result.pending = sb.pending.length;
   result.scored = sb.totals.markets;
+
+  // 4. Settlement archive: resolved markets of the last days, once each.
+  // Its own errors never fail the job.
+  try {
+    const a = await runSettlementArchive(dir, { fetch: doFetch, now: () => now });
+    result.archive = { checked: a.checked, archived: a.archived.length, waiting: a.waiting, outOfReach: a.outOfReach.length, errors: a.errors };
+  } catch (e: any) {
+    result.archive = { checked: 0, archived: 0, waiting: [], outOfReach: 0, errors: [String(e?.message ?? e).slice(0, 200)] };
+  }
+
+  // 5. Usage counters from the live service.
+  try {
+    result.usage = await snapshotUsage(dir, { fetch: doFetch, now: () => now });
+  } catch (e: any) {
+    result.usage = `failed: ${String(e?.message ?? e).slice(0, 120)}`;
+  }
   return result;
 }
 
