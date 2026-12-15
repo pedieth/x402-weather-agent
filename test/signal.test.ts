@@ -281,9 +281,23 @@ test("signal for one market: probabilities sum to 1, model_minus_market = agent 
   assert.ok(p["62-63°F"] + p["64-65°F"] > 0.5);
   assert.equal(m.closesAt, "2026-12-15T05:00:00.000Z");
   assert.ok(m.largest_difference === null || m.largest_difference.model_minus_market > 0);
-  assert.equal(r.model_track_record.model_brier, 0.605);
-  assert.equal(r.model_track_record.market_brier, 0.477);
-  assert.match(r.model_track_record.note, /not a trading signal/);
+  assert.equal(r.model_track_record.kind, "backtest");
+  assert.equal(r.model_track_record.backtest_period, "2026-12-01 to 2026-12-14");
+  assert.equal(r.model_track_record.model_brier, 0.543);
+  assert.equal(r.model_track_record.market_brier, 0.4236);
+  assert.equal(r.model_track_record.cases, 772);
+  assert.equal(r.model_track_record.markets, 193);
+  assert.equal(r.model_track_record.cities, 14);
+  assert.equal(r.model_track_record.snapshot_times.length, 4);
+  assert.equal(r.model_track_record.cases, r.model_track_record.markets * r.model_track_record.snapshot_times.length);
+  assert.equal(r.model_track_record.lower_is_better, true);
+  // The market is better (lower Brier), and the record says so.
+  assert.ok(r.model_track_record.market_brier < r.model_track_record.model_brier);
+  assert.equal(r.model_track_record.better, "market");
+  assert.equal(r.model_track_record.model, r.model);
+  assert.match(r.model_track_record.note, /Backtest only/);
+  assert.match(r.model_track_record.note, /market \(0\.4236\) scored better than the model \(0\.5430\)/);
+  assert.match(r.model_track_record.note, /Not a trading signal/);
   assert.match(r.disclaimer, /Not financial advice/);
   assert.match(r.disclaimer, /Not affiliated with Polymarket/);
   assert.ok(!up.calls.some((u) => /meteo/i.test(u)), "no non-commercial source");

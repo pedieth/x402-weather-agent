@@ -14,7 +14,7 @@
 //
 // The table is built offline by scripts/station-bias.ts (same archive and
 // reading rules as scripts/calibrate.ts) and read from data/station-bias.json
-// when SIGNAL_BIAS=station. Result of the walk-forward backtest that decided
+// when SIGNAL_BIAS=station, for the cities in SIGNAL_BIAS_CITIES. Result of the walk-forward backtest that decided
 // whether it is on by default: CHANGES.md.
 import { readFileSync } from "node:fs";
 import type { Calibration } from "./model-v2.js";
