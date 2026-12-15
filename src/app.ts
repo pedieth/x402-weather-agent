@@ -49,7 +49,7 @@ import { scoreboardHtml } from "./scoreboard-page.js";
 import { readOnchainCommit, verifyDay } from "./commit.js";
 
 // One description for the 402 challenge, the bazaar listing and the discovery manifest.
-export const BRIEFING_DESCRIPTION = `Two-day weather briefing for one of ${Object.keys(CITIES).length} cities (${Object.keys(CITIES).join(", ")}), chosen with ?city=. Returns the current temperature, today's and tomorrow's high and low, and the chance of rain (US cities) or expected rain in mm. Data from the US National Weather Service and MET Norway.`;
+export const BRIEFING_DESCRIPTION = `Two-day weather briefing for one of ${Object.keys(CITIES).length} cities (${Object.keys(CITIES).join(", ")}), chosen with ?city=. Returns current temperature, today and tomorrow high and low, and rain chance or expected rain. Data: US National Weather Service and MET Norway.`;
 
 // Bazaar discovery metadata: how to call /briefing and what it returns.
 const BRIEFING_DISCOVERY = declareDiscoveryExtension({
@@ -77,7 +77,7 @@ const BRIEFING_DISCOVERY = declareDiscoveryExtension({
   },
 });
 
-export const MARKET_BRIEF_DESCRIPTION = `Polymarket "Highest temperature in <city>" brief for one of ${MARKET_CITIES.length} cities (${MARKET_CITIES.join(", ")}), chosen with ?city=, for the airport station the market settles on (e.g. NYC = LaGuardia KLGA, London = London City EGLC). Returns the observed high so far today from routine METAR reports (read per the market rules), the forecast high at the station, the day's temperature brackets with current prices from the Polymarket gamma API, and which bracket each high falls in, with timestamps. Informational only, not financial advice.`;
+export const MARKET_BRIEF_DESCRIPTION = `Polymarket highest-temperature brief for one city, chosen with ?city=, at the airport station the market settles on. Returns observed high so far today from METAR, forecast high, temperature brackets with current prices, and which bracket each high falls in, not financial advice.`;
 
 // Bazaar discovery metadata for /market-brief.
 const MARKET_BRIEF_DISCOVERY = declareDiscoveryExtension({
@@ -110,8 +110,8 @@ const MARKET_BRIEF_DISCOVERY = declareDiscoveryExtension({
   },
 });
 
-export const SIGNAL_ALL_DESCRIPTION = `Weather Agent vs Market: for every active Polymarket "Highest temperature in <city>" market (${MARKET_CITIES.length} cities, local today and the next two days), the agent's probability for each outcome from the settlement station's forecast high (MET Norway, plus the US National Weather Service for US stations) with a per-station calibrated error model, same-day conditioning on the observed METAR high and whole-degree reporting, the market's implied probability (YES prices normalised) and the edge. Not financial advice. Not affiliated with Polymarket.`;
-export const SIGNAL_MARKET_DESCRIPTION = `Weather Agent vs Market for one Polymarket temperature market, by its event slug (e.g. highest-temperature-in-nyc-on-december-14-2026): the agent's probability per outcome, the market's implied probability and the edge. Not financial advice. Not affiliated with Polymarket.`;
+export const SIGNAL_ALL_DESCRIPTION = `Weather Agent vs Market for every active Polymarket highest-temperature market, local today and the next two days: agent probability per outcome from the settlement station forecast, market implied probability, and edge. Not financial advice. Not affiliated with Polymarket.`;
+export const SIGNAL_MARKET_DESCRIPTION = `Weather Agent vs Market for one Polymarket temperature market by event slug: agent probability per outcome, market implied probability, and edge. Not financial advice. Not affiliated with Polymarket.`;
 
 const SIGNAL_OUTCOME_EXAMPLE = { label: "62-63°F", low: 62, high: 63, agentProbability: 0.2743, marketProbability: 0.5419, yesPrice: 0.55, bestBid: 0.53, bestAsk: 0.57, edge: -0.2676 };
 const SIGNAL_MARKET_EXAMPLE = {
