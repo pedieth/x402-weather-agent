@@ -1,13 +1,13 @@
 {
- "updatedAt": "2026-12-15T09:18:43.645Z",
+ "updatedAt": "2026-12-15T09:57:04.881Z",
  "model": "station-blend-gauss-v2",
  "scoring": "Multi-category Brier score per market: sum over outcomes of (p - o)^2, 0 is perfect, 2 is worst; lower is better. Market probability = YES prices normalised to sum 1, at the same snapshot time as the agent's.",
  "totals": {
-  "markets": 26,
-  "agentBrier": 0.646,
-  "marketBrier": 0.3549,
+  "markets": 27,
+  "agentBrier": 0.6493,
+  "marketBrier": 0.3687,
   "agentWins": 2,
-  "marketWins": 24,
+  "marketWins": 25,
   "ties": 0,
   "agentFavoriteHits": 13,
   "marketFavoriteHits": 19
@@ -15,21 +15,21 @@
  "byModel": [
   {
    "model": "station-blend-gauss-v1",
-   "markets": 26,
-   "agentBrier": 0.646,
-   "marketBrier": 0.3549,
+   "markets": 27,
+   "agentBrier": 0.6493,
+   "marketBrier": 0.3687,
    "agentWins": 2,
-   "marketWins": 24
+   "marketWins": 25
   }
  ],
  "days": [
   {
    "date": "2026-12-14",
-   "markets": 13,
-   "agentBrier": 0.7304,
-   "marketBrier": 0.4322,
+   "markets": 14,
+   "agentBrier": 0.7307,
+   "marketBrier": 0.4533,
    "agentWins": 1,
-   "marketWins": 12
+   "marketWins": 13
   },
   {
    "date": "2026-12-13",
@@ -208,6 +208,23 @@
    "marketBrier": 0.7152,
    "agentFavorite": "11°C",
    "marketFavorite": "11°C",
+   "better": "market",
+   "model": "station-blend-gauss-v1"
+  },
+  {
+   "marketId": "highest-temperature-in-san-francisco-on-december-14-2026",
+   "city": "SF",
+   "date": "2026-12-14",
+   "snapshotDay": "2026-12-13",
+   "takenAt": "2026-12-13T19:52:17.943Z",
+   "leadHours": 36.1,
+   "winner": "58-59°F",
+   "agentProbability": 0.2245,
+   "marketProbability": 0.3071,
+   "agentBrier": 0.7356,
+   "marketBrier": 0.728,
+   "agentFavorite": "60-61°F",
+   "marketFavorite": "60-61°F",
    "better": "market",
    "model": "station-blend-gauss-v1"
   },
@@ -485,12 +502,6 @@
   }
  ],
  "pending": [
-  {
-   "marketId": "highest-temperature-in-san-francisco-on-december-14-2026",
-   "date": "2026-12-14",
-   "snapshotDay": "2026-12-13",
-   "closesAt": "2026-12-15T08:00:00.000Z"
-  },
   {
    "marketId": "highest-temperature-in-tokyo-on-december-15-2026",
    "date": "2026-12-15",

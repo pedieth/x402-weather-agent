@@ -128,5 +128,10 @@
   "winner": "72-73°F",
   "resolvedAt": "2026-12-15T09:18:43.645Z",
   "status": "resolved"
+ },
+ "highest-temperature-in-san-francisco-on-december-14-2026": {
+  "winner": "58-59°F",
+  "resolvedAt": "2026-12-15T09:57:04.881Z",
+  "status": "resolved"
  }
 }
