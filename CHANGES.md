@@ -1,3 +1,18 @@
+# CHANGES: METAR 400-row cap (branch `fix/metar-row-cap`)
+
+## Bug
+
+aviationweather.gov `/api/data/metar` answers **at most 400 rows per request, newest first**. `/settlement/today` asked for 12 stations per request and `/signal` (and the scoreboard snapshot) for all 14 stations in one request, so the oldest reports of the local day were silently dropped: 12 stations x 24 h came back as exactly 400 rows, about 19 h per station. Measured live on 2026-12-15 ~11:30 UTC against one-station requests (which are never cut): **10 of 48 METAR markets in `/settlement/today` counted fewer reports** (Beijing 36 vs 39, Shanghai 36 vs 39, Wuhan 18 vs 20, ...) and **Wuhan's observed max was wrong** (0 °C instead of 1 °C). The recorded test fixture `metar-2026-12-15.json` is itself exactly 400 rows.
+
+## Fix (`src/market.ts`, used by `src/settlement.ts` and `src/signal.ts`)
+
+- `metarChunks(ids, hours)`: stations per request = floor(300 / (hours x 2.5)) (2.5 rows per station-hour covers half-hourly stations plus SPECIs), so 4 stations at 30 h, 1 at 168 h.
+- `fetchMetarChunk`: an answer that still reaches 400 rows is split in half and asked again, down to one station; rows for stations not asked are dropped.
+- `mapLimit`: at most 4 requests at a time.
+- `/signal`: a failed chunk no longer drops every station; it fails only when every chunk failed (as before, a warning then says observations were unavailable).
+- After the fix, the same live comparison: 48 of 48 identical to one-station requests.
+
+Tests: chunk sizes, split-on-cap with a source that caps at 400 newest-first rows (no report lost, foreign rows dropped), and `settlementToday` against a capped dense source giving the same max as an uncapped one.
 # CHANGES: keep-warm self-ping (branch `keep-warm-self-ping`)
 
 - `src/keep-warm.ts`, started from `src/seller.ts`: the service GETs its own public `/health` every 10 minutes so the Render free instance does not sleep (cold starts were 5-9 s, up to 60 s). On only where `RENDER_EXTERNAL_URL` (set by Render) or `KEEP_WARM_URL` is set; `KEEP_WARM=off` disables, `KEEP_WARM_MINUTES` 1-14 (default 10). Timer is unref'd, pings never stack, failures are logged once per streak and never thrown.
