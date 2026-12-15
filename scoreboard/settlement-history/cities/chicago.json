@@ -1,0 +1,171 @@
+{
+ "city": "Chicago",
+ "slug": "chicago",
+ "station": "KORD",
+ "updatedAt": "2026-12-15T11:48:48.291Z",
+ "count": 6,
+ "markets": [
+  {
+   "marketId": "highest-temperature-in-chicago-on-december-14-2026",
+   "city": "Chicago",
+   "citySlug": "chicago",
+   "date": "2026-12-14",
+   "url": "https://polymarket.com/event/highest-temperature-in-chicago-on-december-14-2026",
+   "settlementType": "metar",
+   "station": "KORD",
+   "unit": "F",
+   "resolutionSource": "https://aviationweather.gov/api/data/metar?ids=KORD&format=raw&date=2026-12-15T09:00:00Z&hours=30",
+   "winner": "36-37°F",
+   "resolution": "resolved",
+   "archivedAt": "2026-12-15T11:48:48.291Z",
+   "observed": {
+    "maxCelsius": 2.2,
+    "maxMarketValue": 36,
+    "maxAt": "2026-12-14T21:51:00.000Z",
+    "maxAtLocal": "2026-12-14T15:51",
+    "precision": "tenths (T-group)",
+    "reportsCounted": 24,
+    "source": "aviationweather.gov METAR for KORD (routine reports, SPECI excluded)"
+   },
+   "observedBracket": "36-37°F",
+   "agreesWithWinner": true,
+   "risks": []
+  },
+  {
+   "marketId": "highest-temperature-in-chicago-on-december-13-2026",
+   "city": "Chicago",
+   "citySlug": "chicago",
+   "date": "2026-12-13",
+   "url": "https://polymarket.com/event/highest-temperature-in-chicago-on-december-13-2026",
+   "settlementType": "metar",
+   "station": "KORD",
+   "unit": "F",
+   "resolutionSource": "https://aviationweather.gov/api/data/metar?ids=KORD&format=raw&date=2026-12-14T09:00:00Z&hours=30",
+   "winner": "40-41°F",
+   "resolution": "resolved",
+   "archivedAt": "2026-12-15T11:48:48.291Z",
+   "observed": {
+    "maxCelsius": 5,
+    "maxMarketValue": 41,
+    "maxAt": "2026-12-13T18:51:00.000Z",
+    "maxAtLocal": "2026-12-13T12:51",
+    "precision": "tenths (T-group)",
+    "reportsCounted": 23,
+    "source": "aviationweather.gov METAR for KORD (routine reports, SPECI excluded)"
+   },
+   "observedBracket": "40-41°F",
+   "agreesWithWinner": true,
+   "risks": [
+    "observation_gap"
+   ]
+  },
+  {
+   "marketId": "highest-temperature-in-chicago-on-december-12-2026",
+   "city": "Chicago",
+   "citySlug": "chicago",
+   "date": "2026-12-12",
+   "url": "https://polymarket.com/event/highest-temperature-in-chicago-on-december-12-2026",
+   "settlementType": "metar",
+   "station": "KORD",
+   "unit": "F",
+   "resolutionSource": "https://aviationweather.gov/api/data/metar?ids=KORD&format=raw&date=2026-12-13T09:00:00Z&hours=30",
+   "winner": "56-57°F",
+   "resolution": "resolved",
+   "archivedAt": "2026-12-15T11:48:48.291Z",
+   "observed": {
+    "maxCelsius": 13.9,
+    "maxMarketValue": 57,
+    "maxAt": "2026-12-12T19:51:00.000Z",
+    "maxAtLocal": "2026-12-12T13:51",
+    "precision": "tenths (T-group)",
+    "reportsCounted": 24,
+    "source": "aviationweather.gov METAR for KORD (routine reports, SPECI excluded)"
+   },
+   "observedBracket": "56-57°F",
+   "agreesWithWinner": true,
+   "risks": []
+  },
+  {
+   "marketId": "highest-temperature-in-chicago-on-december-11-2026",
+   "city": "Chicago",
+   "citySlug": "chicago",
+   "date": "2026-12-11",
+   "url": "https://polymarket.com/event/highest-temperature-in-chicago-on-december-11-2026",
+   "settlementType": "metar",
+   "station": "KORD",
+   "unit": "F",
+   "resolutionSource": "https://aviationweather.gov/api/data/metar?ids=KORD&format=raw&date=2026-12-12T09:00:00Z&hours=30",
+   "winner": "42-43°F",
+   "resolution": "resolved",
+   "archivedAt": "2026-12-15T11:48:48.291Z",
+   "observed": {
+    "maxCelsius": 5.6,
+    "maxMarketValue": 42,
+    "maxAt": "2026-12-11T19:51:00.000Z",
+    "maxAtLocal": "2026-12-11T13:51",
+    "precision": "tenths (T-group)",
+    "reportsCounted": 23,
+    "source": "aviationweather.gov METAR for KORD (routine reports, SPECI excluded)"
+   },
+   "observedBracket": "42-43°F",
+   "agreesWithWinner": true,
+   "risks": [
+    "observation_gap"
+   ]
+  },
+  {
+   "marketId": "highest-temperature-in-chicago-on-december-10-2026",
+   "city": "Chicago",
+   "citySlug": "chicago",
+   "date": "2026-12-10",
+   "url": "https://polymarket.com/event/highest-temperature-in-chicago-on-december-10-2026",
+   "settlementType": "metar",
+   "station": "KORD",
+   "unit": "F",
+   "resolutionSource": "https://aviationweather.gov/api/data/metar?ids=KORD&format=raw&date=2026-12-11T09:00:00Z&hours=30",
+   "winner": "44-45°F",
+   "resolution": "resolved",
+   "archivedAt": "2026-12-15T11:48:48.291Z",
+   "observed": {
+    "maxCelsius": 6.7,
+    "maxMarketValue": 44,
+    "maxAt": "2026-12-10T18:51:00.000Z",
+    "maxAtLocal": "2026-12-10T12:51",
+    "precision": "tenths (T-group)",
+    "reportsCounted": 24,
+    "source": "aviationweather.gov METAR for KORD (routine reports, SPECI excluded)"
+   },
+   "observedBracket": "44-45°F",
+   "agreesWithWinner": true,
+   "risks": []
+  },
+  {
+   "marketId": "highest-temperature-in-chicago-on-december-9-2026",
+   "city": "Chicago",
+   "citySlug": "chicago",
+   "date": "2026-12-09",
+   "url": "https://polymarket.com/event/highest-temperature-in-chicago-on-december-9-2026",
+   "settlementType": "metar",
+   "station": "KORD",
+   "unit": "F",
+   "resolutionSource": "https://aviationweather.gov/api/data/metar?ids=KORD&format=raw&date=2026-12-10T09:00:00Z&hours=30",
+   "winner": "46-47°F",
+   "resolution": "resolved",
+   "archivedAt": "2026-12-15T11:48:48.291Z",
+   "observed": {
+    "maxCelsius": 7.8,
+    "maxMarketValue": 46,
+    "maxAt": "2026-12-09T19:51:00.000Z",
+    "maxAtLocal": "2026-12-09T13:51",
+    "precision": "tenths (T-group)",
+    "reportsCounted": 24,
+    "source": "aviationweather.gov METAR for KORD (routine reports, SPECI excluded)"
+   },
+   "observedBracket": "46-47°F",
+   "agreesWithWinner": true,
+   "risks": []
+  }
+ ],
+ "method": "winner = the bracket Polymarket resolved (official result). observed = the station's highest qualifying reading for the market's local day as read by this service (routine METAR reports at the resolution station, SPECI excluded, tenths from the T-group remark, °F converted then rounded half up, as in /settlement), recorded once after the market resolved. agreesWithWinner compares the bracket holding that reading with the winner. Markets settling on Weather Underground or the Hong Kong Observatory can differ from a METAR reading.",
+ "disclaimer": "Informational only, not financial advice. Not affiliated with Polymarket. Observations are provisional and can be corrected; each market resolves on its own rules and resolution source (see settlement.resolutionSource)."
+}
