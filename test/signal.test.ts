@@ -263,13 +263,22 @@ test("signal for one market: probabilities sum to 1, edge = agent - market, disc
   assert.equal(m.unit, "F");
   assert.equal(m.forecast.lead, 1);
   assert.deepEqual(m.forecast.sources, { "MET Norway": 63, NWS: 63 });
-  close(m.forecast.sigma, 2.88, 1e-9);
+  // v2: the mixture's sigma is KLGA's calibrated lead-1 sigma per source
+  // (data/calibration.json), averaged over the two sources, in F.
+  const { calibrationFor } = await import("../src/model-v2.js");
+  const cal = S.calibration();
+  close(m.forecast.sigma, Math.round(((calibrationFor(cal, "KLGA", "MET Norway", 1, "F").sigma + calibrationFor(cal, "KLGA", "NWS", 1, "F").sigma) / 2) * 100) / 100, 1e-9);
+  assert.equal(r.model, "station-blend-gauss-v2");
   close(m.outcomes.reduce((a, o) => a + o.agentProbability, 0), 1, 1e-3);
   close(m.outcomes.reduce((a, o) => a + o.marketProbability!, 0), 1, 1e-3);
   for (const o of m.outcomes) close(o.edge!, o.agentProbability - o.marketProbability!, 2e-4);
-  // Forecast 63 F sits in 62-63; that bracket is the agent's favourite.
+  // Both sources say 63 F. v2 corrects MET Norway by KLGA's calibrated bias
+  // (its hourly-model max runs cool) and keeps NWS's official high as is, so
+  // the favourite is 62-63 or 64-65 and nothing further out.
   const fav = m.outcomes.reduce((a, o) => (o.agentProbability > a.agentProbability ? o : a));
-  assert.equal(fav.label, "62-63°F");
+  assert.ok(["62-63°F", "64-65°F"].includes(fav.label), fav.label);
+  const p = Object.fromEntries(m.outcomes.map((o) => [o.label, o.agentProbability]));
+  assert.ok(p["62-63°F"] + p["64-65°F"] > 0.5);
   assert.equal(m.closesAt, "2026-12-15T05:00:00.000Z");
   assert.ok(m.bestEdge === null || m.bestEdge.edge > 0);
   assert.match(r.disclaimer, /Not financial advice/);

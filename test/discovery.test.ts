@@ -26,3 +26,44 @@ test("mcp tools list and call, no paid bypass", async () => {
   const bad: any = await (await post({ jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "briefing", arguments: {} } })).json();
   assert.ok(bad.error);
 });
+test("discovery copy puts Base first when Base payments are on, and stays Celo-only when off", async () => {
+  const { agentCard, llmsTxt, openApi, x402Manifest } = await import("../src/discovery.js");
+  const card: any = agentCard("https://example.com", "0x0000000000000000000000000000000000000001", true);
+  assert.ok(card.description.indexOf("Base") > -1 && card.description.indexOf("Base") < card.description.indexOf("Celo"));
+  const signal = card.skills.find((s: any) => s.id === "weather-market-signal");
+  assert.deepEqual(signal.tags.slice(-2), ["base", "celo"]);
+  const llms = llmsTxt("https://example.com", true);
+  assert.ok(llms.indexOf("Base") < llms.indexOf("Celo"));
+  const spec: any = openApi("https://example.com", true);
+  assert.ok(spec.info.description.indexOf("Base") < spec.info.description.indexOf("Celo"));
+  const manifest: any = x402Manifest("https://example.com", "0x0000000000000000000000000000000000000001", [], true);
+  assert.ok(manifest.description.indexOf("Base") < manifest.description.indexOf("Celo"));
+  const offCard: any = agentCard("https://example.com", "0x0000000000000000000000000000000000000001", false);
+  assert.equal(offCard.description.includes("Base"), false);
+});
+
+test("with Base payments on, discovery copy no longer calls briefings or market briefs Celo-only", async () => {
+  const { agentCard, llmsTxt, openApi, x402Manifest } = await import("../src/discovery.js");
+  const { registrationFile } = await import("../src/registration.js");
+  // The phrasings that used to scope briefings and market briefs to Celo.
+  const celoOnly = /\) on Celo|briefs on Celo|cities on Celo|USDT on Celo, all over/;
+  const card: any = agentCard("https://example.com", "0x0000000000000000000000000000000000000001", true);
+  const llms = llmsTxt("https://example.com", true);
+  const spec: any = openApi("https://example.com", true);
+  const manifest: any = x402Manifest("https://example.com", "0x0000000000000000000000000000000000000001", [], true);
+  const reg: any = registrationFile("https://example.com");
+  for (const [name, text] of [["agent card", card.description], ["llms.txt", llms.split("\n")[2]], ["openapi", spec.info.description], ["manifest", manifest.description], ["registration", reg.description]] as const) {
+    assert.doesNotMatch(text, celoOnly, name);
+    assert.match(text, /USDC on Base first, or USDC or USDT on Celo/, name);
+  }
+  assert.match(card.payment.prices.briefing, /^\$0\.01 USDC on Base, or USDC or USDT on Celo$/);
+  assert.match(card.payment.prices.marketBrief, /^\$0\.03 USDC on Base, or USDC or USDT on Celo$/);
+  for (const id of ["weather-briefing", "market-brief"]) {
+    const tags: string[] = card.skills.find((s: any) => s.id === id).tags;
+    assert.ok(tags.includes("base") && tags.indexOf("base") < tags.indexOf("celo"), id);
+  }
+  assert.match(llms, /Paid briefing\]\([^)]*\): \$0\.01 over x402 \(USDC on Base first/);
+  assert.match(llms, /Paid market brief\]\([^)]*\): \$0\.03 over x402 \(USDC on Base first/);
+  const off = llmsTxt("https://example.com", false);
+  assert.equal(off.includes("Base"), false);
+});

@@ -1,5 +1,6 @@
-// Base payments on /signal (BASE_PAYMENTS, default off): Base USDC listed
-// first, Celo second and unchanged; routing facilitator isolates outages.
+// Base payments on the paid routes /briefing, /market-brief and /signal
+// (BASE_PAYMENTS, default off): Base USDC listed first, Celo second and
+// unchanged; routing facilitator isolates outages.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { generateKeyPairSync, createPublicKey, verify as cryptoVerify } from "node:crypto";
@@ -28,13 +29,23 @@ function setup(opts: { basePayments?: boolean; signals?: () => Promise<any>; bas
     basePayments: opts.basePayments ?? true,
     baseFacilitator: base.facilitator,
     briefing: async (city: string) => ({ city }),
+    marketBrief: async (city: string) => ({ city }),
     signals: opts.signals ?? (async () => fakeReport as any),
     now: () => NOW,
   });
   return { app, celo, base };
 }
 
-for (const [path, amount] of [["/signal/weather-markets", "50000"], [`/signal/${ID}`, "20000"]] as const) {
+const PAID = [
+  ["/briefing", "10000"],
+  ["/briefing?city=London", "10000"],
+  ["/market-brief", "30000"],
+  ["/market-brief?city=NYC", "30000"],
+  ["/signal/weather-markets", "50000"],
+  [`/signal/${ID}`, "20000"],
+] as const;
+
+for (const [path, amount] of PAID) {
   test(`flag on: GET ${path} 402 lists Base USDC first, then Celo USDC and USDT, same price`, async () => {
     const { app } = setup();
     const res = await app.request(path);
@@ -65,11 +76,58 @@ test("flag off: signal accepts are exactly the Celo options as before", async ()
   assert.equal(buildRoutes(TEST_PAY_TO, false)["GET /briefing"].accepts.length, 2);
 });
 
-test("briefing and market-brief accepts are unchanged with the flag on", async () => {
-  const { app } = setup();
+test("flag off: briefing and market-brief accepts are exactly the Celo options as before", async () => {
+  const { app } = setup({ basePayments: false });
   for (const path of ["/briefing", "/market-brief"]) {
     const req = decodeHeader((await app.request(path)).headers.get("payment-required"));
-    assert.ok(req.accepts.every((a: any) => a.network === "eip155:42220"), path);
+    assert.deepEqual(req.accepts.map((a: any) => [a.network, getAddress(a.asset)]), [
+      ["eip155:42220", USDC],
+      ["eip155:42220", USDT],
+    ], path);
+  }
+  const routes = buildRoutes(TEST_PAY_TO, false);
+  assert.ok(!routes["GET /briefing"].tags.includes("base"));
+  assert.ok(!routes["GET /market-brief"].tags.includes("base"));
+});
+
+test("flag on: briefing and market-brief 402 keep the Bazaar input/output schema and builder code, body mirrors header", async () => {
+  const { app } = setup();
+  for (const [path, city] of [["/briefing", "London"], ["/market-brief", "NYC"]] as const) {
+    const res = await app.request(path, { headers: { accept: "application/json" } });
+    assert.equal(res.status, 402, path);
+    const req = decodeHeader(res.headers.get("payment-required"));
+    assert.equal(req.accepts[0].network, BASE_NETWORK, path);
+    const bazaar = req.extensions?.bazaar;
+    assert.ok(bazaar, `${path} has the bazaar extension`);
+    assert.equal(bazaar.info.input.queryParams.city, city, path);
+    assert.deepEqual(bazaar.schema.properties.input.properties.queryParams.required, ["city"], path);
+    assert.ok(bazaar.info.output.example, `${path} has an output example`);
+    assert.ok(req.extensions["builder-code"], `${path} has the builder code`);
+    assert.deepEqual(await res.json(), req, `${path} body mirrors header`);
+  }
+  const routes = buildRoutes(TEST_PAY_TO, true);
+  assert.ok(routes["GET /briefing"].tags.includes("base"));
+  assert.ok(routes["GET /market-brief"].tags.includes("base"));
+});
+
+test("flag on: a Base payment on /briefing and /market-brief settles on the Base facilitator only", async () => {
+  for (const path of ["/briefing?city=London", "/market-brief?city=NYC"]) {
+    const { app, celo, base } = setup();
+    const challenge = decodeHeader((await app.request(path)).headers.get("payment-required"));
+    const header = await payHeader(challenge, () => {});
+    const res = await app.request(path, { headers: { "payment-signature": header } });
+    assert.equal(res.status, 200, `${path}: ${await res.clone().text()}`);
+    assert.equal(base.calls.settle.length, 1, path);
+    assert.equal(base.calls.settle[0].req.network, BASE_NETWORK, path);
+    assert.equal(celo.calls.settle.length, 0, path);
+  }
+});
+
+test("Base facilitator down: briefing and market-brief fall back to Celo-only accepts", async () => {
+  const { app } = setup({ baseDown: true });
+  for (const path of ["/briefing", "/market-brief"]) {
+    const req = decodeHeader((await app.request(path)).headers.get("payment-required"));
+    assert.ok(req.accepts.length > 0 && req.accepts.every((a: any) => a.network === "eip155:42220"), path);
   }
 });
 
@@ -137,8 +195,16 @@ test("agent card and homepage show Base first when enabled", async () => {
   assert.match(card.payment.prices.signals, /^.*Base.*Celo/);
   const html = await (await app.request("/", { headers: { accept: "text/html" } })).text();
   assert.match(html, /USDC on Base, or USDC or USDT on Celo/);
+  assert.match(html, /\$0\.01 USDC on Base, or USDC or USDT on Celo/);
+  assert.match(html, /\$0\.03 USDC on Base, or USDC or USDT on Celo/);
   const info = await (await app.request("/", { headers: { accept: "application/json" } })).json();
   assert.match(info.prices["/signal/weather-markets"], /Base.*Celo/);
+  assert.match(info.prices["/briefing"], /Base.*Celo/);
+  assert.match(info.prices["/market-brief"], /Base.*Celo/);
+  assert.match(card.payment.prices.briefing, /Base.*Celo/);
+  assert.match(card.payment.prices.marketBrief, /Base.*Celo/);
+  const brief = card.skills.find((s: any) => s.id === "weather-briefing");
+  assert.deepEqual(brief.tags.slice(2, 4), ["base", "celo"]);
 });
 
 test("CDP JWT: Ed25519 and ES256 signatures verify, claims scoped to method and path", () => {
