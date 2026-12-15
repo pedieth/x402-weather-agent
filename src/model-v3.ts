@@ -34,6 +34,7 @@
 // Not financial advice. Not affiliated with Polymarket.
 import { readFileSync } from "node:fs";
 import type { Unit } from "./briefing.js";
+import { extraBias } from "./station-bias.js";
 import { calibrationFor, maxBucketProbabilities, observedFloor, restOfDayCentre, v2Probabilities, type Component, type Outcome, type V2Input, type V2Output } from "./model-v2.js";
 
 export const MODEL_V3_ID = "station-intraday-v3";
@@ -94,7 +95,7 @@ export interface V3Input extends V2Input {
 }
 
 export function v3Probabilities(input: V3Input, outcomes: Outcome[]): V2Output | null {
-  const { icao, unit, lead, now, dayEnd, localHour, sources, observed, calibration, intraday } = input;
+  const { icao, unit, lead, now, dayEnd, localHour, sources, observed, calibration, intraday, stationBias } = input;
   if (lead !== 0) return v2Probabilities(input, outcomes);
   const withHourly = sources.filter((s) => s.hourly?.length);
   if (!withHourly.length) return v2Probabilities(input, outcomes);
@@ -106,7 +107,7 @@ export function v3Probabilities(input: V3Input, outcomes: Outcome[]): V2Output |
   for (const s of withHourly) {
     const cal = calibrationFor(calibration, icao, s.source, 0, unit);
     const t = intradayFor(intraday, s.source, localHour, unit);
-    const mu = restOfDayCentre({ hourly: s.hourly!, now, dayEnd, bias: cal.bias, latest });
+    const mu = restOfDayCentre({ hourly: s.hourly!, now, dayEnd, bias: cal.bias + extraBias(stationBias, s.source, 0, unit), latest });
     // No forecast hour left today: nothing can beat the observed high.
     if (mu === null) {
       if (!hasObs) continue;

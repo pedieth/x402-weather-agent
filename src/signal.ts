@@ -45,6 +45,7 @@ import { CITIES, localDate, UPSTREAM_TIMEOUT_MS, USER_AGENT, type Unit } from ".
 import { GAMMA_API, METAR_API, bracketsFromEvent, marketDegrees, routineReadings, type MarketBracket } from "./market.js";
 import { MARKET_CITIES, SETTLEMENT_STATIONS, stationFromRules, polymarketEventSlug } from "./stations.js";
 import { MODEL_V2_ID, loadCalibration, localHourOf, v2Probabilities, type Calibration, type HourlyPoint, type SourceInput } from "./model-v2.js";
+import { loadStationBias, stationBiasFor, type StationBiasTable } from "./station-bias.js";
 import { MODEL_V3_ID, loadIntradayCalibration, marketBlend, v3Probabilities, type IntradayCalibration } from "./model-v3.js";
 
 export const MET_COMPLETE_API = "https://api.met.no/weatherapi/locationforecast/2.0/complete";
@@ -53,17 +54,24 @@ export const NWS_API = "https://api.weather.gov";
 //   SIGNAL_MODEL         "station-blend-gauss-v2" (default) or "station-intraday-v3"
 //   SIGNAL_MARKET_BLEND  0 (default) to 1: agent = (1 - w) * model + w * market,
 //                        recorded in the model id as "+market<w>"
+//   SIGNAL_BIAS          "off" (default) or "station": add the rolling
+//                        per-station bias from data/station-bias.json
+//                        (src/station-bias.ts), recorded as "+stationbias".
+//                        Off by default: it did not improve Brier on
+//                        held-out days (CHANGES.md).
 // Anything unrecognised falls back to the defaults.
 export interface ModelConfig {
   model: typeof MODEL_V2_ID | typeof MODEL_V3_ID;
   blend: number;
+  stationBias: boolean;
   id: string;
 }
 export function modelConfig(env: NodeJS.ProcessEnv = process.env): ModelConfig {
   const model = env.SIGNAL_MODEL?.trim() === MODEL_V3_ID ? MODEL_V3_ID : MODEL_V2_ID;
   const w = Number(env.SIGNAL_MARKET_BLEND ?? 0);
   const blend = Number.isFinite(w) && w > 0 ? Math.min(1, Math.round(w * 100) / 100) : 0;
-  return { model, blend, id: blend > 0 ? `${model}+market${blend}` : model };
+  const stationBias = env.SIGNAL_BIAS?.trim().toLowerCase() === "station";
+  return { model, blend, stationBias, id: model + (stationBias ? "+stationbias" : "") + (blend > 0 ? `+market${blend}` : "") };
 }
 export const MODEL_CONFIG = modelConfig();
 export const MODEL_ID = MODEL_CONFIG.id;
@@ -469,6 +477,8 @@ let defaultCalibration: Calibration | null = null;
 export const calibration = () => (defaultCalibration ??= loadCalibration());
 let defaultIntraday: IntradayCalibration | null = null;
 export const intradayCalibration = () => (defaultIntraday ??= loadIntradayCalibration());
+let defaultStationBias: StationBiasTable | null | undefined;
+export const stationBiasTable = () => (defaultStationBias === undefined ? (defaultStationBias = loadStationBias()) : defaultStationBias);
 
 export function signalForMarket(args: {
   city: string;
@@ -482,6 +492,9 @@ export function signalForMarket(args: {
   // Model and market blend (default: MODEL_CONFIG, from the environment).
   model?: ModelConfig;
   intraday?: IntradayCalibration;
+  // Rolling station bias table (default: data/station-bias.json); used only
+  // when the model config turns it on.
+  stationBias?: StationBiasTable | null;
   now: number;
 }): { signal?: MarketSignal; skip?: string } {
   const { city, date, event, sources, now } = args;
@@ -524,6 +537,7 @@ export function signalForMarket(args: {
     sources: sourceInputs(sources, date, unit),
     observed: observations,
     calibration: args.calibration ?? calibration(),
+    ...(cfg.stationBias ? { stationBias: stationBiasFor(args.stationBias === undefined ? stationBiasTable() : args.stationBias, station.icao) } : {}),
   };
   const model = cfg.model === MODEL_V3_ID ? v3Probabilities({ ...input, intraday: args.intraday ?? intradayCalibration() }, brackets) : v2Probabilities(input, brackets);
   if (!model) return { skip: "no forecast high for this date" };
@@ -574,7 +588,7 @@ export function signalForMarket(args: {
 export const METHOD_V3_SAME_DAY =
   " Model station-intraday-v3: same as v2 before the market's day; on the day, the rest-of-day high's bias and sigma come from a table by forecast source and station local hour, measured against a month of METARs (data/intraday-calibration.json), instead of v2's station sigma times a fixed afternoon shrink.";
 export const methodFor = (cfg: ModelConfig) =>
-  METHOD + (cfg.model === MODEL_V3_ID ? METHOD_V3_SAME_DAY : "") + (cfg.blend > 0 ? ` Agent probability = ${Math.round((1 - cfg.blend) * 100) / 100} x model + ${cfg.blend} x market probability (market blend), floored and renormalised.` : "");
+  METHOD + (cfg.model === MODEL_V3_ID ? METHOD_V3_SAME_DAY : "") + (cfg.stationBias ? " Rolling station bias: each source's forecast is further corrected by the shrunk mean error of its station's last 14 days (data/station-bias.json)." : "") + (cfg.blend > 0 ? ` Agent probability = ${Math.round((1 - cfg.blend) * 100) / 100} x model + ${cfg.blend} x market probability (market blend), floored and renormalised.` : "");
 
 export const METHOD =
   "Equal-weight mixture of normals around each source's forecast high at the settlement station (MET Norway for every city, plus the US National Weather Service for US stations), each corrected by the station's calibrated mean error for that source and lead and dressed with its calibrated error sigma (global defaults where history is thin); whole-degree outcomes integrated over [low-0.5, high+0.5). Same day, once routine METARs show a high so far: final high = max(observed, rest-of-day high), the rest-of-day high centred on the hourly forecast for the hours left (nudged by the latest observation's gap to the forecast) with a sigma that shrinks after the usual afternoon peak; outcomes below the observed high get zero. Probabilities floored at 0.1% and renormalised. Market probability = YES prices normalised to sum 1. model_minus_market = agent - market.";

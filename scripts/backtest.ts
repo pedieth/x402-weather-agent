@@ -44,6 +44,7 @@ import { brierScore, localDayEnd, normalize, US_CITIES, v1Probabilities, addDays
 import { loadCalibration, localHourOf, v2Probabilities, type Calibration, type HourlyPoint, type Outcome, type SourceInput } from "../src/model-v2.js";
 import { loadIntradayCalibration, marketBlend, v3Probabilities, type IntradayCalibration } from "../src/model-v3.js";
 import { resolutionFromEvent } from "../src/scoreboard.js";
+import type { StationBias } from "../src/station-bias.js";
 import { PROXY_MODEL, gammaEvent, iemReports, priceHistory, singleRun, type HourlySeries, type ObsReport } from "./history.js";
 
 const toUnit = (c: number, unit: Unit) => (unit === "F" ? (c * 9) / 5 + 32 : c);
@@ -102,13 +103,16 @@ interface Scored {
   v1: number[];
   v2: number[];
   v3: number[];
+  // With the rolling station bias, when one was given.
+  v2b?: number[];
+  v3b?: number[];
   lead: number;
   observed: boolean;
 }
 
 const INTRADAY = loadIntradayCalibration();
 
-export function scoreCase(c: Case, rec: Reconstructed, obs: ObsReport[], cal: Calibration, intraday: IntradayCalibration = INTRADAY): Scored | null {
+export function scoreCase(c: Case, rec: Reconstructed, obs: ObsReport[], cal: Calibration, intraday: IntradayCalibration = INTRADAY, stationBias?: StationBias): Scored | null {
   const tz = CITIES[c.city].tz;
   const st = SETTLEMENT_STATIONS[c.city];
   const lead = Math.round((Date.parse(`${c.date}T00:00:00Z`) - Date.parse(`${localDate(c.t, tz)}T00:00:00Z`)) / 86400_000);
@@ -152,7 +156,16 @@ export function scoreCase(c: Case, rec: Reconstructed, obs: ObsReport[], cal: Ca
   const out = v2Probabilities(input, c.outcomes);
   const out3 = v3Probabilities({ ...input, intraday }, c.outcomes);
   if (!out || !out3) return null;
-  return { v1, v2: normalize(out.probabilities), v3: normalize(out3.probabilities), lead, observed: obsNow !== null };
+  const scored: Scored = { v1, v2: normalize(out.probabilities), v3: normalize(out3.probabilities), lead, observed: obsNow !== null };
+  if (stationBias) {
+    const b2 = v2Probabilities({ ...input, stationBias }, c.outcomes);
+    const b3 = v3Probabilities({ ...input, stationBias, intraday }, c.outcomes);
+    if (b2 && b3) {
+      scored.v2b = normalize(b2.probabilities);
+      scored.v3b = normalize(b3.probabilities);
+    }
+  }
+  return scored;
 }
 
 // ---------------------------------------------------------------- part A
@@ -274,6 +287,8 @@ export interface MarketRow {
   v2: number[];
   v3: number[];
   market: number[];
+  v2b?: number[];
+  v3b?: number[];
 }
 
 // YES price of a token at t: the last hourly point at or before t (a point's
@@ -286,7 +301,10 @@ const priceAt = (pts: { at: number; price: number }[], t: number) => {
 
 // Resolved Polymarket markets START..END with the market's own outcome ladder,
 // its hourly YES prices at each snapshot time and the winning outcome.
-export async function marketBacktest(cal: Calibration, start: string, end: string, intraday: IntradayCalibration = INTRADAY) {
+// biasFor, when given, returns the rolling station bias known at a snapshot:
+// built only from local dates before `before` (the station's local date at
+// the snapshot), so nothing after the snapshot is used.
+export async function marketBacktest(cal: Calibration, start: string, end: string, intraday: IntradayCalibration = INTRADAY, biasFor?: (icao: string, before: string) => StationBias | undefined) {
   const rows: MarketRow[] = [];
   let truthMismatch = 0;
   for (const city of MARKET_CITIES) {
@@ -325,9 +343,10 @@ export async function marketBacktest(cal: Calibration, start: string, end: strin
         const market = impliedFromPrices(hist.map((h) => priceAt(h, t)));
         if (!market) continue;
         const rec = await reconstruct(city, t);
-        const s = scoreCase({ city, date, t, unit, outcomes: brackets, winner }, rec, obs, cal, intraday);
+        const sb = biasFor ? (biasFor(st.icao, localDate(t, tz)) ?? {}) : undefined;
+        const s = scoreCase({ city, date, t, unit, outcomes: brackets, winner }, rec, obs, cal, intraday, sb);
         if (!s) continue;
-        rows.push({ city, date, snapshot: snap.name, lead: s.lead, observed: s.observed, winner, v2: s.v2, v3: s.v3, market });
+        rows.push({ city, date, snapshot: snap.name, lead: s.lead, observed: s.observed, winner, v2: s.v2, v3: s.v3, market, ...(s.v2b ? { v2b: s.v2b, v3b: s.v3b } : {}) });
       }
     }
     if (!process.env.QUIET) process.stderr.write(`${city} done (${rows.length} cases)\n`);

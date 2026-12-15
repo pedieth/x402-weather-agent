@@ -1,0 +1,268 @@
+{
+ "version": 1,
+ "generatedAt": "2026-12-15T10:27:39.947Z",
+ "asOf": "2026-12-15",
+ "days": 14,
+ "shrink": 7,
+ "method": "Rolling residual of the daily high per settlement station, source and lead (0 = latest run, 1 = about a day earlier): forecast max (Open-Meteo previous-runs; ECMWF IFS 0.25 for MET Norway, NCEP NBM CONUS for the NWS) minus the calibrated bias in data/calibration.json minus the max routine METAR (IEM archive), C, clipped to +-8. Mean of the last 14 local dates before 2026-12-15, shrunk as sum/(n+7). Regenerate with scripts/station-bias.ts.",
+ "stations": {
+  "KLGA": {
+   "MET Norway": [
+    {
+     "bias": -0.123,
+     "n": 14
+    },
+    {
+     "bias": -0.31,
+     "n": 14
+    }
+   ],
+   "NWS": [
+    {
+     "bias": 0.074,
+     "n": 14
+    },
+    {
+     "bias": 0.015,
+     "n": 14
+    }
+   ]
+  },
+  "KORD": {
+   "MET Norway": [
+    {
+     "bias": -0.434,
+     "n": 14
+    },
+    {
+     "bias": -0.477,
+     "n": 14
+    }
+   ],
+   "NWS": [
+    {
+     "bias": -0.236,
+     "n": 14
+    },
+    {
+     "bias": -0.185,
+     "n": 14
+    }
+   ]
+  },
+  "KMIA": {
+   "MET Norway": [
+    {
+     "bias": -0.182,
+     "n": 14
+    },
+    {
+     "bias": -0.096,
+     "n": 14
+    }
+   ],
+   "NWS": [
+    {
+     "bias": 0.191,
+     "n": 14
+    },
+    {
+     "bias": 0.098,
+     "n": 14
+    }
+   ]
+  },
+  "KHOU": {
+   "MET Norway": [
+    {
+     "bias": -0.284,
+     "n": 14
+    },
+    {
+     "bias": -0.142,
+     "n": 14
+    }
+   ],
+   "NWS": [
+    {
+     "bias": 0.002,
+     "n": 14
+    },
+    {
+     "bias": 0.157,
+     "n": 14
+    }
+   ]
+  },
+  "KLAX": {
+   "MET Norway": [
+    {
+     "bias": -2.146,
+     "n": 14
+    },
+    {
+     "bias": -2.244,
+     "n": 14
+    }
+   ],
+   "NWS": [
+    {
+     "bias": 0.02,
+     "n": 14
+    },
+    {
+     "bias": 0.08,
+     "n": 14
+    }
+   ]
+  },
+  "KSFO": {
+   "MET Norway": [
+    {
+     "bias": -0.376,
+     "n": 14
+    },
+    {
+     "bias": -0.365,
+     "n": 14
+    }
+   ],
+   "NWS": [
+    {
+     "bias": -0.476,
+     "n": 14
+    },
+    {
+     "bias": -0.407,
+     "n": 14
+    }
+   ]
+  },
+  "KDEN": {
+   "MET Norway": [
+    {
+     "bias": -0.465,
+     "n": 14
+    },
+    {
+     "bias": -0.72,
+     "n": 14
+    }
+   ],
+   "NWS": [
+    {
+     "bias": -0.25,
+     "n": 14
+    },
+    {
+     "bias": -0.171,
+     "n": 14
+    }
+   ]
+  },
+  "KSEA": {
+   "MET Norway": [
+    {
+     "bias": 0.24,
+     "n": 14
+    },
+    {
+     "bias": 0.225,
+     "n": 14
+    }
+   ],
+   "NWS": [
+    {
+     "bias": 0.146,
+     "n": 14
+    },
+    {
+     "bias": 0.158,
+     "n": 14
+    }
+   ]
+  },
+  "KATL": {
+   "MET Norway": [
+    {
+     "bias": -0.256,
+     "n": 14
+    },
+    {
+     "bias": 0.398,
+     "n": 14
+    }
+   ],
+   "NWS": [
+    {
+     "bias": 0.067,
+     "n": 14
+    },
+    {
+     "bias": 0.014,
+     "n": 14
+    }
+   ]
+  },
+  "EGLC": {
+   "MET Norway": [
+    {
+     "bias": 0.206,
+     "n": 14
+    },
+    {
+     "bias": 0.093,
+     "n": 14
+    }
+   ]
+  },
+  "CYYZ": {
+   "MET Norway": [
+    {
+     "bias": -0.184,
+     "n": 14
+    },
+    {
+     "bias": -0.369,
+     "n": 14
+    }
+   ]
+  },
+  "LFPB": {
+   "MET Norway": [
+    {
+     "bias": 0.08,
+     "n": 14
+    },
+    {
+     "bias": 0.053,
+     "n": 14
+    }
+   ]
+  },
+  "RJTT": {
+   "MET Norway": [
+    {
+     "bias": -0.348,
+     "n": 14
+    },
+    {
+     "bias": -0.48,
+     "n": 14
+    }
+   ]
+  },
+  "LTFM": {
+   "MET Norway": [
+    {
+     "bias": 0.052,
+     "n": 14
+    },
+    {
+     "bias": -0.082,
+     "n": 14
+    }
+   ]
+  }
+ }
+}
