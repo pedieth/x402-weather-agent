@@ -110,10 +110,10 @@ const MARKET_BRIEF_DISCOVERY = declareDiscoveryExtension({
   },
 });
 
-export const SIGNAL_ALL_DESCRIPTION = `Weather Agent vs Market for every active Polymarket highest-temperature market, local today and the next two days: agent probability per outcome from the settlement station forecast, market implied probability, and edge. Not financial advice. Not affiliated with Polymarket.`;
-export const SIGNAL_MARKET_DESCRIPTION = `Weather Agent vs Market for one Polymarket temperature market by event slug: agent probability per outcome, market implied probability, and edge. Not financial advice. Not affiliated with Polymarket.`;
+export const SIGNAL_ALL_DESCRIPTION = `Weather Agent vs Market for every active Polymarket highest-temperature market, local today and the next two days: agent probability per outcome from the settlement station forecast, market implied probability, and their difference. Not a trading signal. Not financial advice. Not affiliated with Polymarket.`;
+export const SIGNAL_MARKET_DESCRIPTION = `Weather Agent vs Market for one Polymarket temperature market by event slug: agent probability per outcome, market implied probability, and their difference. Not a trading signal. Not financial advice. Not affiliated with Polymarket.`;
 
-const SIGNAL_OUTCOME_EXAMPLE = { label: "62-63°F", low: 62, high: 63, agentProbability: 0.2743, marketProbability: 0.5419, yesPrice: 0.55, bestBid: 0.53, bestAsk: 0.57, edge: -0.2676 };
+const SIGNAL_OUTCOME_EXAMPLE = { label: "62-63°F", low: 62, high: 63, agentProbability: 0.2743, marketProbability: 0.5419, yesPrice: 0.55, bestBid: 0.53, bestAsk: 0.57, model_minus_market: -0.2676, edge: -0.2676 };
 const SIGNAL_MARKET_EXAMPLE = {
   marketId: "highest-temperature-in-nyc-on-december-14-2026",
   city: "NYC",
@@ -125,7 +125,7 @@ const SIGNAL_MARKET_EXAMPLE = {
   observedHigh: null,
   forecast: { high: 61.6, sources: { "MET Norway": 61.2, NWS: 62 }, sigma: 2.88, lead: 1, unit: "F" },
   outcomes: [SIGNAL_OUTCOME_EXAMPLE],
-  bestEdge: { label: "60-61°F", edge: 0.2429, agentProbability: 0.302, marketProbability: 0.0591 },
+  largest_difference: { label: "60-61°F", model_minus_market: 0.2429, agentProbability: 0.302, marketProbability: 0.0591 },
   warnings: [],
 };
 const SIGNAL_ALL_DISCOVERY = declareDiscoveryExtension({
@@ -325,7 +325,7 @@ export function createApp({ facilitator, basePayments = basePaymentsEnabled(), b
       "POST /minipay/briefing": "body {tx, city} - the briefing for a verified $0.01 USDT or USDC transfer to payTo, one per transaction, within 30 minutes",
       "GET /briefing?city=NYC": `x402 payment required (${baseOn ? "$0.01 USDC on Base, or USDC or USDT on Celo" : IS_MAINNET ? "$0.01 USDC or USDT" : "$0.01 USDC"}, scheme exact)`,
       "GET /market-brief?city=NYC": `x402 payment required (${baseOn ? "$0.03 USDC on Base, or USDC or USDT on Celo" : IS_MAINNET ? "$0.03 USDC or USDT" : "$0.03 USDC"}, scheme exact) - Polymarket temperature brief for the market's settlement station`,
-      "GET /signal/weather-markets": `x402 payment required (${IS_MAINNET ? "$0.05 USDC or USDT" : "$0.05 USDC"}, scheme exact) - Weather Agent vs Market: agent probability, market implied probability and edge for every active Polymarket temperature market`,
+      "GET /signal/weather-markets": `x402 payment required (${IS_MAINNET ? "$0.05 USDC or USDT" : "$0.05 USDC"}, scheme exact) - Weather Agent vs Market: agent probability, market implied probability and their difference for every active Polymarket temperature market`,
       "GET /signal/:marketId": `x402 payment required (${IS_MAINNET ? "$0.02 USDC or USDT" : "$0.02 USDC"}, scheme exact) - the same for one market, by Polymarket event slug (e.g. /signal/highest-temperature-in-nyc-on-december-14-2026)`,
       "GET /scoreboard": "free - Weather Agent vs Market scoreboard: resolved markets, agent vs market probability at snapshot time, Brier scores and running totals (HTML in a browser, JSON otherwise)",
       "GET /verify?day=YYYY-MM-DD": "free - recompute the day's snapshot hash (RFC 8785 canonical JSON, keccak256) and compare it with the on-chain PredictionCommit on Celo",
