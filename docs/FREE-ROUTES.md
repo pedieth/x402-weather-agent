@@ -112,11 +112,57 @@ Hong Kong: the rules give the value to 0.1 °C and do not say how it maps to who
 ### Sources, caching, failure handling
 
 - Polymarket gamma API: market list 3 min, one event 3 min. Pages above 50 events are served gzip-only, which `fetch` handles.
-- aviationweather.gov METAR JSON: stations batched 12 per request, 5 min cache, `hours` sized to the oldest local day asked for.
+- aviationweather.gov METAR JSON: 5 min cache, `hours` sized to the oldest local day asked for. The source answers at most 400 rows per request (newest first), so stations are chunked to stay under it (4 per request at 30 h, 1 at 168 h) and a chunk that still comes back with 400 rows is split again; at most 4 requests at a time.
 - Iowa Environmental Mesonet: fallback per station, at most 3 per request (it rate-limits).
 - Hong Kong Observatory `latest_since_midnight_maxmin.csv`: 5 min.
 - Every upstream call has the service-wide 8 s timeout (`WEATHER_UPSTREAM_TIMEOUT_MS`). Concurrent identical requests share one upstream fetch, failed fetches are not cached, and `/settlement/today` is cached whole for 2 minutes. The seller warms the market list at start-up.
 - No Open-Meteo anywhere in the service (CI guard).
+
+## Settlement archive
+
+`GET /settlement/history` is a public record of every resolved Polymarket highest-temperature market, written once per market after it resolves: the bracket Polymarket resolved (the official result), the station's max for that market's local day as read by this service (the same reading as `/settlement`: routine METARs at the resolution station, SPECI excluded, T-group tenths, the market's rounding), the bracket that max falls in, and whether the two agree.
+
+| Route | What it returns |
+|---|---|
+| `GET /settlement/history` | Index: archived dates (count, agree, disagree, no reading) and cities |
+| `GET /settlement/history?date=2026-12-14` | Every archived market of that date (the station's local date) |
+| `GET /settlement/history?city=London` | Every archived market of that city, newest first (city name, alias or station id) |
+| `GET /settlement/history?city=London&date=2026-12-14` | One market |
+| MCP `get_settlement_history` | The same (`city`, `date`, both or neither) |
+
+```sh
+curl -s "https://x402-weather-agent.onrender.com/settlement/history" | jq '.dates[:7]'
+curl -s "https://x402-weather-agent.onrender.com/settlement/history?city=NYC" | jq '.markets[] | {date, winner, max: .observed.maxMarketValue, agrees: .agreesWithWinner}'
+```
+
+A record (NYC, 2026-12-14, from the first local run):
+
+```json
+{
+  "marketId": "highest-temperature-in-nyc-on-december-14-2026", "city": "NYC", "citySlug": "nyc", "date": "2026-12-14",
+  "settlementType": "metar", "station": "KLGA", "unit": "F",
+  "winner": "62-63°F", "resolution": "resolved",
+  "observed": { "maxCelsius": 17.2, "maxMarketValue": 63, "maxAtLocal": "2026-12-14T10:51", "precision": "tenths (T-group)", "reportsCounted": 24, "source": "aviationweather.gov METAR for KLGA (routine reports, SPECI excluded)" },
+  "observedBracket": "62-63°F", "agreesWithWinner": true, "risks": []
+}
+```
+
+How it is kept: the scheduled scoreboard job (`.github/workflows/scoreboard.yml`, `src/scoreboard-job.ts` step 4) checks the market dates of today and the 6 days before for every city, asks gamma which are resolved, reads their observations, and commits `scoreboard/settlement-history/<date>.json`, `cities/<slug>.json` and `index.json` to the public [`scoreboard-data`](https://github.com/pedieth/x402-weather-agent/tree/scoreboard-data/scoreboard/settlement-history) branch with the workflow's own `GITHUB_TOKEN`. The web service only reads those files (raw.githubusercontent.com, cached 10 minutes). Records are never rewritten. A resolved market whose observations cannot be read yet is retried next run while its local day started less than 160 hours ago (the reach of one METAR request); after that it is left out rather than stored without a reading. Hong Kong settles on the Observatory's Daily Extract, which is not read here, so its records have the winner and `observed: null`.
+
+First local run (2026-12-15 ~11:30 UTC, market dates Dec 9-15): 276 resolved markets archived. For all 270 METAR markets the bracket holding the station max equalled Polymarket's winner (0 disagreements); the 6 Hong Kong records have the winner only. 18 Dec 9 markets were already beyond the 160-hour reach and were left out.
+
+## Usage stats
+
+`GET /stats` counts requests per free route (`settlement`, `settlement/today`, `settlement/cities`, `settlement/history`, `weather`, `sample`), MCP calls by tool name (`mcp:get_settlement_status`, `mcp:get_weather`, ..., `mcp:initialize`, `mcp:tools/list`, `mcp:other`), 429 answers per route (`rateLimited`), and distinct clients per UTC day. `/health`, `/stats`, pages and paid routes are not counted.
+
+- Privacy: no IP address is stored or logged. Distinct clients are counted with `sha256(salt + address)` truncated, in memory, with a fresh random salt each UTC day that is never written; at the end of the day the set is dropped and only its size kept. A client seen before and after a restart on the same day counts twice, so `uniqueClients` is approximate.
+- Persistence: Render's disk is wiped on every deploy and restart, and the service holds no token. The scheduled scoreboard job (step 5) reads `GET /stats` and merges its `live` block into `scoreboard/stats/usage.json` on the `scoreboard-data` branch: finished boots are summed in `closed`, the latest boot (random `bootId`) sits in `current` and is replaced, not added, when read again, so repeated snapshots never double-count. On boot the service reads that file back and shows saved + since-boot totals. Requests made between the last snapshot and a restart are lost; `persistence.lastSnapshotAt` says when the last save was. Running the scoreboard workflow by hand (Actions → scoreboard → Run workflow) just before a deploy saves the counts first.
+- The job runs on the scoreboard schedule (5 crons a day), but GitHub starts scheduled runs late or skips them, so snapshots can be hours apart.
+- `since` is the first boot ever counted; `sinceBoot` is this process only; `days` is the last 30 UTC days; the answer is cached 30 seconds.
+
+```sh
+curl -s "https://x402-weather-agent.onrender.com/stats" | jq '{since, totals, persistence: .persistence.lastSnapshotAt, today: .days[0]}'
+```
 
 ## Any-city weather
 

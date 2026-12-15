@@ -13,6 +13,7 @@ import { MARKET_CITIES, SETTLEMENT_STATIONS } from "./stations.js";
 import { A2A_PROTOCOL_VERSION, REGISTRATION_PATH } from "./registration.js";
 import { WeatherInputError } from "./weather.js";
 import { SettlementNotFound, SETTLEMENT_DISCLAIMER } from "./settlement.js";
+import { HistoryNotFound } from "./settlement-archive.js";
 
 const PAY_BASE = "USDC on Base first, or USDC or USDT on Celo";
 const payWords = (basePayments: boolean) => (basePayments ? PAY_BASE : IS_MAINNET ? "USDC or USDT on Celo" : "USDC on Celo Sepolia");
@@ -46,11 +47,13 @@ export function x402Manifest(origin: string, payTo: string, accepts: unknown, ba
       { resource: `${origin}/settlement/today`, description: "Free settlement checker for every Polymarket highest-temperature market whose local day is today: settlement station and rules, observed max so far, ruled-out brackets, hours left, market favourite, data freshness and settlement risks. Not financial advice." },
       { resource: `${origin}/settlement?city={city}&date={YYYY-MM-DD}`, description: "Free settlement checker for one market (city name, station id, or ?market=<event slug>)." },
       { resource: `${origin}/settlement/cities`, description: "Free list of every city with an active Polymarket highest-temperature market, its station, unit and open dates." },
+      { resource: `${origin}/settlement/history?city={city}&date={YYYY-MM-DD}`, description: "Free settlement archive: for each resolved Polymarket highest-temperature market, the winning bracket and the station's max for that local day, recorded once a day." },
+      { resource: `${origin}/stats`, description: "Free usage counts for the free routes and MCP tools (no IPs stored)." },
       { resource: `${origin}/weather?city={city}`, description: "Free two-day weather for any city name or ?lat=&lon= worldwide (MET Norway, NWS for US places). Rate limited." },
       { resource: `${origin}/sample`, description: "Free sample London briefing, same shape as paid." },
       { resource: `${origin}/scoreboard`, description: "Free agent vs market scoreboard: probabilities at snapshot time, Brier scores, which model made each row. Not financial advice. Not affiliated with Polymarket." },
       { resource: `${origin}/status`, description: "Agent wallets (Celo and Base), identity, session and daily job status." },
-      { resource: `${origin}/mcp`, description: "MCP endpoint (streamable HTTP, JSON-RPC): free tools get_settlement_status, list_temperature_markets, get_weather; x402-paid tools get_weather_briefing ($0.01) and get_market_brief ($0.03)." },
+      { resource: `${origin}/mcp`, description: "MCP endpoint (streamable HTTP, JSON-RPC): free tools get_settlement_status, get_settlement_history, list_temperature_markets, get_weather; x402-paid tools get_weather_briefing ($0.01) and get_market_brief ($0.03)." },
       { resource: `${origin}${REGISTRATION_PATH}`, description: "ERC-8004 registration file." },
     ],
     cities: Object.keys(CITIES),
@@ -85,7 +88,7 @@ export function agentCard(origin: string, payTo: string, basePayments = false) {
         name: "Polymarket temperature settlement checker (free)",
         description: "For every Polymarket 'Highest temperature in <city>' market: the station and rules it settles on, the highest qualifying observation so far in the station's local day (METAR, or the Hong Kong Observatory), when it was seen, hours left in the local day, brackets already ruled out, the market's favourite, data freshness, and settlement risks such as a reading 0.1 °C from a rounding boundary or missing reports. Free, rate limited. Not financial advice. Not affiliated with Polymarket.",
         tags: ["weather", "polymarket", "settlement", "metar", "prediction-markets", "free"],
-        examples: [`GET ${origin}/settlement/today`, `GET ${origin}/settlement?city=London`, `GET ${origin}/settlement/cities`],
+        examples: [`GET ${origin}/settlement/today`, `GET ${origin}/settlement?city=London`, `GET ${origin}/settlement/cities`, `GET ${origin}/settlement/history?city=London`],
       },
       {
         id: "any-city-weather",
@@ -125,7 +128,7 @@ export function agentCard(origin: string, payTo: string, basePayments = false) {
       {
         id: "mcp-tools",
         name: "MCP tools",
-        description: "MCP endpoint (streamable HTTP). Free tools: get_settlement_status, list_temperature_markets, get_weather, list-cities, sample-briefing, payment-info. x402-paid tools: get_weather_briefing ($0.01) and get_market_brief ($0.03), paid with the x402 MCP transport.",
+        description: "MCP endpoint (streamable HTTP). Free tools: get_settlement_status, get_settlement_history, list_temperature_markets, get_weather, list-cities, sample-briefing, payment-info. x402-paid tools: get_weather_briefing ($0.01) and get_market_brief ($0.03), paid with the x402 MCP transport.",
         tags: ["mcp", "x402", "weather", "polymarket"],
         examples: [`POST ${origin}/mcp {"jsonrpc":"2.0","id":1,"method":"tools/list"}`],
       },
@@ -134,6 +137,8 @@ export function agentCard(origin: string, payTo: string, basePayments = false) {
       settlementToday: `${origin}/settlement/today`,
       settlement: `${origin}/settlement?city=London`,
       settlementCities: `${origin}/settlement/cities`,
+      settlementHistory: `${origin}/settlement/history`,
+      stats: `${origin}/stats`,
       weather: `${origin}/weather?city=Lagos`,
       briefing: `${origin}/briefing?city=NYC`,
       marketBrief: `${origin}/market-brief?city=NYC`,
@@ -183,8 +188,10 @@ export function llmsTxt(origin: string, basePayments = false) {
     `- [Settlement checker, all markets today](${origin}/settlement/today): for every Polymarket "Highest temperature in <city>" market whose local day is today (about 50 cities): settlement station and rules (unit, rounding), observed max so far and when, hours left in the local day, brackets already ruled out ("dead"), the market's favourite, last observation time, data freshness, and settlement risks.`,
     `- [Settlement checker, one market](${origin}/settlement?city=London): ?city=<name or station id>&date=YYYY-MM-DD (default: the station's local today), or ?market=<event slug>.`,
     `- [Cities with a market](${origin}/settlement/cities): city, station, unit, time zone and open dates.`,
+    `- [Settlement archive](${origin}/settlement/history?city=London): every resolved market, recorded once a day: the bracket Polymarket resolved and the station's max for that local day as read here, and whether they agree. ?date=YYYY-MM-DD for one day (all cities), ?city= for one city, both for one market; no parameters lists the dates and cities.`,
     `- [Any-city weather](${origin}/weather?city=Lagos): two-day forecast for any city name ("Paris,FR", "Springfield,IL") or ?lat=&lon=; ?unit=C|F. MET Norway, plus NWS first for US places.`,
     `- [Sample briefing](${origin}/sample): London, same JSON shape as paid.`,
+    `- [Usage stats](${origin}/stats): request counts per free route and MCP tool, 429s, and distinct clients per day (no IPs stored).`,
     `- [Scoreboard](${origin}/scoreboard): agent vs market probabilities at snapshot time, Brier scores, the model behind each row (JSON with Accept: application/json; ${origin}/scoreboard/yesterday).`,
     "",
     "## Paid (x402)",
@@ -194,7 +201,7 @@ export function llmsTxt(origin: string, basePayments = false) {
     "",
     "## Notes",
     "- Not financial advice. Not affiliated with Polymarket. Observations are provisional; each market resolves on its own rules and source.",
-    `- MCP endpoint: POST ${origin}/mcp (JSON-RPC). Free tools: get_settlement_status, list_temperature_markets, get_weather, list-cities, sample-briefing, payment-info. Paid tools: get_weather_briefing $0.01, get_market_brief $0.03.`,
+    `- MCP endpoint: POST ${origin}/mcp (JSON-RPC). Free tools: get_settlement_status, get_settlement_history, list_temperature_markets, get_weather, list-cities, sample-briefing, payment-info. Paid tools: get_weather_briefing $0.01, get_market_brief $0.03.`,
     `- [ERC-8004 registration](${origin}${REGISTRATION_PATH}): agent 10170 on Celo.`,
     `- [Agent status](${origin}/status): wallet balances${basePayments ? " on Celo and Base" : ""}, ERC-8004 identity, session limits, daily job.`,
     `- [x402 discovery manifest](${origin}/.well-known/x402), [agent card](${origin}/.well-known/agent-card.json), [OpenAPI](${origin}/openapi.json).`,
@@ -306,6 +313,64 @@ export const SETTLEMENT_REPORT_SCHEMA = {
   },
 };
 
+const COUNTS = { type: "object", additionalProperties: { type: "integer" } };
+const USAGE_SUMMARY = { type: "object", properties: { requests: { type: "integer" }, byRoute: COUNTS, rateLimited: COUNTS } };
+export const USAGE_STATS_SCHEMA = {
+  type: "object",
+  required: ["generatedAt", "since", "totals", "sinceBoot", "days", "persistence", "privacy"],
+  properties: {
+    service: { type: "string" },
+    generatedAt: { type: "string", format: "date-time" },
+    since: { type: "string", format: "date-time", description: "Start of the counted period" },
+    bootedAt: { type: "string", format: "date-time" },
+    totals: USAGE_SUMMARY,
+    sinceBoot: USAGE_SUMMARY,
+    days: { type: "array", items: { type: "object", properties: { date: { type: "string", format: "date" }, requests: { type: "integer" }, byRoute: COUNTS, rateLimited: COUNTS, uniqueClients: { type: "integer" } } } },
+    persistence: { type: "object", properties: { mode: { type: "string", enum: ["data-branch", "memory"] }, loaded: { type: "boolean" }, lastSnapshotAt: { type: ["string", "null"] }, file: { type: ["string", "null"] }, note: { type: "string" } } },
+    counted: { type: "string" },
+    privacy: { type: "string" },
+    live: { type: "object", description: "Raw counters of this process, read by the snapshot job" },
+  },
+};
+export const ARCHIVE_RECORD_SCHEMA = {
+  type: "object",
+  properties: {
+    marketId: { type: "string" },
+    city: { type: "string" },
+    citySlug: { type: "string" },
+    date: { type: "string", format: "date" },
+    url: { type: "string" },
+    settlementType: { type: "string", enum: ["metar", "hko", "wunderground", "unknown"] },
+    station: { type: ["string", "null"] },
+    unit: { type: "string", enum: ["C", "F"] },
+    resolutionSource: { type: ["string", "null"] },
+    winner: { type: ["string", "null"], description: "Bracket Polymarket resolved; null when void" },
+    resolution: { type: "string", enum: ["resolved", "void"] },
+    archivedAt: { type: "string", format: "date-time" },
+    observed: { type: ["object", "null"], properties: { maxCelsius: { type: "number" }, maxMarketValue: { type: "integer" }, maxAt: { type: "string" }, maxAtLocal: { type: "string" }, precision: { type: "string" }, reportsCounted: { type: "integer" }, source: { type: "string" } } },
+    observedBracket: { type: ["string", "null"] },
+    agreesWithWinner: { type: ["boolean", "null"] },
+    risks: { type: "array", items: { type: "string" } },
+    note: { type: "string" },
+  },
+};
+export const ARCHIVE_SCHEMA = {
+  type: "object",
+  description: "One of: the index (dates, cities), a day (date, markets), a city (city, markets), or one market (market).",
+  properties: {
+    updatedAt: { type: "string" },
+    dates: { type: "array", items: { type: "object", properties: { date: { type: "string" }, count: { type: "integer" }, agree: { type: "integer" }, disagree: { type: "integer" }, noObservation: { type: "integer" } } } },
+    cities: { type: "array", items: { type: "object", properties: { city: { type: "string" }, slug: { type: "string" }, station: { type: ["string", "null"] }, count: { type: "integer" }, latest: { type: "string" } } } },
+    date: { type: "string" },
+    city: { type: "string" },
+    count: { type: "integer" },
+    markets: { type: "array", items: { $ref: "#/components/schemas/SettlementArchiveRecord" } },
+    market: { $ref: "#/components/schemas/SettlementArchiveRecord" },
+    method: { type: "string" },
+    disclaimer: { type: "string" },
+  },
+};
+
 export function openApi(origin: string, basePayments = false) {
   const free429 = { description: "Rate limited (30 requests a minute per client on free routes)" };
   return {
@@ -318,7 +383,7 @@ export function openApi(origin: string, basePayments = false) {
         : "Free settlement checker for Polymarket highest-temperature markets and free any-city weather; paid weather briefings over x402 on Celo. Not financial advice.",
     },
     servers: [{ url: origin }],
-    components: { schemas: { Briefing: BRIEFING_SCHEMA, SettlementReport: SETTLEMENT_REPORT_SCHEMA, BracketStatus: BRACKET_STATUS_SCHEMA } },
+    components: { schemas: { Briefing: BRIEFING_SCHEMA, SettlementReport: SETTLEMENT_REPORT_SCHEMA, BracketStatus: BRACKET_STATUS_SCHEMA, SettlementArchiveRecord: ARCHIVE_RECORD_SCHEMA, SettlementArchive: ARCHIVE_SCHEMA, UsageStats: USAGE_STATS_SCHEMA } },
     paths: {
       "/settlement/today": {
         get: {
@@ -349,6 +414,30 @@ export function openApi(origin: string, basePayments = false) {
         },
       },
       "/settlement/cities": { get: { summary: "Free: every city with an active Polymarket highest-temperature market", responses: { "200": { description: "Cities with station, unit, time zone and open dates" }, "429": free429 } } },
+      "/settlement/history": {
+        get: {
+          summary: "Free: settlement archive of resolved Polymarket highest-temperature markets",
+          description: "Recorded once a day after each market resolves: the winning bracket (Polymarket's resolution) and the station's max for that local day as read by this service (routine METARs at the resolution station; Hong Kong has the winner only), the bracket that max falls in, and whether the two agree. No parameters: the archived dates and cities. ?date: every market of that date. ?city: every archived market of that city, newest first. Both: one market. Not financial advice.",
+          parameters: [
+            { name: "city", in: "query", required: false, schema: { type: "string", example: "London" }, description: "City as Polymarket names it, an alias (NYC, LA, SF), or the station id (EGLC)" },
+            { name: "date", in: "query", required: false, schema: { type: "string", format: "date" }, description: "Market date (the station's local date)" },
+          ],
+          responses: {
+            "200": { description: "Archive index, a day, a city, or one market", content: { "application/json": { schema: { $ref: "#/components/schemas/SettlementArchive" } } } },
+            "400": { description: "Bad date" },
+            "404": { description: "Nothing archived for that city or date" },
+            "429": free429,
+            "502": { description: "Archive unavailable" },
+          },
+        },
+      },
+      "/stats": {
+        get: {
+          summary: "Free: usage counts for the free routes and MCP tools",
+          description: "Requests per free route (/settlement, /settlement/today, /settlement/cities, /settlement/history, /weather, /sample), MCP calls by tool name, 429 answers per route, and distinct clients per UTC day. No IP addresses are stored: distinct clients are counted with salted hashes kept in memory for the day only. Totals add the counts saved on the public scoreboard-data branch to this process's counts since boot; persistence says when the last save was. Cached about 30 seconds.",
+          responses: { "200": { description: "Usage counts", content: { "application/json": { schema: { $ref: "#/components/schemas/UsageStats" } } } }, "429": { description: "Rate limited" } },
+        },
+      },
       "/weather": {
         get: {
           summary: "Free: two-day weather for any city or lat/lon worldwide",
@@ -425,6 +514,19 @@ export const MCP_TOOLS = [
     },
   },
   {
+    name: "get_settlement_history",
+    description:
+      "Free. Archive of resolved Polymarket 'Highest temperature in <city>' markets, recorded once a day: the bracket Polymarket resolved and the station's max for that local day as read by this service, and whether they agree. Give a city for its archived markets (newest first), a date (YYYY-MM-DD) for every market of that day, both for one market, or neither for the list of archived dates and cities. Not financial advice.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        city: { type: "string", description: "City as Polymarket names it (London, NYC, Seoul...) or its station id (EGLC)." },
+        date: { type: "string", description: "Market date, YYYY-MM-DD." },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
     name: "list_temperature_markets",
     description: "Free. Every city with an active Polymarket highest-temperature market: settlement station, unit, time zone and the dates open now.",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
@@ -472,7 +574,12 @@ export interface FreeMcp {
   settlement: (q: { city?: string; date?: string }) => Promise<unknown>;
   settlementAll: () => Promise<unknown>;
   settlementCityList: () => Promise<unknown>;
+  settlementHistory?: (q: { city?: string; date?: string }) => Promise<unknown>;
 }
+
+// Tools that need the free upstream readers; listed only when they are wired.
+const UPSTREAM_TOOLS = new Set(["get_settlement_status", "get_settlement_history", "list_temperature_markets", "get_weather"]);
+export const ALL_MCP_TOOL_NAMES: readonly string[] = MCP_TOOLS.map((t) => t.name);
 
 export async function handleMcp(body: any, origin: string, payTo: string, briefing: (city: string) => Promise<unknown>, paid?: PaidMcp, free?: FreeMcp) {
   const id = body?.id ?? null;
@@ -484,12 +591,12 @@ export async function handleMcp(body: any, origin: string, payTo: string, briefi
         protocolVersion: body?.params?.protocolVersion ?? "2025-03-26",
         capabilities: { tools: {} },
         serverInfo: { name: "x402-weather-agent", version: "1.2.0" },
-        instructions: "Free tools: get_settlement_status (Polymarket temperature settlement facts), list_temperature_markets, get_weather (any city). Paid x402 tools: get_weather_briefing, get_market_brief. Not financial advice.",
+        instructions: "Free tools: get_settlement_status (Polymarket temperature settlement facts), get_settlement_history (resolved markets archive), list_temperature_markets, get_weather (any city). Paid x402 tools: get_weather_briefing, get_market_brief. Not financial advice.",
       });
     case "ping":
       return reply({});
     case "tools/list":
-      return reply({ tools: [...(free ? MCP_TOOLS : MCP_TOOLS.slice(3)), ...(paid?.tools ?? [])] });
+      return reply({ tools: [...MCP_TOOLS.filter((t) => (UPSTREAM_TOOLS.has(t.name) ? !!free && (t.name !== "get_settlement_history" || !!free.settlementHistory) : true)), ...(paid?.tools ?? [])] });
     case "tools/call": {
       const name = body?.params?.name;
       const args = body?.params?.arguments ?? {};
@@ -511,6 +618,16 @@ export async function handleMcp(body: any, origin: string, payTo: string, briefi
           return text(await free.settlement({ city, date }));
         } catch (e: any) {
           return toolError(e instanceof SettlementNotFound ? `${e.message}. Call list_temperature_markets for the cities. ${SETTLEMENT_DISCLAIMER}` : `Settlement data unavailable right now: ${String(e?.message ?? e).slice(0, 200)}`);
+        }
+      }
+      if (free?.settlementHistory && name === "get_settlement_history") {
+        try {
+          const city = typeof args.city === "string" && args.city.trim() ? args.city.trim() : undefined;
+          const date = typeof args.date === "string" && args.date.trim() ? args.date.trim() : undefined;
+          if (date && (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(`${date}T00:00:00Z`)))) return toolError("date must be YYYY-MM-DD");
+          return text(await free.settlementHistory({ city, date }));
+        } catch (e: any) {
+          return toolError(e instanceof HistoryNotFound ? `${e.message}. ${SETTLEMENT_DISCLAIMER}` : `Settlement archive unavailable right now: ${String(e?.message ?? e).slice(0, 200)}`);
         }
       }
       if (free && name === "list_temperature_markets") {

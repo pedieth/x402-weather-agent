@@ -68,7 +68,7 @@ export interface MarketDescriptor {
   brackets: MarketBracket[];
 }
 
-const MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
+export const MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
 const num = (v: unknown): number | null => {
   const n = typeof v === "string" ? Number(v) : v;
   return typeof n === "number" && Number.isFinite(n) ? n : null;
@@ -617,6 +617,12 @@ async function reportsFor(markets: MarketDescriptor[], deps: SettlementDeps): Pr
     reports.push(settlementReport(d, station, obs, now));
   }
   return { reports, skipped };
+}
+
+// Reports for markets already described (the daily settlement archive in
+// src/settlement-archive.ts uses this for finished days).
+export function settlementReports(markets: MarketDescriptor[], deps: SettlementDeps = {}) {
+  return reportsFor(markets, deps);
 }
 
 // ------------------------------------------------------------------ public API

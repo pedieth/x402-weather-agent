@@ -15,6 +15,8 @@ import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { settlementToday } from "./settlement.js";
 import { startKeepWarm } from "./keep-warm.js";
+import { UsageStats, httpUsageLoader } from "./usage.js";
+import { RAW_BASE } from "./scoreboard.js";
 
 // MiniPay used-payment list, kept on local disk so a process restart cannot
 // re-open a redeemed payment (see RedeemedStore). Default: a private .data/
@@ -29,7 +31,12 @@ const redeemedFile = process.env.MINIPAY_REDEEMED_FILE ?? (() => {
 })();
 const redeemed = new RedeemedStore(REDEEM_WINDOW_MS, MAX_REDEEMED, () => Date.now(), redeemedFile === "off" ? undefined : redeemedFile);
 
-const app = createApp({ facilitator, status: getAgentStatus, ledger: () => getLedger(), redeemed });
+// Free-route usage (/stats): counted in memory, totals saved by the scheduled
+// scoreboard job to the public scoreboard-data branch and read back here.
+const usage = new UsageStats({ load: httpUsageLoader(`${RAW_BASE}/stats/usage.json`), fileUrl: "https://github.com/pedieth/x402-weather-agent/blob/scoreboard-data/scoreboard/stats/usage.json" });
+usage.loadPersisted();
+
+const app = createApp({ facilitator, status: getAgentStatus, ledger: () => getLedger(), redeemed, usage });
 
 // Hosts like Render inject PORT and route to 0.0.0.0; bind there explicitly.
 const port = Number(process.env.PORT ?? 3000);

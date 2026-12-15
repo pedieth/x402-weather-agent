@@ -53,6 +53,10 @@ import { buildSignals, parseMarketId, activeMarketKeys, SIGNAL_DISCLAIMER, type 
 import { readScoreboard, yesterdayResult, type ScoreboardRead } from "./scoreboard.js";
 import { scoreboardHtml } from "./scoreboard-page.js";
 import { readOnchainCommit, verifyDay } from "./commit.js";
+import { UsageStats } from "./usage.js";
+import { createHistoryReader, HistoryNotFound, type HistoryQuery } from "./settlement-archive.js";
+import { ALL_MCP_TOOL_NAMES } from "./discovery.js";
+import { PAID_MCP_TOOLS } from "./mcp-paid.js";
 
 // Free routes: requests per minute per client.
 export const FREE_PER_MINUTE = 30;
@@ -290,9 +294,28 @@ export interface AppOptions {
   settlement?: typeof settlementFor;
   settlementAll?: () => ReturnType<typeof settlementToday>;
   settlementCityList?: () => ReturnType<typeof settlementCities>;
+  // Settlement archive reader (src/settlement-archive.ts). Injectable for tests.
+  settlementHistory?: (q: HistoryQuery) => Promise<unknown>;
+  // Free-route usage counter behind /stats (src/usage.ts). The hosted seller
+  // passes one that reads the saved totals; the default counts in memory.
+  usage?: UsageStats;
 }
 
-export function createApp({ facilitator, basePayments = basePaymentsEnabled(), baseFacilitator, payTo = SELLER_PAY_TO, briefing = buildBriefing, marketBrief = (city: string) => buildMarketBrief(city), signals = (only?: { city: string; date: string }) => buildSignals({}, only), scoreboard = () => readScoreboard(), status, ledger, chain, commitEnabled = process.env.COMMIT_ONCHAIN === "true", readCommit = readOnchainCommit, verify = verifyDay, redeemed = new RedeemedStore(), now = Date.now, weather = (q) => buildWeather(q), settlement = (q) => settlementFor(q), settlementAll = () => settlementToday(), settlementCityList = () => settlementCities() }: AppOptions) {
+// MCP calls are counted per tool name; only names the server knows become keys.
+const KNOWN_MCP_TOOLS = new Set<string>([...ALL_MCP_TOOL_NAMES, ...PAID_MCP_TOOLS.map((t) => t.name)]);
+export function mcpUsageKey(body: any): string {
+  const method = body?.method;
+  if (method === "tools/call") {
+    const name = body?.params?.name;
+    return typeof name === "string" && KNOWN_MCP_TOOLS.has(name) ? `mcp:${name}` : "mcp:unknown_tool";
+  }
+  if (method === "initialize" || method === "tools/list") return `mcp:${method}`;
+  return "mcp:other";
+}
+const SETTLEMENT_KEYS: Record<string, string> = { "/settlement": "settlement", "/settlement/today": "settlement/today", "/settlement/cities": "settlement/cities", "/settlement/history": "settlement/history" };
+export const settlementUsageKey = (path: string) => SETTLEMENT_KEYS[path.replace(/\/+$/, "")] ?? "settlement/other";
+
+export function createApp({ facilitator, basePayments = basePaymentsEnabled(), baseFacilitator, payTo = SELLER_PAY_TO, briefing = buildBriefing, marketBrief = (city: string) => buildMarketBrief(city), signals = (only?: { city: string; date: string }) => buildSignals({}, only), scoreboard = () => readScoreboard(), status, ledger, chain, commitEnabled = process.env.COMMIT_ONCHAIN === "true", readCommit = readOnchainCommit, verify = verifyDay, redeemed = new RedeemedStore(), now = Date.now, weather = (q) => buildWeather(q), settlement = (q) => settlementFor(q), settlementAll = () => settlementToday(), settlementCityList = () => settlementCities(), settlementHistory = createHistoryReader(), usage = new UsageStats() }: AppOptions) {
   const baseFac = basePayments ? (baseFacilitator ?? createBaseFacilitator()) : null;
   const baseOn = !!(basePayments && baseFac);
   const server = new x402ResourceServer(baseOn ? routingFacilitator(facilitator, baseFac!) : facilitator);
@@ -328,6 +351,8 @@ export function createApp({ facilitator, basePayments = basePaymentsEnabled(), b
       "GET /settlement/today": "free - settlement facts for every Polymarket highest-temperature market whose local day is today: station and rules, observed max so far, ruled-out brackets, hours left, favourite, freshness, risks (rate limited)",
       "GET /settlement?city=London&date=YYYY-MM-DD": "free - the same for one market (city, station id, or ?market=<event slug>; date defaults to the station's local today)",
       "GET /settlement/cities": "free - every city with an active Polymarket highest-temperature market",
+      "GET /settlement/history?city=London&date=YYYY-MM-DD": "free - archive of resolved markets, recorded once a day: the bracket Polymarket resolved and the station's max for that local day, and whether they agree (?date for a whole day, ?city for one city, both for one market, neither for the index)",
+      "GET /stats": "free - request counts per free route and MCP tool, 429s and distinct clients per day (no IPs stored)",
       "GET /weather?city=Lagos": "free - two-day weather for any city or ?lat=&lon= worldwide (rate limited, 30 a minute)",
       "GET /health": "free - liveness",
       "GET /terms": "free - terms of service, support and refunds",
@@ -339,7 +364,7 @@ export function createApp({ facilitator, basePayments = basePaymentsEnabled(), b
       "GET /.well-known/agent-registration.json": "free - ERC-8004 registration file for agent 10170",
       "GET /llms.txt": "free - agent-readable service summary",
       "GET /openapi.json": "free - OpenAPI schema",
-      "POST /mcp": "MCP JSON-RPC endpoint (streamable HTTP): free tools get_settlement_status, list_temperature_markets, get_weather, list-cities, sample-briefing, payment-info; x402-paid tools get_weather_briefing ($0.01) and get_market_brief ($0.03)",
+      "POST /mcp": "MCP JSON-RPC endpoint (streamable HTTP): free tools get_settlement_status, get_settlement_history, list_temperature_markets, get_weather, list-cities, sample-briefing, payment-info; x402-paid tools get_weather_briefing ($0.01) and get_market_brief ($0.03)",
       "GET /minipay": "free - Mini App page for the MiniPay wallet (pays with a plain $0.01 USDT or USDC transfer)",
       "POST /minipay/briefing": "body {tx, city} - the briefing for a verified $0.01 USDT or USDC transfer to payTo, one per transaction, within 30 minutes",
       "GET /briefing?city=NYC": `x402 payment required (${baseOn ? "$0.01 USDC on Base, or USDC or USDT on Celo" : IS_MAINNET ? "$0.01 USDC or USDT" : "$0.01 USDC"}, scheme exact)`,
@@ -432,8 +457,25 @@ export function createApp({ facilitator, basePayments = basePaymentsEnabled(), b
     rec.n += 1;
     return rec.n > 60;
   };
-  app.use("/sample", async (c, next) => (limited(c) ? c.json({ error: "rate limited, try again in a minute" }, 429) : next()));
-  app.use("/mcp", async (c, next) => (limited(c) ? c.json({ error: "rate limited, try again in a minute" }, 429) : next()));
+  // Client address as the rate limiters see it; usage only keeps a salted hash.
+  const clientOf = (c: any) => (c.req.header("x-forwarded-for") ?? "local").split(",").pop()!.trim();
+  app.use("/sample", async (c, next) => {
+    if (limited(c)) {
+      usage.record("429:sample", clientOf(c));
+      return c.json({ error: "rate limited, try again in a minute" }, 429);
+    }
+    usage.record("sample", clientOf(c));
+    return next();
+  });
+  app.use("/mcp", async (c, next) => {
+    if (limited(c)) {
+      usage.record("429:mcp", clientOf(c));
+      return c.json({ error: "rate limited, try again in a minute" }, 429);
+    }
+    return next();
+  });
+  app.use("/stats", async (c, next) => (limited(c) ? c.json({ error: "rate limited, try again in a minute" }, 429) : next()));
+  app.get("/stats", async (c) => c.json((await usage.stats()) as any, 200, { "cache-control": "public, max-age=60" }));
 
   app.get("/sample", async (c) => {
     try {
@@ -458,9 +500,23 @@ export function createApp({ facilitator, basePayments = basePaymentsEnabled(), b
     return rec.n > FREE_PER_MINUTE;
   };
   const tooMany = (c: any) => c.json({ error: "rate limited: free routes allow 30 requests a minute per client; try again in a minute", paid: "GET /briefing is the paid x402 route with no rate limit" }, 429, { "retry-after": "60" });
-  app.use("/weather", async (c, next) => (freeLimited(c) ? tooMany(c) : next()));
+  app.use("/weather", async (c, next) => {
+    if (freeLimited(c)) {
+      usage.record("429:weather", clientOf(c));
+      return tooMany(c);
+    }
+    usage.record("weather", clientOf(c));
+    return next();
+  });
   // "/settlement/*" also matches "/settlement" itself in Hono.
-  app.use("/settlement/*", async (c, next) => (freeLimited(c) ? tooMany(c) : next()));
+  app.use("/settlement/*", async (c, next) => {
+    if (freeLimited(c)) {
+      usage.record("429:settlement", clientOf(c));
+      return tooMany(c);
+    }
+    usage.record(settlementUsageKey(c.req.path), clientOf(c));
+    return next();
+  });
 
   app.get("/weather", async (c) => {
     try {
@@ -484,6 +540,18 @@ export function createApp({ facilitator, basePayments = basePaymentsEnabled(), b
       return c.json((await settlementCityList()) as any, 200, { "cache-control": "public, max-age=300" });
     } catch (e: any) {
       return c.json({ error: `market list unavailable right now (${String(e?.message ?? e).slice(0, 150)})`, disclaimer: SETTLEMENT_DISCLAIMER }, 502);
+    }
+  });
+  app.get("/settlement/history", async (c) => {
+    const city = c.req.query("city")?.trim() || undefined;
+    const date = c.req.query("date")?.trim() || undefined;
+    if (date !== undefined && (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(`${date}T00:00:00Z`)))) return c.json({ error: "date must be YYYY-MM-DD", disclaimer: SETTLEMENT_DISCLAIMER }, 400);
+    if (city !== undefined && city.length > 80) return c.json({ error: "city is too long", disclaimer: SETTLEMENT_DISCLAIMER }, 400);
+    try {
+      return c.json((await settlementHistory({ city, date })) as any, 200, { "cache-control": "public, max-age=600" });
+    } catch (e: any) {
+      if (e instanceof HistoryNotFound) return c.json({ error: e.message, index: "/settlement/history", disclaimer: SETTLEMENT_DISCLAIMER }, 404);
+      return c.json({ error: `settlement archive unavailable right now (${String(e?.message ?? e).slice(0, 150)})`, disclaimer: SETTLEMENT_DISCLAIMER }, 502);
     }
   });
   app.get("/settlement", async (c) => {
@@ -516,12 +584,19 @@ export function createApp({ facilitator, basePayments = basePaymentsEnabled(), b
   // optional GET stream is declined with 405 as the MCP spec allows.
   app.get("/mcp", (c) => c.json({ jsonrpc: "2.0", id: null, error: { code: -32000, message: "method not allowed: use POST for MCP JSON-RPC" } }, 405, { allow: "POST" }));
   app.post("/mcp", async (c) => {
-    if (Number(c.req.header("content-length") ?? 0) > 16384) return c.json({ jsonrpc: "2.0", id: null, error: { code: -32600, message: "request too large" } }, 413);
+    if (Number(c.req.header("content-length") ?? 0) > 16384) {
+      usage.record("mcp:other", clientOf(c));
+      return c.json({ jsonrpc: "2.0", id: null, error: { code: -32600, message: "request too large" } }, 413);
+    }
     let body: any;
-    try { body = await c.req.json(); } catch { return c.json({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "parse error" } }, 400); }
+    try { body = await c.req.json(); } catch {
+      usage.record("mcp:other", clientOf(c));
+      return c.json({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "parse error" } }, 400);
+    }
     if (body?.method === "notifications/initialized") return c.body(null, 202);
+    usage.record(mcpUsageKey(body), clientOf(c));
     try {
-      return c.json(await handleMcp(body, originOf(c), payTo, briefing, paidMcp, { weather, settlement, settlementAll, settlementCityList }));
+      return c.json(await handleMcp(body, originOf(c), payTo, briefing, paidMcp, { weather, settlement, settlementAll, settlementCityList, settlementHistory }));
     } catch (e: any) {
       return c.json({ jsonrpc: "2.0", id: body?.id ?? null, error: { code: -32000, message: e.message } });
     }

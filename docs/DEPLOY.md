@@ -45,6 +45,10 @@ Never change Render env vars as part of a code deploy. The session key (`AGENT_S
 
 `/scoreboard` reads `scoreboard/scoreboard.json` from the `scoreboard-data` branch, which `.github/workflows/scoreboard.yml` updates with its own `GITHUB_TOKEN` (snapshots from 12:00 UTC once a day, resolutions every 6 hours). It needs no Render env var and no repository secret. If the board looks stale, check that workflow's runs; a deploy or rollback of the web service does not touch the data. Never force-push or rewrite `scoreboard-data`: its history is the audit trail for the snapshot times.
 
+## Usage counts and the settlement archive (no deploy involved)
+
+The same scoreboard job also writes `scoreboard/settlement-history/` (resolved markets, once each) and `scoreboard/stats/usage.json` (it reads the live `GET /stats` and merges it; see docs/FREE-ROUTES.md). Counts made since the last snapshot are lost when the instance restarts, so **before a manual deploy, run the scoreboard workflow by hand** (Actions → scoreboard → Run workflow) and wait for its commit. After the deploy, `GET /stats` shows `persistence.loaded: true` once the new process has read the file back (it retries every 5 minutes if raw.githubusercontent.com does not answer).
+
 ## Continuous guards
 
 - `ci.yml` on every push/PR: build, tests (including regression tests for every fix), `npm audit`, gitleaks secret scan over the full history.
