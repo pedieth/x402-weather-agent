@@ -1,8 +1,34 @@
 {
  "date": "2026-12-16",
- "updatedAt": "2026-12-16T20:58:45.872Z",
- "count": 16,
+ "updatedAt": "2026-12-16T21:54:51.354Z",
+ "count": 22,
  "markets": [
+  {
+   "marketId": "highest-temperature-in-ankara-on-december-16-2026",
+   "city": "Ankara",
+   "citySlug": "ankara",
+   "date": "2026-12-16",
+   "url": "https://polymarket.com/event/highest-temperature-in-ankara-on-december-16-2026",
+   "settlementType": "metar",
+   "station": "LTAC",
+   "unit": "C",
+   "resolutionSource": "https://aviationweather.gov/api/data/metar?ids=LTAC&format=raw&date=2026-12-17T00:00:00Z&hours=30",
+   "winner": "4°C",
+   "resolution": "resolved",
+   "archivedAt": "2026-12-16T21:54:51.354Z",
+   "observed": {
+    "maxCelsius": 4,
+    "maxMarketValue": 4,
+    "maxAt": "2026-12-16T09:50:00.000Z",
+    "maxAtLocal": "2026-12-16T12:50",
+    "precision": "whole °C (body)",
+    "reportsCounted": 48,
+    "source": "aviationweather.gov METAR for LTAC (routine reports, SPECI excluded)"
+   },
+   "observedBracket": "4°C",
+   "agreesWithWinner": true,
+   "risks": []
+  },
   {
    "marketId": "highest-temperature-in-beijing-on-december-16-2026",
    "city": "Beijing",
@@ -134,6 +160,58 @@
    "risks": []
   },
   {
+   "marketId": "highest-temperature-in-istanbul-on-december-16-2026",
+   "city": "Istanbul",
+   "citySlug": "istanbul",
+   "date": "2026-12-16",
+   "url": "https://polymarket.com/event/highest-temperature-in-istanbul-on-december-16-2026",
+   "settlementType": "metar",
+   "station": "LTFM",
+   "unit": "C",
+   "resolutionSource": "https://aviationweather.gov/api/data/metar?ids=LTFM&format=raw&date=2026-12-17T00:00:00Z&hours=30",
+   "winner": "6°C",
+   "resolution": "resolved",
+   "archivedAt": "2026-12-16T21:54:51.354Z",
+   "observed": {
+    "maxCelsius": 6,
+    "maxMarketValue": 6,
+    "maxAt": "2026-12-15T21:20:00.000Z",
+    "maxAtLocal": "2026-12-16T00:20",
+    "precision": "whole °C (body)",
+    "reportsCounted": 48,
+    "source": "aviationweather.gov METAR for LTFM (routine reports, SPECI excluded)"
+   },
+   "observedBracket": "6°C",
+   "agreesWithWinner": true,
+   "risks": []
+  },
+  {
+   "marketId": "highest-temperature-in-jeddah-on-december-16-2026",
+   "city": "Jeddah",
+   "citySlug": "jeddah",
+   "date": "2026-12-16",
+   "url": "https://polymarket.com/event/highest-temperature-in-jeddah-on-december-16-2026",
+   "settlementType": "metar",
+   "station": "OEJN",
+   "unit": "C",
+   "resolutionSource": "https://aviationweather.gov/api/data/metar?ids=OEJN&format=raw&date=2026-12-17T00:00:00Z&hours=30",
+   "winner": "27°C",
+   "resolution": "resolved",
+   "archivedAt": "2026-12-16T21:54:51.354Z",
+   "observed": {
+    "maxCelsius": 27,
+    "maxMarketValue": 27,
+    "maxAt": "2026-12-16T09:00:00.000Z",
+    "maxAtLocal": "2026-12-16T12:00",
+    "precision": "whole °C (body)",
+    "reportsCounted": 24,
+    "source": "aviationweather.gov METAR for OEJN (routine reports, SPECI excluded)"
+   },
+   "observedBracket": "27°C",
+   "agreesWithWinner": true,
+   "risks": []
+  },
+  {
    "marketId": "highest-temperature-in-karachi-on-december-16-2026",
    "city": "Karachi",
    "citySlug": "karachi",
@@ -238,6 +316,32 @@
    "risks": []
   },
   {
+   "marketId": "highest-temperature-in-moscow-on-december-16-2026",
+   "city": "Moscow",
+   "citySlug": "moscow",
+   "date": "2026-12-16",
+   "url": "https://polymarket.com/event/highest-temperature-in-moscow-on-december-16-2026",
+   "settlementType": "metar",
+   "station": "UUWW",
+   "unit": "C",
+   "resolutionSource": "https://aviationweather.gov/api/data/metar?ids=UUWW&format=raw&date=2026-12-17T00:00:00Z&hours=30",
+   "winner": "-6°C",
+   "resolution": "resolved",
+   "archivedAt": "2026-12-16T21:54:51.354Z",
+   "observed": {
+    "maxCelsius": -6,
+    "maxMarketValue": -6,
+    "maxAt": "2026-12-15T21:00:00.000Z",
+    "maxAtLocal": "2026-12-16T00:00",
+    "precision": "whole °C (body)",
+    "reportsCounted": 48,
+    "source": "aviationweather.gov METAR for UUWW (routine reports, SPECI excluded)"
+   },
+   "observedBracket": "-6°C",
+   "agreesWithWinner": true,
+   "risks": []
+  },
+  {
    "marketId": "highest-temperature-in-qingdao-on-december-16-2026",
    "city": "Qingdao",
    "citySlug": "qingdao",
@@ -316,6 +420,32 @@
    "risks": [
     "fallback_source"
    ]
+  },
+  {
+   "marketId": "highest-temperature-in-shenzhen-on-december-16-2026",
+   "city": "Shenzhen",
+   "citySlug": "shenzhen",
+   "date": "2026-12-16",
+   "url": "https://polymarket.com/event/highest-temperature-in-shenzhen-on-december-16-2026",
+   "settlementType": "metar",
+   "station": "ZGSZ",
+   "unit": "C",
+   "resolutionSource": "https://aviationweather.gov/api/data/metar?ids=ZGSZ&format=raw&date=2026-12-16T19:00:00Z&hours=30",
+   "winner": "19°C",
+   "resolution": "resolved",
+   "archivedAt": "2026-12-16T21:54:51.354Z",
+   "observed": {
+    "maxCelsius": 19,
+    "maxMarketValue": 19,
+    "maxAt": "2026-12-15T16:00:00.000Z",
+    "maxAtLocal": "2026-12-16T00:00",
+    "precision": "whole °C (body)",
+    "reportsCounted": 48,
+    "source": "aviationweather.gov METAR for ZGSZ (routine reports, SPECI excluded)"
+   },
+   "observedBracket": "19°C",
+   "agreesWithWinner": true,
+   "risks": []
   },
   {
    "marketId": "highest-temperature-in-singapore-on-december-16-2026",
@@ -418,6 +548,32 @@
     "source": "aviationweather.gov METAR for NZWN (routine reports, SPECI excluded)"
    },
    "observedBracket": "21°C",
+   "agreesWithWinner": true,
+   "risks": []
+  },
+  {
+   "marketId": "highest-temperature-in-wuhan-on-december-16-2026",
+   "city": "Wuhan",
+   "citySlug": "wuhan",
+   "date": "2026-12-16",
+   "url": "https://polymarket.com/event/highest-temperature-in-wuhan-on-december-16-2026",
+   "settlementType": "metar",
+   "station": "ZHHH",
+   "unit": "C",
+   "resolutionSource": "https://aviationweather.gov/api/data/metar?ids=ZHHH&format=raw&date=2026-12-16T19:00:00Z&hours=30",
+   "winner": "1°C",
+   "resolution": "resolved",
+   "archivedAt": "2026-12-16T21:54:51.354Z",
+   "observed": {
+    "maxCelsius": 1,
+    "maxMarketValue": 1,
+    "maxAt": "2026-12-16T05:00:00.000Z",
+    "maxAtLocal": "2026-12-16T13:00",
+    "precision": "whole °C (body)",
+    "reportsCounted": 24,
+    "source": "aviationweather.gov METAR for ZHHH (routine reports, SPECI excluded)"
+   },
+   "observedBracket": "1°C",
    "agreesWithWinner": true,
    "risks": []
   }

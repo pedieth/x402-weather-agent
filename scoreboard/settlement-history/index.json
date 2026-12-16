@@ -1,10 +1,10 @@
 {
- "updatedAt": "2026-12-16T20:58:45.872Z",
+ "updatedAt": "2026-12-16T21:54:51.354Z",
  "dates": [
   {
    "date": "2026-12-16",
-   "count": 16,
-   "agree": 16,
+   "count": 22,
+   "agree": 22,
    "disagree": 0,
    "noObservation": 0
   },
@@ -70,8 +70,8 @@
    "city": "Ankara",
    "slug": "ankara",
    "station": "LTAC",
-   "count": 7,
-   "latest": "2026-12-15"
+   "count": 8,
+   "latest": "2026-12-16"
   },
   {
    "city": "Atlanta",
@@ -182,15 +182,15 @@
    "city": "Istanbul",
    "slug": "istanbul",
    "station": "LTFM",
-   "count": 7,
-   "latest": "2026-12-15"
+   "count": 8,
+   "latest": "2026-12-16"
   },
   {
    "city": "Jeddah",
    "slug": "jeddah",
    "station": "OEJN",
-   "count": 7,
-   "latest": "2026-12-15"
+   "count": 8,
+   "latest": "2026-12-16"
   },
   {
    "city": "Karachi",
@@ -266,8 +266,8 @@
    "city": "Moscow",
    "slug": "moscow",
    "station": "UUWW",
-   "count": 6,
-   "latest": "2026-12-15"
+   "count": 7,
+   "latest": "2026-12-16"
   },
   {
    "city": "Munich",
@@ -343,8 +343,8 @@
    "city": "Shenzhen",
    "slug": "shenzhen",
    "station": "ZGSZ",
-   "count": 6,
-   "latest": "2026-12-15"
+   "count": 7,
+   "latest": "2026-12-16"
   },
   {
    "city": "Singapore",
@@ -399,8 +399,8 @@
    "city": "Wuhan",
    "slug": "wuhan",
    "station": "ZHHH",
-   "count": 6,
-   "latest": "2026-12-15"
+   "count": 7,
+   "latest": "2026-12-16"
   }
  ],
  "method": "winner = the bracket Polymarket resolved (official result). observed = the station's highest qualifying reading for the market's local day as read by this service (routine METAR reports at the resolution station, SPECI excluded, tenths from the T-group remark, °F converted then rounded half up, as in /settlement), recorded once after the market resolved. agreesWithWinner compares the bracket holding that reading with the winner. Markets settling on Weather Underground or the Hong Kong Observatory can differ from a METAR reading.",
