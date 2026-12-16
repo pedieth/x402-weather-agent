@@ -173,5 +173,20 @@
   "winner": "3°C",
   "resolvedAt": "2026-12-16T06:46:45.530Z",
   "status": "resolved"
+ },
+ "highest-temperature-in-chicago-on-december-15-2026": {
+  "winner": "34-35°F",
+  "resolvedAt": "2026-12-16T08:28:45.661Z",
+  "status": "resolved"
+ },
+ "highest-temperature-in-houston-on-december-15-2026": {
+  "winner": "56-57°F",
+  "resolvedAt": "2026-12-16T08:28:45.661Z",
+  "status": "resolved"
+ },
+ "highest-temperature-in-denver-on-december-15-2026": {
+  "winner": "54-55°F",
+  "resolvedAt": "2026-12-16T08:28:45.661Z",
+  "status": "resolved"
  }
 }
