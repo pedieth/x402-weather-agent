@@ -188,5 +188,25 @@
   "winner": "54-55°F",
   "resolvedAt": "2026-12-16T08:28:45.661Z",
   "status": "resolved"
+ },
+ "highest-temperature-in-seattle-on-december-15-2026": {
+  "winner": "48-49°F",
+  "resolvedAt": "2026-12-16T20:58:45.872Z",
+  "status": "resolved"
+ },
+ "highest-temperature-in-los-angeles-on-december-15-2026": {
+  "winner": "74-75°F",
+  "resolvedAt": "2026-12-16T20:58:45.872Z",
+  "status": "resolved"
+ },
+ "highest-temperature-in-san-francisco-on-december-15-2026": {
+  "winner": "56-57°F",
+  "resolvedAt": "2026-12-16T20:58:45.872Z",
+  "status": "resolved"
+ },
+ "highest-temperature-in-tokyo-on-december-16-2026": {
+  "winner": "9°C",
+  "resolvedAt": "2026-12-16T20:58:45.872Z",
+  "status": "resolved"
  }
 }

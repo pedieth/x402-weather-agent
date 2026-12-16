@@ -1,7 +1,7 @@
 {
  "version": 1,
  "since": "2026-12-15T11:52:36.151Z",
- "updatedAt": "2026-12-16T08:28:45.661Z",
+ "updatedAt": "2026-12-16T20:58:45.872Z",
  "closed": {
   "totals": {
    "mcp:initialize": 40,
@@ -37,23 +37,24 @@
   "bootId": "7343d397f586092a5599b80b",
   "bootedAt": "2026-12-15T15:01:27.084Z",
   "totals": {
-   "mcp:get_market_brief": 9,
+   "mcp:get_market_brief": 14,
    "mcp:get_settlement_history": 1,
-   "mcp:get_settlement_status": 1,
-   "mcp:get_weather": 1,
-   "mcp:get_weather_briefing": 3,
-   "mcp:initialize": 380,
+   "mcp:get_settlement_status": 3,
+   "mcp:get_weather": 3,
+   "mcp:get_weather_briefing": 5,
+   "mcp:initialize": 601,
    "mcp:list_temperature_markets": 1,
-   "mcp:list-cities": 2,
-   "mcp:other": 59,
+   "mcp:list-cities": 3,
+   "mcp:other": 95,
    "mcp:sample-briefing": 1,
-   "mcp:tools/list": 258,
-   "mcp:unknown_tool": 2,
-   "sample": 2,
-   "settlement": 1,
-   "settlement/cities": 1,
-   "settlement/today": 2,
-   "weather": 4
+   "mcp:tools/list": 400,
+   "mcp:unknown_tool": 3,
+   "sample": 4,
+   "settlement": 5,
+   "settlement/cities": 5,
+   "settlement/history": 3,
+   "settlement/today": 8,
+   "weather": 9
   },
   "days": {
    "2026-12-15": {
@@ -73,22 +74,24 @@
    },
    "2026-12-16": {
     "requests": {
-     "mcp:get_market_brief": 4,
+     "mcp:get_market_brief": 9,
      "mcp:get_settlement_history": 1,
-     "mcp:get_settlement_status": 1,
-     "mcp:get_weather": 1,
-     "mcp:get_weather_briefing": 1,
-     "mcp:initialize": 210,
+     "mcp:get_settlement_status": 3,
+     "mcp:get_weather": 3,
+     "mcp:get_weather_briefing": 3,
+     "mcp:initialize": 431,
      "mcp:list_temperature_markets": 1,
-     "mcp:list-cities": 1,
-     "mcp:other": 34,
+     "mcp:list-cities": 2,
+     "mcp:other": 70,
      "mcp:sample-briefing": 1,
-     "mcp:tools/list": 148,
-     "mcp:unknown_tool": 1,
-     "settlement": 1,
-     "settlement/cities": 1,
-     "settlement/today": 1,
-     "weather": 2
+     "mcp:tools/list": 290,
+     "mcp:unknown_tool": 2,
+     "sample": 2,
+     "settlement": 5,
+     "settlement/cities": 5,
+     "settlement/history": 3,
+     "settlement/today": 7,
+     "weather": 7
     },
     "uniqueClients": 3
    }

@@ -1,10 +1,17 @@
 {
- "updatedAt": "2026-12-16T08:28:45.661Z",
+ "updatedAt": "2026-12-16T20:58:45.872Z",
  "dates": [
   {
+   "date": "2026-12-16",
+   "count": 16,
+   "agree": 16,
+   "disagree": 0,
+   "noObservation": 0
+  },
+  {
    "date": "2026-12-15",
-   "count": 46,
-   "agree": 45,
+   "count": 49,
+   "agree": 48,
    "disagree": 0,
    "noObservation": 1
   },
@@ -84,8 +91,8 @@
    "city": "Beijing",
    "slug": "beijing",
    "station": "ZBAA",
-   "count": 6,
-   "latest": "2026-12-15"
+   "count": 7,
+   "latest": "2026-12-16"
   },
   {
    "city": "Buenos Aires",
@@ -98,8 +105,8 @@
    "city": "Busan",
    "slug": "busan",
    "station": "RKPK",
-   "count": 6,
-   "latest": "2026-12-15"
+   "count": 7,
+   "latest": "2026-12-16"
   },
   {
    "city": "Cape Town",
@@ -112,8 +119,8 @@
    "city": "Chengdu",
    "slug": "chengdu",
    "station": "ZUUU",
-   "count": 6,
-   "latest": "2026-12-15"
+   "count": 7,
+   "latest": "2026-12-16"
   },
   {
    "city": "Chicago",
@@ -126,8 +133,8 @@
    "city": "Chongqing",
    "slug": "chongqing",
    "station": "ZUCK",
-   "count": 6,
-   "latest": "2026-12-15"
+   "count": 7,
+   "latest": "2026-12-16"
   },
   {
    "city": "Dallas",
@@ -147,8 +154,8 @@
    "city": "Guangzhou",
    "slug": "guangzhou",
    "station": "ZGGG",
-   "count": 6,
-   "latest": "2026-12-15"
+   "count": 7,
+   "latest": "2026-12-16"
   },
   {
    "city": "Helsinki",
@@ -189,15 +196,15 @@
    "city": "Karachi",
    "slug": "karachi",
    "station": "OPKC",
-   "count": 6,
-   "latest": "2026-12-15"
+   "count": 7,
+   "latest": "2026-12-16"
   },
   {
    "city": "Kuala Lumpur",
    "slug": "kuala-lumpur",
    "station": "WMKK",
-   "count": 6,
-   "latest": "2026-12-15"
+   "count": 7,
+   "latest": "2026-12-16"
   },
   {
    "city": "London",
@@ -210,15 +217,15 @@
    "city": "Los Angeles",
    "slug": "los-angeles",
    "station": "KLAX",
-   "count": 6,
-   "latest": "2026-12-14"
+   "count": 7,
+   "latest": "2026-12-15"
   },
   {
    "city": "Lucknow",
    "slug": "lucknow",
    "station": "VILK",
-   "count": 6,
-   "latest": "2026-12-15"
+   "count": 7,
+   "latest": "2026-12-16"
   },
   {
    "city": "Madrid",
@@ -231,8 +238,8 @@
    "city": "Manila",
    "slug": "manila",
    "station": "RPLL",
-   "count": 6,
-   "latest": "2026-12-15"
+   "count": 7,
+   "latest": "2026-12-16"
   },
   {
    "city": "Mexico City",
@@ -294,15 +301,15 @@
    "city": "Qingdao",
    "slug": "qingdao",
    "station": "ZSQD",
-   "count": 6,
-   "latest": "2026-12-15"
+   "count": 7,
+   "latest": "2026-12-16"
   },
   {
    "city": "San Francisco",
    "slug": "san-francisco",
    "station": "KSFO",
-   "count": 6,
-   "latest": "2026-12-14"
+   "count": 7,
+   "latest": "2026-12-15"
   },
   {
    "city": "Sao Paulo",
@@ -315,22 +322,22 @@
    "city": "Seattle",
    "slug": "seattle",
    "station": "KSEA",
-   "count": 6,
-   "latest": "2026-12-14"
+   "count": 7,
+   "latest": "2026-12-15"
   },
   {
    "city": "Seoul (Incheon)",
    "slug": "seoul",
    "station": "RKSI",
-   "count": 6,
-   "latest": "2026-12-15"
+   "count": 7,
+   "latest": "2026-12-16"
   },
   {
    "city": "Shanghai",
    "slug": "shanghai",
    "station": "ZSPD",
-   "count": 6,
-   "latest": "2026-12-15"
+   "count": 7,
+   "latest": "2026-12-16"
   },
   {
    "city": "Shenzhen",
@@ -343,15 +350,15 @@
    "city": "Singapore",
    "slug": "singapore",
    "station": "WSSS",
-   "count": 6,
-   "latest": "2026-12-15"
+   "count": 7,
+   "latest": "2026-12-16"
   },
   {
    "city": "Taipei",
    "slug": "taipei",
    "station": "RCSS",
-   "count": 6,
-   "latest": "2026-12-15"
+   "count": 7,
+   "latest": "2026-12-16"
   },
   {
    "city": "Tel Aviv",
@@ -364,8 +371,8 @@
    "city": "Tokyo",
    "slug": "tokyo",
    "station": "RJTT",
-   "count": 6,
-   "latest": "2026-12-15"
+   "count": 7,
+   "latest": "2026-12-16"
   },
   {
    "city": "Toronto",
@@ -385,8 +392,8 @@
    "city": "Wellington",
    "slug": "wellington",
    "station": "NZWN",
-   "count": 6,
-   "latest": "2026-12-15"
+   "count": 7,
+   "latest": "2026-12-16"
   },
   {
    "city": "Wuhan",

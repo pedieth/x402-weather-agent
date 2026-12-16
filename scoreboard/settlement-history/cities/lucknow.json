@@ -2,9 +2,35 @@
  "city": "Lucknow",
  "slug": "lucknow",
  "station": "VILK",
- "updatedAt": "2026-12-16T06:46:45.530Z",
- "count": 6,
+ "updatedAt": "2026-12-16T20:58:45.872Z",
+ "count": 7,
  "markets": [
+  {
+   "marketId": "highest-temperature-in-lucknow-on-december-16-2026",
+   "city": "Lucknow",
+   "citySlug": "lucknow",
+   "date": "2026-12-16",
+   "url": "https://polymarket.com/event/highest-temperature-in-lucknow-on-december-16-2026",
+   "settlementType": "metar",
+   "station": "VILK",
+   "unit": "C",
+   "resolutionSource": "https://aviationweather.gov/api/data/metar?ids=VILK&format=raw&date=2026-12-16T21:30:00Z&hours=30",
+   "winner": "20°C",
+   "resolution": "resolved",
+   "archivedAt": "2026-12-16T20:58:45.872Z",
+   "observed": {
+    "maxCelsius": 20,
+    "maxMarketValue": 20,
+    "maxAt": "2026-12-16T08:30:00.000Z",
+    "maxAtLocal": "2026-12-16T14:00",
+    "precision": "whole °C (body)",
+    "reportsCounted": 48,
+    "source": "aviationweather.gov METAR for VILK (routine reports, SPECI excluded)"
+   },
+   "observedBracket": "20°C",
+   "agreesWithWinner": true,
+   "risks": []
+  },
   {
    "marketId": "highest-temperature-in-lucknow-on-december-15-2026",
    "city": "Lucknow",
