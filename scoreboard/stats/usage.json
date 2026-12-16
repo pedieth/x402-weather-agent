@@ -1,14 +1,8 @@
 {
  "version": 1,
  "since": "2026-12-15T11:52:36.151Z",
- "updatedAt": "2026-12-15T13:51:02.014Z",
+ "updatedAt": "2026-12-16T06:46:45.530Z",
  "closed": {
-  "totals": {},
-  "days": {}
- },
- "current": {
-  "bootId": "16588a354c1f7b7178d1dc4a",
-  "bootedAt": "2026-12-15T11:52:36.151Z",
   "totals": {
    "mcp:initialize": 40,
    "mcp:list_temperature_markets": 1,
@@ -33,6 +27,67 @@
      "settlement": 1,
      "settlement/history": 2,
      "settlement/today": 2,
+     "weather": 2
+    },
+    "uniqueClients": 3
+   }
+  }
+ },
+ "current": {
+  "bootId": "7343d397f586092a5599b80b",
+  "bootedAt": "2026-12-15T15:01:27.084Z",
+  "totals": {
+   "mcp:get_market_brief": 9,
+   "mcp:get_settlement_history": 1,
+   "mcp:get_settlement_status": 1,
+   "mcp:get_weather": 1,
+   "mcp:get_weather_briefing": 3,
+   "mcp:initialize": 338,
+   "mcp:list_temperature_markets": 1,
+   "mcp:list-cities": 2,
+   "mcp:other": 49,
+   "mcp:sample-briefing": 1,
+   "mcp:tools/list": 230,
+   "mcp:unknown_tool": 2,
+   "sample": 2,
+   "settlement": 1,
+   "settlement/cities": 1,
+   "settlement/today": 2,
+   "weather": 4
+  },
+  "days": {
+   "2026-12-15": {
+    "requests": {
+     "mcp:get_market_brief": 5,
+     "mcp:get_weather_briefing": 2,
+     "mcp:initialize": 170,
+     "mcp:list-cities": 1,
+     "mcp:other": 25,
+     "mcp:tools/list": 110,
+     "mcp:unknown_tool": 1,
+     "sample": 2,
+     "settlement/today": 1,
+     "weather": 2
+    },
+    "uniqueClients": 7
+   },
+   "2026-12-16": {
+    "requests": {
+     "mcp:get_market_brief": 4,
+     "mcp:get_settlement_history": 1,
+     "mcp:get_settlement_status": 1,
+     "mcp:get_weather": 1,
+     "mcp:get_weather_briefing": 1,
+     "mcp:initialize": 168,
+     "mcp:list_temperature_markets": 1,
+     "mcp:list-cities": 1,
+     "mcp:other": 24,
+     "mcp:sample-briefing": 1,
+     "mcp:tools/list": 120,
+     "mcp:unknown_tool": 1,
+     "settlement": 1,
+     "settlement/cities": 1,
+     "settlement/today": 1,
      "weather": 2
     },
     "uniqueClients": 3
