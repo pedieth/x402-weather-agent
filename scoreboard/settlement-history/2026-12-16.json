@@ -1,7 +1,7 @@
 {
  "date": "2026-12-16",
- "updatedAt": "2026-12-17T05:36:51.295Z",
- "count": 36,
+ "updatedAt": "2026-12-17T12:49:56.877Z",
+ "count": 49,
  "markets": [
   {
    "marketId": "highest-temperature-in-amsterdam-on-december-16-2026",
@@ -54,6 +54,62 @@
    "observedBracket": "4°C",
    "agreesWithWinner": true,
    "risks": []
+  },
+  {
+   "marketId": "highest-temperature-in-atlanta-on-december-16-2026",
+   "city": "Atlanta",
+   "citySlug": "atlanta",
+   "date": "2026-12-16",
+   "url": "https://polymarket.com/event/highest-temperature-in-atlanta-on-december-16-2026",
+   "settlementType": "metar",
+   "station": "KATL",
+   "unit": "F",
+   "resolutionSource": "https://aviationweather.gov/api/data/metar?ids=KATL&format=raw&date=2026-12-17T08:00:00Z&hours=30",
+   "winner": "48-49°F",
+   "resolution": "resolved",
+   "archivedAt": "2026-12-17T12:49:56.877Z",
+   "observed": {
+    "maxCelsius": 8.9,
+    "maxMarketValue": 48,
+    "maxAt": "2026-12-16T18:52:00.000Z",
+    "maxAtLocal": "2026-12-16T13:52",
+    "precision": "tenths (T-group)",
+    "reportsCounted": 21,
+    "source": "aviationweather.gov METAR for KATL (routine reports, SPECI excluded)"
+   },
+   "observedBracket": "48-49°F",
+   "agreesWithWinner": true,
+   "risks": [
+    "observation_gap"
+   ]
+  },
+  {
+   "marketId": "highest-temperature-in-austin-on-december-16-2026",
+   "city": "Austin",
+   "citySlug": "austin",
+   "date": "2026-12-16",
+   "url": "https://polymarket.com/event/highest-temperature-in-austin-on-december-16-2026",
+   "settlementType": "metar",
+   "station": "KAUS",
+   "unit": "F",
+   "resolutionSource": "https://aviationweather.gov/api/data/metar?ids=KAUS&format=raw&date=2026-12-17T09:00:00Z&hours=30",
+   "winner": "68-69°F",
+   "resolution": "resolved",
+   "archivedAt": "2026-12-17T12:49:56.877Z",
+   "observed": {
+    "maxCelsius": 20.6,
+    "maxMarketValue": 69,
+    "maxAt": "2026-12-16T21:53:00.000Z",
+    "maxAtLocal": "2026-12-16T15:53",
+    "precision": "tenths (T-group)",
+    "reportsCounted": 21,
+    "source": "aviationweather.gov METAR for KAUS (routine reports, SPECI excluded)"
+   },
+   "observedBracket": "68-69°F",
+   "agreesWithWinner": true,
+   "risks": [
+    "observation_gap"
+   ]
   },
   {
    "marketId": "highest-temperature-in-beijing-on-december-16-2026",
@@ -186,6 +242,34 @@
    "risks": []
   },
   {
+   "marketId": "highest-temperature-in-chicago-on-december-16-2026",
+   "city": "Chicago",
+   "citySlug": "chicago",
+   "date": "2026-12-16",
+   "url": "https://polymarket.com/event/highest-temperature-in-chicago-on-december-16-2026",
+   "settlementType": "metar",
+   "station": "KORD",
+   "unit": "F",
+   "resolutionSource": "https://aviationweather.gov/api/data/metar?ids=KORD&format=raw&date=2026-12-17T09:00:00Z&hours=30",
+   "winner": "34-35°F",
+   "resolution": "resolved",
+   "archivedAt": "2026-12-17T12:49:56.877Z",
+   "observed": {
+    "maxCelsius": 1.1,
+    "maxMarketValue": 34,
+    "maxAt": "2026-12-16T19:51:00.000Z",
+    "maxAtLocal": "2026-12-16T13:51",
+    "precision": "tenths (T-group)",
+    "reportsCounted": 20,
+    "source": "aviationweather.gov METAR for KORD (routine reports, SPECI excluded)"
+   },
+   "observedBracket": "34-35°F",
+   "agreesWithWinner": true,
+   "risks": [
+    "observation_gap"
+   ]
+  },
+  {
    "marketId": "highest-temperature-in-chongqing-on-december-16-2026",
    "city": "Chongqing",
    "citySlug": "chongqing",
@@ -210,6 +294,62 @@
    "observedBracket": "8°C",
    "agreesWithWinner": true,
    "risks": []
+  },
+  {
+   "marketId": "highest-temperature-in-dallas-on-december-16-2026",
+   "city": "Dallas",
+   "citySlug": "dallas",
+   "date": "2026-12-16",
+   "url": "https://polymarket.com/event/highest-temperature-in-dallas-on-december-16-2026",
+   "settlementType": "metar",
+   "station": "KDAL",
+   "unit": "F",
+   "resolutionSource": "https://aviationweather.gov/api/data/metar?ids=KDAL&format=raw&date=2026-12-17T09:00:00Z&hours=30",
+   "winner": "66-67°F",
+   "resolution": "resolved",
+   "archivedAt": "2026-12-17T12:49:56.877Z",
+   "observed": {
+    "maxCelsius": 19.4,
+    "maxMarketValue": 67,
+    "maxAt": "2026-12-16T21:53:00.000Z",
+    "maxAtLocal": "2026-12-16T15:53",
+    "precision": "tenths (T-group)",
+    "reportsCounted": 21,
+    "source": "aviationweather.gov METAR for KDAL (routine reports, SPECI excluded)"
+   },
+   "observedBracket": "66-67°F",
+   "agreesWithWinner": true,
+   "risks": [
+    "observation_gap"
+   ]
+  },
+  {
+   "marketId": "highest-temperature-in-denver-on-december-16-2026",
+   "city": "Denver",
+   "citySlug": "denver",
+   "date": "2026-12-16",
+   "url": "https://polymarket.com/event/highest-temperature-in-denver-on-december-16-2026",
+   "settlementType": "metar",
+   "station": "KDEN",
+   "unit": "F",
+   "resolutionSource": "https://aviationweather.gov/api/data/metar?ids=KDEN&format=raw&date=2026-12-17T10:00:00Z&hours=30",
+   "winner": "38-39°F",
+   "resolution": "resolved",
+   "archivedAt": "2026-12-17T12:49:56.877Z",
+   "observed": {
+    "maxCelsius": 3.9,
+    "maxMarketValue": 39,
+    "maxAt": "2026-12-16T19:53:00.000Z",
+    "maxAtLocal": "2026-12-16T12:53",
+    "precision": "tenths (T-group)",
+    "reportsCounted": 21,
+    "source": "aviationweather.gov METAR for KDEN (routine reports, SPECI excluded)"
+   },
+   "observedBracket": "38-39°F",
+   "agreesWithWinner": true,
+   "risks": [
+    "observation_gap"
+   ]
   },
   {
    "marketId": "highest-temperature-in-guangzhou-on-december-16-2026",
@@ -281,6 +421,34 @@
    "agreesWithWinner": null,
    "risks": [],
    "note": "Hong Kong settles on the Observatory's Daily Extract (https://www.weather.gov.hk/en/cis/climat.htm), which this service does not read; the winner is recorded without a station reading."
+  },
+  {
+   "marketId": "highest-temperature-in-houston-on-december-16-2026",
+   "city": "Houston",
+   "citySlug": "houston",
+   "date": "2026-12-16",
+   "url": "https://polymarket.com/event/highest-temperature-in-houston-on-december-16-2026",
+   "settlementType": "metar",
+   "station": "KHOU",
+   "unit": "F",
+   "resolutionSource": "https://aviationweather.gov/api/data/metar?ids=KHOU&format=raw&date=2026-12-17T09:00:00Z&hours=30",
+   "winner": "66-67°F",
+   "resolution": "resolved",
+   "archivedAt": "2026-12-17T12:49:56.877Z",
+   "observed": {
+    "maxCelsius": 19.4,
+    "maxMarketValue": 67,
+    "maxAt": "2026-12-16T19:53:00.000Z",
+    "maxAtLocal": "2026-12-16T13:53",
+    "precision": "tenths (T-group)",
+    "reportsCounted": 21,
+    "source": "aviationweather.gov METAR for KHOU (routine reports, SPECI excluded)"
+   },
+   "observedBracket": "66-67°F",
+   "agreesWithWinner": true,
+   "risks": [
+    "observation_gap"
+   ]
   },
   {
    "marketId": "highest-temperature-in-istanbul-on-december-16-2026",
@@ -413,6 +581,34 @@
    "risks": []
   },
   {
+   "marketId": "highest-temperature-in-los-angeles-on-december-16-2026",
+   "city": "Los Angeles",
+   "citySlug": "los-angeles",
+   "date": "2026-12-16",
+   "url": "https://polymarket.com/event/highest-temperature-in-los-angeles-on-december-16-2026",
+   "settlementType": "metar",
+   "station": "KLAX",
+   "unit": "F",
+   "resolutionSource": "https://aviationweather.gov/api/data/metar?ids=KLAX&format=raw&date=2026-12-17T11:00:00Z&hours=30",
+   "winner": "76-77°F",
+   "resolution": "resolved",
+   "archivedAt": "2026-12-17T12:49:56.877Z",
+   "observed": {
+    "maxCelsius": 24.4,
+    "maxMarketValue": 76,
+    "maxAt": "2026-12-16T20:53:00.000Z",
+    "maxAtLocal": "2026-12-16T12:53",
+    "precision": "tenths (T-group)",
+    "reportsCounted": 21,
+    "source": "aviationweather.gov METAR for KLAX (routine reports, SPECI excluded)"
+   },
+   "observedBracket": "76-77°F",
+   "agreesWithWinner": true,
+   "risks": [
+    "observation_gap"
+   ]
+  },
+  {
    "marketId": "highest-temperature-in-lucknow-on-december-16-2026",
    "city": "Lucknow",
    "citySlug": "lucknow",
@@ -489,6 +685,62 @@
    "observedBracket": "31°C",
    "agreesWithWinner": true,
    "risks": []
+  },
+  {
+   "marketId": "highest-temperature-in-mexico-city-on-december-16-2026",
+   "city": "Mexico City",
+   "citySlug": "mexico-city",
+   "date": "2026-12-16",
+   "url": "https://polymarket.com/event/highest-temperature-in-mexico-city-on-december-16-2026",
+   "settlementType": "metar",
+   "station": "MMMX",
+   "unit": "C",
+   "resolutionSource": "https://aviationweather.gov/api/data/metar?ids=MMMX&format=raw&date=2026-12-17T09:00:00Z&hours=30",
+   "winner": "25°C",
+   "resolution": "resolved",
+   "archivedAt": "2026-12-17T12:49:56.877Z",
+   "observed": {
+    "maxCelsius": 25,
+    "maxMarketValue": 25,
+    "maxAt": "2026-12-16T20:45:00.000Z",
+    "maxAtLocal": "2026-12-16T14:45",
+    "precision": "whole °C (body)",
+    "reportsCounted": 23,
+    "source": "aviationweather.gov METAR for MMMX (routine reports, SPECI excluded)"
+   },
+   "observedBracket": "25°C",
+   "agreesWithWinner": true,
+   "risks": [
+    "observation_gap"
+   ]
+  },
+  {
+   "marketId": "highest-temperature-in-miami-on-december-16-2026",
+   "city": "Miami",
+   "citySlug": "miami",
+   "date": "2026-12-16",
+   "url": "https://polymarket.com/event/highest-temperature-in-miami-on-december-16-2026",
+   "settlementType": "metar",
+   "station": "KMIA",
+   "unit": "F",
+   "resolutionSource": "https://aviationweather.gov/api/data/metar?ids=KMIA&format=raw&date=2026-12-17T08:00:00Z&hours=30",
+   "winner": "72-73°F",
+   "resolution": "resolved",
+   "archivedAt": "2026-12-17T12:49:56.877Z",
+   "observed": {
+    "maxCelsius": 22.8,
+    "maxMarketValue": 73,
+    "maxAt": "2026-12-17T01:53:00.000Z",
+    "maxAtLocal": "2026-12-16T20:53",
+    "precision": "tenths (T-group)",
+    "reportsCounted": 21,
+    "source": "aviationweather.gov METAR for KMIA (routine reports, SPECI excluded)"
+   },
+   "observedBracket": "72-73°F",
+   "agreesWithWinner": true,
+   "risks": [
+    "observation_gap"
+   ]
   },
   {
    "marketId": "highest-temperature-in-milan-on-december-16-2026",
@@ -569,6 +821,60 @@
    "risks": []
   },
   {
+   "marketId": "highest-temperature-in-nyc-on-december-16-2026",
+   "city": "NYC",
+   "citySlug": "nyc",
+   "date": "2026-12-16",
+   "url": "https://polymarket.com/event/highest-temperature-in-nyc-on-december-16-2026",
+   "settlementType": "metar",
+   "station": "KLGA",
+   "unit": "F",
+   "resolutionSource": "https://aviationweather.gov/api/data/metar?ids=KLGA&format=raw&date=2026-12-17T08:00:00Z&hours=30",
+   "winner": "52-53°F",
+   "resolution": "resolved",
+   "archivedAt": "2026-12-17T12:49:56.877Z",
+   "observed": {
+    "maxCelsius": 11.7,
+    "maxMarketValue": 53,
+    "maxAt": "2026-12-16T05:51:00.000Z",
+    "maxAtLocal": "2026-12-16T00:51",
+    "precision": "tenths (T-group)",
+    "reportsCounted": 20,
+    "source": "aviationweather.gov METAR for KLGA (routine reports, SPECI excluded)"
+   },
+   "observedBracket": "52-53°F",
+   "agreesWithWinner": true,
+   "risks": [
+    "observation_gap"
+   ]
+  },
+  {
+   "marketId": "highest-temperature-in-panama-city-on-december-16-2026",
+   "city": "Panama City",
+   "citySlug": "panama-city",
+   "date": "2026-12-16",
+   "url": "https://polymarket.com/event/highest-temperature-in-panama-city-on-december-16-2026",
+   "settlementType": "metar",
+   "station": "MPMG",
+   "unit": "C",
+   "resolutionSource": "https://aviationweather.gov/api/data/metar?ids=MPMG&format=raw&date=2026-12-17T08:00:00Z&hours=30",
+   "winner": "33°C",
+   "resolution": "resolved",
+   "archivedAt": "2026-12-17T12:49:56.877Z",
+   "observed": {
+    "maxCelsius": 33,
+    "maxMarketValue": 33,
+    "maxAt": "2026-12-16T16:00:00.000Z",
+    "maxAtLocal": "2026-12-16T11:00",
+    "precision": "whole °C (body)",
+    "reportsCounted": 24,
+    "source": "aviationweather.gov METAR for MPMG (routine reports, SPECI excluded)"
+   },
+   "observedBracket": "33°C",
+   "agreesWithWinner": true,
+   "risks": []
+  },
+  {
    "marketId": "highest-temperature-in-paris-on-december-16-2026",
    "city": "Paris",
    "citySlug": "paris",
@@ -621,6 +927,34 @@
    "risks": []
   },
   {
+   "marketId": "highest-temperature-in-san-francisco-on-december-16-2026",
+   "city": "San Francisco",
+   "citySlug": "san-francisco",
+   "date": "2026-12-16",
+   "url": "https://polymarket.com/event/highest-temperature-in-san-francisco-on-december-16-2026",
+   "settlementType": "metar",
+   "station": "KSFO",
+   "unit": "F",
+   "resolutionSource": "https://aviationweather.gov/api/data/metar?ids=KSFO&format=raw&date=2026-12-17T11:00:00Z&hours=30",
+   "winner": "56-57°F",
+   "resolution": "resolved",
+   "archivedAt": "2026-12-17T12:49:56.877Z",
+   "observed": {
+    "maxCelsius": 13.3,
+    "maxMarketValue": 56,
+    "maxAt": "2026-12-16T21:56:00.000Z",
+    "maxAtLocal": "2026-12-16T13:56",
+    "precision": "tenths (T-group)",
+    "reportsCounted": 21,
+    "source": "aviationweather.gov METAR for KSFO (routine reports, SPECI excluded)"
+   },
+   "observedBracket": "56-57°F",
+   "agreesWithWinner": true,
+   "risks": [
+    "observation_gap"
+   ]
+  },
+  {
    "marketId": "highest-temperature-in-sao-paulo-on-december-16-2026",
    "city": "Sao Paulo",
    "citySlug": "sao-paulo",
@@ -645,6 +979,34 @@
    "observedBracket": "25°C",
    "agreesWithWinner": true,
    "risks": []
+  },
+  {
+   "marketId": "highest-temperature-in-seattle-on-december-16-2026",
+   "city": "Seattle",
+   "citySlug": "seattle",
+   "date": "2026-12-16",
+   "url": "https://polymarket.com/event/highest-temperature-in-seattle-on-december-16-2026",
+   "settlementType": "metar",
+   "station": "KSEA",
+   "unit": "F",
+   "resolutionSource": "https://aviationweather.gov/api/data/metar?ids=KSEA&format=raw&date=2026-12-17T11:00:00Z&hours=30",
+   "winner": "44-45°F",
+   "resolution": "resolved",
+   "archivedAt": "2026-12-17T12:49:56.877Z",
+   "observed": {
+    "maxCelsius": 6.7,
+    "maxMarketValue": 44,
+    "maxAt": "2026-12-17T01:53:00.000Z",
+    "maxAtLocal": "2026-12-16T17:53",
+    "precision": "tenths (T-group)",
+    "reportsCounted": 21,
+    "source": "aviationweather.gov METAR for KSEA (routine reports, SPECI excluded)"
+   },
+   "observedBracket": "44-45°F",
+   "agreesWithWinner": true,
+   "risks": [
+    "observation_gap"
+   ]
   },
   {
    "marketId": "highest-temperature-in-seoul-on-december-16-2026",

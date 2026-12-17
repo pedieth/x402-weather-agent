@@ -2,9 +2,37 @@
  "city": "Houston",
  "slug": "houston",
  "station": "KHOU",
- "updatedAt": "2026-12-16T08:28:45.661Z",
- "count": 7,
+ "updatedAt": "2026-12-17T12:49:56.877Z",
+ "count": 8,
  "markets": [
+  {
+   "marketId": "highest-temperature-in-houston-on-december-16-2026",
+   "city": "Houston",
+   "citySlug": "houston",
+   "date": "2026-12-16",
+   "url": "https://polymarket.com/event/highest-temperature-in-houston-on-december-16-2026",
+   "settlementType": "metar",
+   "station": "KHOU",
+   "unit": "F",
+   "resolutionSource": "https://aviationweather.gov/api/data/metar?ids=KHOU&format=raw&date=2026-12-17T09:00:00Z&hours=30",
+   "winner": "66-67°F",
+   "resolution": "resolved",
+   "archivedAt": "2026-12-17T12:49:56.877Z",
+   "observed": {
+    "maxCelsius": 19.4,
+    "maxMarketValue": 67,
+    "maxAt": "2026-12-16T19:53:00.000Z",
+    "maxAtLocal": "2026-12-16T13:53",
+    "precision": "tenths (T-group)",
+    "reportsCounted": 21,
+    "source": "aviationweather.gov METAR for KHOU (routine reports, SPECI excluded)"
+   },
+   "observedBracket": "66-67°F",
+   "agreesWithWinner": true,
+   "risks": [
+    "observation_gap"
+   ]
+  },
   {
    "marketId": "highest-temperature-in-houston-on-december-15-2026",
    "city": "Houston",

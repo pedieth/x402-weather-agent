@@ -2,9 +2,37 @@
  "city": "Miami",
  "slug": "miami",
  "station": "KMIA",
- "updatedAt": "2026-12-16T06:46:45.530Z",
- "count": 7,
+ "updatedAt": "2026-12-17T12:49:56.877Z",
+ "count": 8,
  "markets": [
+  {
+   "marketId": "highest-temperature-in-miami-on-december-16-2026",
+   "city": "Miami",
+   "citySlug": "miami",
+   "date": "2026-12-16",
+   "url": "https://polymarket.com/event/highest-temperature-in-miami-on-december-16-2026",
+   "settlementType": "metar",
+   "station": "KMIA",
+   "unit": "F",
+   "resolutionSource": "https://aviationweather.gov/api/data/metar?ids=KMIA&format=raw&date=2026-12-17T08:00:00Z&hours=30",
+   "winner": "72-73°F",
+   "resolution": "resolved",
+   "archivedAt": "2026-12-17T12:49:56.877Z",
+   "observed": {
+    "maxCelsius": 22.8,
+    "maxMarketValue": 73,
+    "maxAt": "2026-12-17T01:53:00.000Z",
+    "maxAtLocal": "2026-12-16T20:53",
+    "precision": "tenths (T-group)",
+    "reportsCounted": 21,
+    "source": "aviationweather.gov METAR for KMIA (routine reports, SPECI excluded)"
+   },
+   "observedBracket": "72-73°F",
+   "agreesWithWinner": true,
+   "risks": [
+    "observation_gap"
+   ]
+  },
   {
    "marketId": "highest-temperature-in-miami-on-december-15-2026",
    "city": "Miami",

@@ -1,0 +1,35 @@
+{
+ "date": "2026-12-17",
+ "updatedAt": "2026-12-17T12:49:56.877Z",
+ "count": 1,
+ "markets": [
+  {
+   "marketId": "highest-temperature-in-wellington-on-december-17-2026",
+   "city": "Wellington",
+   "citySlug": "wellington",
+   "date": "2026-12-17",
+   "url": "https://polymarket.com/event/highest-temperature-in-wellington-on-december-17-2026",
+   "settlementType": "metar",
+   "station": "NZWN",
+   "unit": "C",
+   "resolutionSource": "https://aviationweather.gov/api/data/metar?ids=NZWN&format=raw&date=2026-12-17T14:00:00Z&hours=30",
+   "winner": "19°C",
+   "resolution": "resolved",
+   "archivedAt": "2026-12-17T12:49:56.877Z",
+   "observed": {
+    "maxCelsius": 19,
+    "maxMarketValue": 19,
+    "maxAt": "2026-12-17T01:30:00.000Z",
+    "maxAtLocal": "2026-12-17T14:30",
+    "precision": "whole °C (body)",
+    "reportsCounted": 48,
+    "source": "aviationweather.gov METAR for NZWN (routine reports, SPECI excluded)"
+   },
+   "observedBracket": "19°C",
+   "agreesWithWinner": true,
+   "risks": []
+  }
+ ],
+ "method": "winner = the bracket Polymarket resolved (official result). observed = the station's highest qualifying reading for the market's local day as read by this service (routine METAR reports at the resolution station, SPECI excluded, tenths from the T-group remark, °F converted then rounded half up, as in /settlement), recorded once after the market resolved. agreesWithWinner compares the bracket holding that reading with the winner. Markets settling on Weather Underground or the Hong Kong Observatory can differ from a METAR reading.",
+ "disclaimer": "Informational only, not financial advice. Not affiliated with Polymarket. Observations are provisional and can be corrected; each market resolves on its own rules and resolution source (see settlement.resolutionSource)."
+}
