@@ -1,7 +1,7 @@
 {
  "version": 1,
  "since": "2026-12-15T11:52:36.151Z",
- "updatedAt": "2026-12-16T21:54:51.354Z",
+ "updatedAt": "2026-12-17T05:36:51.295Z",
  "closed": {
   "totals": {
    "mcp:initialize": 40,
@@ -37,24 +37,24 @@
   "bootId": "7343d397f586092a5599b80b",
   "bootedAt": "2026-12-15T15:01:27.084Z",
   "totals": {
-   "mcp:get_market_brief": 14,
+   "mcp:get_market_brief": 15,
    "mcp:get_settlement_history": 1,
    "mcp:get_settlement_status": 3,
-   "mcp:get_weather": 3,
+   "mcp:get_weather": 4,
    "mcp:get_weather_briefing": 5,
-   "mcp:initialize": 619,
-   "mcp:list_temperature_markets": 1,
-   "mcp:list-cities": 3,
-   "mcp:other": 97,
+   "mcp:initialize": 758,
+   "mcp:list_temperature_markets": 2,
+   "mcp:list-cities": 4,
+   "mcp:other": 114,
    "mcp:sample-briefing": 1,
-   "mcp:tools/list": 414,
-   "mcp:unknown_tool": 3,
+   "mcp:tools/list": 492,
+   "mcp:unknown_tool": 4,
    "sample": 4,
    "settlement": 5,
    "settlement/cities": 5,
    "settlement/history": 3,
-   "settlement/today": 8,
-   "weather": 9
+   "settlement/today": 9,
+   "weather": 11
   },
   "days": {
    "2026-12-15": {
@@ -77,14 +77,14 @@
      "mcp:get_market_brief": 9,
      "mcp:get_settlement_history": 1,
      "mcp:get_settlement_status": 3,
-     "mcp:get_weather": 3,
+     "mcp:get_weather": 4,
      "mcp:get_weather_briefing": 3,
-     "mcp:initialize": 449,
-     "mcp:list_temperature_markets": 1,
-     "mcp:list-cities": 2,
-     "mcp:other": 72,
+     "mcp:initialize": 489,
+     "mcp:list_temperature_markets": 2,
+     "mcp:list-cities": 3,
+     "mcp:other": 78,
      "mcp:sample-briefing": 1,
-     "mcp:tools/list": 304,
+     "mcp:tools/list": 323,
      "mcp:unknown_tool": 2,
      "sample": 2,
      "settlement": 5,
@@ -92,6 +92,18 @@
      "settlement/history": 3,
      "settlement/today": 7,
      "weather": 7
+    },
+    "uniqueClients": 3
+   },
+   "2026-12-17": {
+    "requests": {
+     "mcp:get_market_brief": 1,
+     "mcp:initialize": 99,
+     "mcp:other": 11,
+     "mcp:tools/list": 59,
+     "mcp:unknown_tool": 1,
+     "settlement/today": 1,
+     "weather": 2
     },
     "uniqueClients": 3
    }
