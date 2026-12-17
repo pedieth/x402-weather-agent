@@ -2,9 +2,35 @@
  "city": "Wuhan",
  "slug": "wuhan",
  "station": "ZHHH",
- "updatedAt": "2026-12-16T21:54:51.354Z",
- "count": 7,
+ "updatedAt": "2026-12-17T18:37:14.841Z",
+ "count": 8,
  "markets": [
+  {
+   "marketId": "highest-temperature-in-wuhan-on-december-17-2026",
+   "city": "Wuhan",
+   "citySlug": "wuhan",
+   "date": "2026-12-17",
+   "url": "https://polymarket.com/event/highest-temperature-in-wuhan-on-december-17-2026",
+   "settlementType": "metar",
+   "station": "ZHHH",
+   "unit": "C",
+   "resolutionSource": "https://aviationweather.gov/api/data/metar?ids=ZHHH&format=raw&date=2026-12-17T19:00:00Z&hours=30",
+   "winner": "3°C",
+   "resolution": "resolved",
+   "archivedAt": "2026-12-17T18:37:14.841Z",
+   "observed": {
+    "maxCelsius": 3,
+    "maxMarketValue": 3,
+    "maxAt": "2026-12-17T06:00:00.000Z",
+    "maxAtLocal": "2026-12-17T14:00",
+    "precision": "whole °C (body)",
+    "reportsCounted": 24,
+    "source": "aviationweather.gov METAR for ZHHH (routine reports, SPECI excluded)"
+   },
+   "observedBracket": "3°C",
+   "agreesWithWinner": true,
+   "risks": []
+  },
   {
    "marketId": "highest-temperature-in-wuhan-on-december-16-2026",
    "city": "Wuhan",

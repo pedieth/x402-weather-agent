@@ -2,9 +2,35 @@
  "city": "Singapore",
  "slug": "singapore",
  "station": "WSSS",
- "updatedAt": "2026-12-16T20:58:45.872Z",
- "count": 7,
+ "updatedAt": "2026-12-17T18:37:14.841Z",
+ "count": 8,
  "markets": [
+  {
+   "marketId": "highest-temperature-in-singapore-on-december-17-2026",
+   "city": "Singapore",
+   "citySlug": "singapore",
+   "date": "2026-12-17",
+   "url": "https://polymarket.com/event/highest-temperature-in-singapore-on-december-17-2026",
+   "settlementType": "metar",
+   "station": "WSSS",
+   "unit": "C",
+   "resolutionSource": "https://aviationweather.gov/api/data/metar?ids=WSSS&format=raw&date=2026-12-17T19:00:00Z&hours=30",
+   "winner": "28°C",
+   "resolution": "resolved",
+   "archivedAt": "2026-12-17T18:37:14.841Z",
+   "observed": {
+    "maxCelsius": 28,
+    "maxMarketValue": 28,
+    "maxAt": "2026-12-17T03:00:00.000Z",
+    "maxAtLocal": "2026-12-17T11:00",
+    "precision": "whole °C (body)",
+    "reportsCounted": 48,
+    "source": "aviationweather.gov METAR for WSSS (routine reports, SPECI excluded)"
+   },
+   "observedBracket": "28°C",
+   "agreesWithWinner": true,
+   "risks": []
+  },
   {
    "marketId": "highest-temperature-in-singapore-on-december-16-2026",
    "city": "Singapore",
