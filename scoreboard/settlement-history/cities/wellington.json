@@ -2,9 +2,35 @@
  "city": "Wellington",
  "slug": "wellington",
  "station": "NZWN",
- "updatedAt": "2026-12-17T12:49:56.877Z",
- "count": 8,
+ "updatedAt": "2026-12-18T12:28:45.316Z",
+ "count": 9,
  "markets": [
+  {
+   "marketId": "highest-temperature-in-wellington-on-december-18-2026",
+   "city": "Wellington",
+   "citySlug": "wellington",
+   "date": "2026-12-18",
+   "url": "https://polymarket.com/event/highest-temperature-in-wellington-on-december-18-2026",
+   "settlementType": "metar",
+   "station": "NZWN",
+   "unit": "C",
+   "resolutionSource": "https://aviationweather.gov/api/data/metar?ids=NZWN&format=raw&date=2026-12-18T14:00:00Z&hours=30",
+   "winner": "20°C",
+   "resolution": "resolved",
+   "archivedAt": "2026-12-18T12:28:45.316Z",
+   "observed": {
+    "maxCelsius": 20,
+    "maxMarketValue": 20,
+    "maxAt": "2026-12-18T00:00:00.000Z",
+    "maxAtLocal": "2026-12-18T13:00",
+    "precision": "whole °C (body)",
+    "reportsCounted": 48,
+    "source": "aviationweather.gov METAR for NZWN (routine reports, SPECI excluded)"
+   },
+   "observedBracket": "20°C",
+   "agreesWithWinner": true,
+   "risks": []
+  },
   {
    "marketId": "highest-temperature-in-wellington-on-december-17-2026",
    "city": "Wellington",
