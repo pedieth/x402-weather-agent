@@ -1,10 +1,10 @@
 {
- "updatedAt": "2026-12-18T18:21:28.240Z",
+ "updatedAt": "2026-12-18T21:50:24.919Z",
  "dates": [
   {
    "date": "2026-12-18",
-   "count": 16,
-   "agree": 16,
+   "count": 22,
+   "agree": 22,
    "disagree": 0,
    "noObservation": 0
   },
@@ -84,8 +84,8 @@
    "city": "Ankara",
    "slug": "ankara",
    "station": "LTAC",
-   "count": 9,
-   "latest": "2026-12-17"
+   "count": 10,
+   "latest": "2026-12-18"
   },
   {
    "city": "Atlanta",
@@ -196,22 +196,22 @@
    "city": "Istanbul",
    "slug": "istanbul",
    "station": "LTFM",
-   "count": 9,
-   "latest": "2026-12-17"
+   "count": 10,
+   "latest": "2026-12-18"
   },
   {
    "city": "Jeddah",
    "slug": "jeddah",
    "station": "OEJN",
-   "count": 9,
-   "latest": "2026-12-17"
+   "count": 10,
+   "latest": "2026-12-18"
   },
   {
    "city": "Karachi",
    "slug": "karachi",
    "station": "OPKC",
-   "count": 8,
-   "latest": "2026-12-17"
+   "count": 9,
+   "latest": "2026-12-18"
   },
   {
    "city": "Kuala Lumpur",
@@ -238,8 +238,8 @@
    "city": "Lucknow",
    "slug": "lucknow",
    "station": "VILK",
-   "count": 8,
-   "latest": "2026-12-17"
+   "count": 9,
+   "latest": "2026-12-18"
   },
   {
    "city": "Madrid",
@@ -280,8 +280,8 @@
    "city": "Moscow",
    "slug": "moscow",
    "station": "UUWW",
-   "count": 8,
-   "latest": "2026-12-17"
+   "count": 9,
+   "latest": "2026-12-18"
   },
   {
    "city": "Munich",

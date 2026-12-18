@@ -2,9 +2,35 @@
  "city": "Ankara",
  "slug": "ankara",
  "station": "LTAC",
- "updatedAt": "2026-12-17T21:57:41.172Z",
- "count": 9,
+ "updatedAt": "2026-12-18T21:50:24.919Z",
+ "count": 10,
  "markets": [
+  {
+   "marketId": "highest-temperature-in-ankara-on-december-18-2026",
+   "city": "Ankara",
+   "citySlug": "ankara",
+   "date": "2026-12-18",
+   "url": "https://polymarket.com/event/highest-temperature-in-ankara-on-december-18-2026",
+   "settlementType": "metar",
+   "station": "LTAC",
+   "unit": "C",
+   "resolutionSource": "https://aviationweather.gov/api/data/metar?ids=LTAC&format=raw&date=2026-12-19T00:00:00Z&hours=30",
+   "winner": "5°C",
+   "resolution": "resolved",
+   "archivedAt": "2026-12-18T21:50:24.919Z",
+   "observed": {
+    "maxCelsius": 5,
+    "maxMarketValue": 5,
+    "maxAt": "2026-12-18T12:50:00.000Z",
+    "maxAtLocal": "2026-12-18T15:50",
+    "precision": "whole °C (body)",
+    "reportsCounted": 48,
+    "source": "aviationweather.gov METAR for LTAC (routine reports, SPECI excluded)"
+   },
+   "observedBracket": "5°C",
+   "agreesWithWinner": true,
+   "risks": []
+  },
   {
    "marketId": "highest-temperature-in-ankara-on-december-17-2026",
    "city": "Ankara",
