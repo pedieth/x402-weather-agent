@@ -1,13 +1,13 @@
 {
- "updatedAt": "2026-12-18T12:28:45.316Z",
+ "updatedAt": "2026-12-18T18:21:28.240Z",
  "model": "station-blend-gauss-v2",
  "scoring": "Multi-category Brier score per market: sum over outcomes of (p - o)^2, 0 is perfect, 2 is worst; lower is better. Market probability = YES prices normalised to sum 1, at the same snapshot time as the agent's.",
  "totals": {
-  "markets": 69,
-  "agentBrier": 0.7256,
-  "marketBrier": 0.4691,
+  "markets": 70,
+  "agentBrier": 0.7274,
+  "marketBrier": 0.4713,
   "agentWins": 11,
-  "marketWins": 58,
+  "marketWins": 59,
   "ties": 0,
   "agentFavoriteHits": 26,
   "marketFavoriteHits": 42
@@ -23,14 +23,22 @@
   },
   {
    "model": "station-blend-gauss-v2",
-   "markets": 28,
-   "agentBrier": 0.7529,
-   "marketBrier": 0.4715,
+   "markets": 29,
+   "agentBrier": 0.7564,
+   "marketBrier": 0.4766,
    "agentWins": 6,
-   "marketWins": 22
+   "marketWins": 23
   }
  ],
  "days": [
+  {
+   "date": "2026-12-18",
+   "markets": 1,
+   "agentBrier": 0.8529,
+   "marketBrier": 0.6188,
+   "agentWins": 0,
+   "marketWins": 1
+  },
   {
    "date": "2026-12-17",
    "markets": 14,
@@ -73,6 +81,23 @@
   }
  ],
  "resolved": [
+  {
+   "marketId": "highest-temperature-in-tokyo-on-december-18-2026",
+   "city": "Tokyo",
+   "date": "2026-12-18",
+   "snapshotDay": "2026-12-17",
+   "takenAt": "2026-12-17T12:49:56.877Z",
+   "leadHours": 26.2,
+   "winner": "16°C",
+   "agentProbability": 0.1603,
+   "marketProbability": 0.3343,
+   "agentBrier": 0.8529,
+   "marketBrier": 0.6188,
+   "agentFavorite": "14°C",
+   "marketFavorite": "17°C",
+   "better": "market",
+   "model": "station-blend-gauss-v2"
+  },
   {
    "marketId": "highest-temperature-in-atlanta-on-december-17-2026",
    "city": "Atlanta",
@@ -1248,12 +1273,6 @@
   }
  ],
  "pending": [
-  {
-   "marketId": "highest-temperature-in-tokyo-on-december-18-2026",
-   "date": "2026-12-18",
-   "snapshotDay": "2026-12-17",
-   "closesAt": "2026-12-18T15:00:00.000Z"
-  },
   {
    "marketId": "highest-temperature-in-istanbul-on-december-18-2026",
    "date": "2026-12-18",

@@ -2,9 +2,35 @@
  "city": "Taipei",
  "slug": "taipei",
  "station": "RCSS",
- "updatedAt": "2026-12-17T18:37:14.841Z",
- "count": 8,
+ "updatedAt": "2026-12-18T18:21:28.240Z",
+ "count": 9,
  "markets": [
+  {
+   "marketId": "highest-temperature-in-taipei-on-december-18-2026",
+   "city": "Taipei",
+   "citySlug": "taipei",
+   "date": "2026-12-18",
+   "url": "https://polymarket.com/event/highest-temperature-in-taipei-on-december-18-2026",
+   "settlementType": "metar",
+   "station": "RCSS",
+   "unit": "C",
+   "resolutionSource": "https://aviationweather.gov/api/data/metar?ids=RCSS&format=raw&date=2026-12-18T19:00:00Z&hours=30",
+   "winner": "30°C",
+   "resolution": "resolved",
+   "archivedAt": "2026-12-18T18:21:28.240Z",
+   "observed": {
+    "maxCelsius": 30,
+    "maxMarketValue": 30,
+    "maxAt": "2026-12-18T06:00:00.000Z",
+    "maxAtLocal": "2026-12-18T14:00",
+    "precision": "whole °C (body)",
+    "reportsCounted": 42,
+    "source": "aviationweather.gov METAR for RCSS (routine reports, SPECI excluded)"
+   },
+   "observedBracket": "30°C",
+   "agreesWithWinner": true,
+   "risks": []
+  },
   {
    "marketId": "highest-temperature-in-taipei-on-december-17-2026",
    "city": "Taipei",
