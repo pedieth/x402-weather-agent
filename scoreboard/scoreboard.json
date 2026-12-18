@@ -1,16 +1,16 @@
 {
- "updatedAt": "2026-12-17T21:57:41.172Z",
+ "updatedAt": "2026-12-18T05:00:28.146Z",
  "model": "station-blend-gauss-v2",
  "scoring": "Multi-category Brier score per market: sum over outcomes of (p - o)^2, 0 is perfect, 2 is worst; lower is better. Market probability = YES prices normalised to sum 1, at the same snapshot time as the agent's.",
  "totals": {
-  "markets": 57,
-  "agentBrier": 0.7227,
-  "marketBrier": 0.4752,
+  "markets": 59,
+  "agentBrier": 0.7243,
+  "marketBrier": 0.4671,
   "agentWins": 8,
-  "marketWins": 49,
+  "marketWins": 51,
   "ties": 0,
   "agentFavoriteHits": 22,
-  "marketFavoriteHits": 35
+  "marketFavoriteHits": 37
  },
  "byModel": [
   {
@@ -23,21 +23,21 @@
   },
   {
    "model": "station-blend-gauss-v2",
-   "markets": 16,
-   "agentBrier": 0.7629,
-   "marketBrier": 0.4948,
+   "markets": 18,
+   "agentBrier": 0.7636,
+   "marketBrier": 0.4662,
    "agentWins": 3,
-   "marketWins": 13
+   "marketWins": 15
   }
  ],
  "days": [
   {
    "date": "2026-12-17",
-   "markets": 2,
-   "agentBrier": 0.4356,
-   "marketBrier": 0.4708,
+   "markets": 4,
+   "agentBrier": 0.6025,
+   "marketBrier": 0.3539,
    "agentWins": 1,
-   "marketWins": 1
+   "marketWins": 3
   },
   {
    "date": "2026-12-16",
@@ -87,6 +87,40 @@
    "marketBrier": 0.6573,
    "agentFavorite": "9°C",
    "marketFavorite": "10°C",
+   "better": "market",
+   "model": "station-blend-gauss-v2"
+  },
+  {
+   "marketId": "highest-temperature-in-london-on-december-17-2026",
+   "city": "London",
+   "date": "2026-12-17",
+   "snapshotDay": "2026-12-16",
+   "takenAt": "2026-12-16T20:58:45.872Z",
+   "leadHours": 27,
+   "winner": "11°C",
+   "agentProbability": 0.1869,
+   "marketProbability": 0.6463,
+   "agentBrier": 0.7997,
+   "marketBrier": 0.2286,
+   "agentFavorite": "10°C",
+   "marketFavorite": "11°C",
+   "better": "market",
+   "model": "station-blend-gauss-v2"
+  },
+  {
+   "marketId": "highest-temperature-in-paris-on-december-17-2026",
+   "city": "Paris",
+   "date": "2026-12-17",
+   "snapshotDay": "2026-12-16",
+   "takenAt": "2026-12-16T20:58:45.872Z",
+   "leadHours": 26,
+   "winner": "11°C",
+   "agentProbability": 0.2172,
+   "marketProbability": 0.6194,
+   "agentBrier": 0.7389,
+   "marketBrier": 0.2454,
+   "agentFavorite": "10°C",
+   "marketFavorite": "11°C",
    "better": "market",
    "model": "station-blend-gauss-v2"
   },
@@ -1044,18 +1078,6 @@
   }
  ],
  "pending": [
-  {
-   "marketId": "highest-temperature-in-paris-on-december-17-2026",
-   "date": "2026-12-17",
-   "snapshotDay": "2026-12-16",
-   "closesAt": "2026-12-17T23:00:00.000Z"
-  },
-  {
-   "marketId": "highest-temperature-in-london-on-december-17-2026",
-   "date": "2026-12-17",
-   "snapshotDay": "2026-12-16",
-   "closesAt": "2026-12-18T00:00:00.000Z"
-  },
   {
    "marketId": "highest-temperature-in-nyc-on-december-17-2026",
    "date": "2026-12-17",

@@ -283,5 +283,15 @@
   "winner": "9°C",
   "resolvedAt": "2026-12-17T21:57:41.172Z",
   "status": "resolved"
+ },
+ "highest-temperature-in-london-on-december-17-2026": {
+  "winner": "11°C",
+  "resolvedAt": "2026-12-18T05:00:28.146Z",
+  "status": "resolved"
+ },
+ "highest-temperature-in-paris-on-december-17-2026": {
+  "winner": "11°C",
+  "resolvedAt": "2026-12-18T05:00:28.146Z",
+  "status": "resolved"
  }
 }

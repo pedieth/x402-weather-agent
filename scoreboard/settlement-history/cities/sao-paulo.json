@@ -2,9 +2,35 @@
  "city": "Sao Paulo",
  "slug": "sao-paulo",
  "station": "SBGR",
- "updatedAt": "2026-12-17T05:36:51.295Z",
- "count": 8,
+ "updatedAt": "2026-12-18T05:00:28.146Z",
+ "count": 9,
  "markets": [
+  {
+   "marketId": "highest-temperature-in-sao-paulo-on-december-17-2026",
+   "city": "Sao Paulo",
+   "citySlug": "sao-paulo",
+   "date": "2026-12-17",
+   "url": "https://polymarket.com/event/highest-temperature-in-sao-paulo-on-december-17-2026",
+   "settlementType": "metar",
+   "station": "SBGR",
+   "unit": "C",
+   "resolutionSource": "https://aviationweather.gov/api/data/metar?ids=SBGR&format=raw&date=2026-12-18T06:00:00Z&hours=30",
+   "winner": "23°C",
+   "resolution": "resolved",
+   "archivedAt": "2026-12-18T05:00:28.146Z",
+   "observed": {
+    "maxCelsius": 23,
+    "maxMarketValue": 23,
+    "maxAt": "2026-12-17T17:00:00.000Z",
+    "maxAtLocal": "2026-12-17T14:00",
+    "precision": "whole °C (body)",
+    "reportsCounted": 24,
+    "source": "aviationweather.gov METAR for SBGR (routine reports, SPECI excluded)"
+   },
+   "observedBracket": "23°C",
+   "agreesWithWinner": true,
+   "risks": []
+  },
   {
    "marketId": "highest-temperature-in-sao-paulo-on-december-16-2026",
    "city": "Sao Paulo",
