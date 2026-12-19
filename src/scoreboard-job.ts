@@ -14,12 +14,13 @@
 // the others as they were.
 import fs from "node:fs";
 import path from "node:path";
-import { addDays, buildSignals, type SignalDeps } from "./signal.js";
+import { addDays, buildSignals, calibration, type SignalDeps } from "./signal.js";
 import { GAMMA_API } from "./market.js";
 import { USER_AGENT } from "./briefing.js";
 import { runSettlementArchive, type ArchiveResult } from "./settlement-archive.js";
 import { mergeUsage, parseLive, parseUsageFile } from "./usage.js";
 import { mergeJobHistory, parseJobHistory } from "./job-history.js";
+import type { Calibration } from "./model-v2.js";
 import { buildScoreboard, makeSnapshot, resolutionFromEvent, snapshotMarkets, SNAPSHOT_HOUR_UTC, type Resolution, type Snapshot } from "./scoreboard.js";
 
 export interface JobResult {
@@ -121,7 +122,7 @@ export function loadSnapshots(dir: string): Snapshot[] {
     .filter((s): s is Snapshot => !!s && Array.isArray(s.markets));
 }
 
-export async function runScoreboardJob(dir: string, deps: SignalDeps = {}): Promise<JobResult> {
+export async function runScoreboardJob(dir: string, deps: SignalDeps & { calibration?: Calibration } = {}): Promise<JobResult> {
   const doFetch = deps.fetch ?? fetch;
   const now = (deps.now ?? Date.now)();
   const day = new Date(now).toISOString().slice(0, 10);
@@ -134,12 +135,19 @@ export async function runScoreboardJob(dir: string, deps: SignalDeps = {}): Prom
   else if (new Date(now).getUTCHours() < SNAPSHOT_HOUR_UTC) result.snapshot = "too-early";
   else {
     try {
+      // The snapshot must be the model /signal serves: refuse to take one
+      // without the per-station calibration (until 2026-12-19 the workflow
+      // checked the data branch out over data/, and every snapshot silently
+      // ran uncalibrated).
+      const cal = deps.calibration ?? calibration();
+      const stations = Object.keys(cal.stations ?? {}).length;
+      if (!stations) throw new Error("data/calibration.json was not loaded (no stations); not taking an uncalibrated snapshot");
       const signals = await buildSignals({ fetch: doFetch, now: () => now });
       const already = new Set(snapshots.flatMap((s) => s.markets.map((m) => m.marketId)));
       const markets = snapshotMarkets(signals.markets, now, already, addDays(day, 1));
       if (!markets.length) result.snapshot = "empty";
       else {
-        writeJson(snapFile, makeSnapshot(markets, now));
+        writeJson(snapFile, makeSnapshot(markets, now, { generatedAt: cal.generatedAt, window: cal.window, stations }));
         result.snapshot = "written";
         snapshots = loadSnapshots(dir);
       }

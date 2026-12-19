@@ -55,6 +55,10 @@ export interface Snapshot {
   markets: SnapshotMarket[];
   predictionsHash: string; // sha256 of the canonical predictions, for audit
   disclaimer: string;
+  // The per-station calibration the model ran with (data/calibration.json).
+  // Absent in snapshots before 2026-12-19: those ran without it (the workflow
+  // checked the data branch out over the repo's data/ directory).
+  calibration?: { generatedAt: string; window: { start: string; end: string }; stations: number };
 }
 
 export interface Resolution {
@@ -103,7 +107,7 @@ export function snapshotMarkets(signals: MarketSignal[], now: number, already: S
   return out;
 }
 
-export function makeSnapshot(markets: SnapshotMarket[], now: number): Snapshot {
+export function makeSnapshot(markets: SnapshotMarket[], now: number, calibration?: Snapshot["calibration"]): Snapshot {
   return {
     version: 1,
     day: new Date(now).toISOString().slice(0, 10),
@@ -113,7 +117,15 @@ export function makeSnapshot(markets: SnapshotMarket[], now: number): Snapshot {
     markets,
     predictionsHash: predictionsHash(markets),
     disclaimer: SIGNAL_DISCLAIMER,
+    ...(calibration ? { calibration } : {}),
   };
+}
+
+// Whether a snapshot's model ran with its calibration: true/false for models
+// that use data/calibration.json (v2 and later), undefined for v1 (none).
+export function snapshotCalibrated(snap: { model?: string; calibration?: unknown }): boolean | undefined {
+  if (!snap.model || snap.model.startsWith("station-blend-gauss-v1")) return undefined;
+  return !!snap.calibration;
 }
 
 // The winning outcome of a resolved gamma event: closed, and exactly one
@@ -166,6 +178,8 @@ export interface ScoredMarket {
   marketFavorite: string;
   better: "agent" | "market" | "tie";
   model?: string; // model that made the snapshot
+  // false: a calibrated model whose snapshot ran without data/calibration.json.
+  calibrated?: boolean;
 }
 
 export interface DayScore {
@@ -183,7 +197,9 @@ export interface Scoreboard {
   scoring: string;
   totals: { markets: number; agentBrier: number | null; marketBrier: number | null; agentWins: number; marketWins: number; ties: number; agentFavoriteHits: number; marketFavoriteHits: number };
   // Totals per model that made the snapshots (a model change starts a new row).
-  byModel?: { model: string; markets: number; agentBrier: number; marketBrier: number; agentWins: number; marketWins: number }[];
+  // calibrated: false = that model's snapshots ran without data/calibration.json
+  // (scored separately from the same model run with it).
+  byModel?: { model: string; calibrated?: boolean; markets: number; agentBrier: number; marketBrier: number; agentWins: number; marketWins: number }[];
   days: DayScore[]; // newest first
   resolved: ScoredMarket[]; // newest first
   pending: { marketId: string; date: string; snapshotDay: string; closesAt: string }[];
@@ -196,7 +212,7 @@ export interface Scoreboard {
 const r4 = (x: number) => Math.round(x * 1e4) / 1e4;
 const argmax = (xs: number[]) => xs.reduce((best, x, i) => (x > xs[best] ? i : best), 0);
 
-export function scoreMarket(m: SnapshotMarket, snap: Pick<Snapshot, "day" | "takenAt"> & { model?: string }, winner: string): ScoredMarket | undefined {
+export function scoreMarket(m: SnapshotMarket, snap: Pick<Snapshot, "day" | "takenAt"> & { model?: string; calibration?: Snapshot["calibration"] }, winner: string): ScoredMarket | undefined {
   const idx = m.outcomes.findIndex((o) => o.label === winner);
   if (idx < 0) return undefined;
   const agent = m.outcomes.map((o) => o.agent);
@@ -219,6 +235,7 @@ export function scoreMarket(m: SnapshotMarket, snap: Pick<Snapshot, "day" | "tak
     marketFavorite: m.outcomes[argmax(market)].label,
     better: Math.abs(a - k) < 1e-9 ? "tie" : a < k ? "agent" : "market",
     ...(snap.model ? { model: snap.model } : {}),
+    ...(snapshotCalibrated(snap) !== undefined ? { calibrated: snapshotCalibrated(snap) } : {}),
   };
 }
 
@@ -266,10 +283,12 @@ export function buildScoreboard(snapshots: Snapshot[], resolutions: Record<strin
       agentFavoriteHits: resolved.filter((r) => r.agentFavorite === r.winner).length,
       marketFavoriteHits: resolved.filter((r) => r.marketFavorite === r.winner).length,
     },
-    byModel: [...new Set(resolved.map((r) => r.model ?? "unknown"))].sort().map((model) => {
-      const rs = resolved.filter((r) => (r.model ?? "unknown") === model);
+    byModel: [...new Set(resolved.map((r) => `${r.model ?? "unknown"}|${r.calibrated ?? ""}`))].sort().map((key) => {
+      const rs = resolved.filter((r) => `${r.model ?? "unknown"}|${r.calibrated ?? ""}` === key);
+      const model = rs[0].model ?? "unknown";
       return {
         model,
+        ...(rs[0].calibrated !== undefined ? { calibrated: rs[0].calibrated } : {}),
         markets: rs.length,
         agentBrier: mean(rs.map((r) => r.agentBrier))!,
         marketBrier: mean(rs.map((r) => r.marketBrier))!,

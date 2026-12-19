@@ -82,7 +82,7 @@ ${snaps ? `<table><tr><th>Day</th><th>Taken at</th><th>Markets</th><th>Predictio
 <p>Model live now: ${esc(sb.model)} (experimental). Each resolved row above is labelled with the model that made its snapshot, which can be an earlier one. ${esc(sb.scoring)}</p>
 ${
   (sb.byModel ?? []).length
-    ? `<table><tr><th>Model that made the snapshot</th><th>Markets</th><th>Agent Brier</th><th>Market Brier</th><th>Agent / market better</th></tr>${(sb.byModel ?? []).map((m) => `<tr><td>${esc(m.model)}${m.model === sb.model ? " (live now)" : ""}</td><td>${m.markets}</td><td>${num(m.agentBrier)}</td><td>${num(m.marketBrier)}</td><td>${m.agentWins} / ${m.marketWins}</td></tr>`).join("")}</table>${(sb.byModel ?? []).some((m) => m.model === sb.model) ? "" : `<p>${esc(sb.model)} has no resolved snapshot yet; its first rows appear after the next daily snapshot resolves.</p>`}`
+    ? `<table><tr><th>Model that made the snapshot</th><th>Markets</th><th>Agent Brier</th><th>Market Brier</th><th>Agent / market better</th></tr>${(sb.byModel ?? []).map((m) => `<tr><td>${esc(m.model)}${m.calibrated === false ? " (snapshot ran without its calibration file)" : ""}${m.model === sb.model && m.calibrated !== false ? " (live now)" : ""}</td><td>${m.markets}</td><td>${num(m.agentBrier)}</td><td>${num(m.marketBrier)}</td><td>${m.agentWins} / ${m.marketWins}</td></tr>`).join("")}</table>${(sb.byModel ?? []).some((m) => m.model === sb.model) ? "" : `<p>${esc(sb.model)} has no resolved snapshot yet; its first rows appear after the next daily snapshot resolves.</p>`}`
     : ""
 }
 
