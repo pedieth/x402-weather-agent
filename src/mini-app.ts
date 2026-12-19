@@ -155,7 +155,7 @@ main{max-width:640px;padding:18px 14px 40px}
 .paid li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
 .paid li:last-child{border-bottom:0}
 .paid code{font-size:12px}
-.paid .buy{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.paid .buy{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:6px 8px;flex-shrink:0;max-width:62%}
 .paid .buy-btn{font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;border:1px solid var(--accent);color:var(--accent);text-decoration:none;white-space:nowrap}
 .paid .hint{margin:4px 0 0}
 .foot{margin-top:22px;font-size:12px;color:var(--muted);text-align:center}
@@ -191,10 +191,11 @@ ${THEME_TOGGLE}
 <li><span>Market brief <code>/market-brief?city=NYC</code></span><b>$0.03</b></li>
 <li><span>Agent vs market, one <code>/signal/&lt;market&gt;</code></span><b>$0.02</b></li>
 <li><span>Agent vs market, all <code>/signal/weather-markets</code></span><b>$0.05</b></li>
-<li><span>Weather briefing <code>/briefing?city=NYC</code></span><span class="buy"><b>$0.01</b><a class="ext buy-btn" href="/minipay" target="_blank" rel="noopener">Buy with MiniPay</a></span></li>
+<li><span>Weather briefing <code>/briefing?city=NYC</code></span><span class="buy"><b>$0.01</b><a class="ext buy-btn" href="/minipay" target="_blank" rel="noopener">Buy with MiniPay</a><a class="ext buy-btn" href="/buy" target="_blank" rel="noopener">Buy with any wallet</a></span></li>
 </ul>
 <p class="sub" style="margin-top:8px">Paid per request with x402, no account or API key. <a class="ext" href="https://x402-weather-agent.onrender.com/" target="_blank" rel="noopener">Details</a></p>
 <p class="sub hint">People: buy the briefing in the MiniPay wallet. Agents: pay per request with x402 (Base or Celo).</p>
+<p class="sub hint">Any wallet (MetaMask, Coinbase Wallet): <a class="ext" href="/buy" target="_blank" rel="noopener">buy the briefing, market brief or signals</a> with USDC on Base or USDC/USDT on Celo.</p>
 </section>
 <div class="foot"><p>Free data: <a class="ext" href="https://x402-weather-agent.onrender.com/settlement/today" target="_blank" rel="noopener">x402-weather-agent.onrender.com</a></p><p>Not financial advice. Not affiliated with Polymarket.</p><p>Developer: <a class="ext" href="https://github.com/pedieth" target="_blank" rel="noopener">pedieth</a></p></div>
 </main>

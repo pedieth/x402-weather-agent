@@ -24,6 +24,7 @@
 //   GET /logo.png, /logo.svg -> free, agent image
 //   GET /minipay         -> free, Mini App page for the MiniPay wallet
 //   POST /minipay/briefing -> one briefing per verified $0.01 USDT/USDC transfer
+//   GET /buy             -> free, buy page for any browser wallet (pays the paid routes over x402)
 import { Hono } from "hono";
 import { paymentMiddleware, x402ResourceServer } from "@x402/hono";
 import { ExactEvmScheme } from "@x402/evm/exact/server";
@@ -48,6 +49,7 @@ import type { Ledger } from "./ledger.js";
 import { publicUrl } from "./public-url.js";
 import { readWeverProof, weverProofContentType } from "./wever-proof.js";
 import { miniPayHtml } from "./minipay-page.js";
+import { buyHtml } from "./buy-page.js";
 import { RedeemedStore, verifyMiniPayPayment, viemChainReader, type ChainReader } from "./minipay.js";
 import { x402Manifest, agentCard, llmsTxt, openApi, handleMcp } from "./discovery.js";
 import { buildSignals, parseMarketId, activeMarketKeys, SIGNAL_DISCLAIMER, type SignalReport } from "./signal.js";
@@ -377,6 +379,7 @@ export function createApp({ facilitator, basePayments = basePaymentsEnabled(), b
       "GET /openapi.json": "free - OpenAPI schema",
       "POST /mcp": "MCP JSON-RPC endpoint (streamable HTTP): free tools get_settlement_status, get_settlement_alerts, get_settlement_history, list_temperature_markets, get_weather, list_cities, sample_briefing, payment_info (also under their original names list-cities, sample-briefing, payment-info); x402-paid tools get_weather_briefing ($0.01) and get_market_brief ($0.03)",
       "GET /minipay": "free - Mini App page for the MiniPay wallet (pays with a plain $0.01 USDT or USDC transfer)",
+      "GET /buy": "free - buy page for MetaMask, Coinbase Wallet or any browser wallet: pays /briefing, /market-brief or /signal/weather-markets over x402 (signed EIP-3009 authorization, no gas)",
       "POST /minipay/briefing": "body {tx, city} - the briefing for a verified $0.01 USDT or USDC transfer to payTo, one per transaction, within 30 minutes",
       "GET /briefing?city=NYC": `x402 payment required (${baseOn ? "$0.01 USDC on Base, or USDC or USDT on Celo" : IS_MAINNET ? "$0.01 USDC or USDT" : "$0.01 USDC"}, scheme exact)`,
       "GET /market-brief?city=NYC": `x402 payment required (${baseOn ? "$0.03 USDC on Base, or USDC or USDT on Celo" : IS_MAINNET ? "$0.03 USDC or USDT" : "$0.03 USDC"}, scheme exact) - Polymarket temperature brief for the market's settlement station`,
@@ -424,6 +427,9 @@ export function createApp({ facilitator, basePayments = basePaymentsEnabled(), b
   // MiniPay: no typed-data signing there, so no x402. The page pays with a
   // plain transfer and this route checks it onchain. See src/minipay.ts.
   app.get("/minipay", (c) => c.html(miniPayHtml({ payTo, cities: Object.keys(CITIES) })));
+  // Any browser wallet: the page pays the existing x402 routes (same
+  // middleware, same facilitator verification). See src/buy-page.ts.
+  app.get("/buy", (c) => c.html(buyHtml({ cities: Object.keys(CITIES), marketCities: MARKET_CITIES, basePayments: baseOn })));
   let chainReader = chain;
   app.post("/minipay/briefing", async (c) => {
     const body: any = await c.req.json().catch(() => null);
