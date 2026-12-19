@@ -72,8 +72,12 @@ export interface CommitDeps {
   deployBlock?: bigint;
   explorerTx?: (tx: string) => string;
   logWindow?: bigint;
-  blockSeconds?: number; // approx seconds per block, for the day-start estimate
+  blockSeconds?: number; // approx seconds per block, for the day-start estimate (fallback when the chain's own rate cannot be measured)
   cacheKey?: string;
+  // Where the commit tx can be (ms since epoch): a commit is only sent within
+  // 2 hours of the snapshot's takenAt, so /verify passes that window and the
+  // log search only covers it. Absent = search from the day's start.
+  window?: { fromMs: number; toMs: number };
   // Base read override for /verify tests; null contract = not configured.
   baseRead?: ((day: string) => Promise<OnchainCommit | null>) | null;
   sendCommitBase?: (day: string, hash: Hex) => Promise<string>;
@@ -115,19 +119,45 @@ export function resetCommitCache(day?: string) {
 // and stopping at the first hit. Celo is ~1 block/second, so the day
 // start block is estimated from the head timestamp, like paidToday in
 // agent-job.ts; the 600-block margin absorbs the estimate error.
+// Seconds per block measured from the chain itself (head vs a block up to
+// 50,000 back), or null when it cannot be measured or looks wrong. Base's
+// block time is far below the 2 s once assumed (about 0.2 s in December
+// 2026), which put the day-start estimate days off and lost the tx lookup.
+export async function measuredBlockSeconds(chain: NonNullable<CommitDeps["chain"]>, latest: bigint, headTs: bigint, floor: bigint): Promise<number | null> {
+  const back = latest - floor > 50_000n ? 50_000n : latest - floor;
+  if (back < 100n) return null;
+  try {
+    const old = await chain.getBlock({ blockNumber: latest - back });
+    const rate = Number(headTs - old.timestamp) / Number(back);
+    return Number.isFinite(rate) && rate >= 0.01 && rate <= 30 ? rate : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function findCommitTx(day: string, wallet: Address, chain: NonNullable<CommitDeps["chain"]>, deps: CommitDeps = {}): Promise<string | null> {
   const deployBlock = deps.deployBlock ?? COMMIT_DEPLOY_BLOCK;
   const logWindow = deps.logWindow ?? LOG_WINDOW;
-  const blockSeconds = BigInt(deps.blockSeconds ?? 1);
   const latest = await chain.getBlockNumber();
   const head = await chain.getBlock({ blockNumber: latest });
+  const rate = (await measuredBlockSeconds(chain, latest, head.timestamp, deployBlock)) ?? deps.blockSeconds ?? 1;
+  // Block at a unix time (s), estimated back from the head at `rate`.
+  const blockAt = (sec: bigint) => latest - BigInt(Math.ceil(Number(head.timestamp - sec) / rate));
+  // Margin: 600 blocks or 10 minutes of blocks, whichever is more (600
+  // blocks at Celo's 1 s, as before).
+  const margin = BigInt(Math.max(600, Math.ceil(600 / rate)));
   const dayStartSec = BigInt(Math.floor(Date.parse(`${day}T00:00:00.000Z`) / 1000));
-  const approxDayStart = latest - (head.timestamp - dayStartSec) / blockSeconds;
-  let from = approxDayStart - 600n;
+  let from = (deps.window ? blockAt(BigInt(Math.floor(deps.window.fromMs / 1000))) : blockAt(dayStartSec)) - margin;
   if (from < deployBlock) from = deployBlock;
+  let top = latest;
+  if (deps.window) {
+    const to = blockAt(BigInt(Math.ceil(deps.window.toMs / 1000))) + margin;
+    if (to < top) top = to;
+    if (top < from) return null;
+  }
   // Scan newest first: the commit lands shortly after the snapshot, so
   // the latest window usually holds it and verify stays fast.
-  for (let end = latest; end >= from; end -= logWindow) {
+  for (let end = top; end >= from; end -= logWindow) {
     const start = end - logWindow + 1n < from ? from : end - logWindow + 1n;
     const logs = await chain.getLogs({
       address: deps.contract ?? COMMIT_CONTRACT,
@@ -406,26 +436,32 @@ export async function commitDayAllChains(
 }
 
 // Recompute a day's hash from the stored snapshot and compare with chain.
+// Where a day's commit tx can be: from 10 minutes before the snapshot was
+// taken to 2 hours 10 minutes after (commits later than 2 hours are refused).
+// Without a readable takenAt: 12:00 UTC that day to 02:30 UTC the next day.
+export function commitWindow(day: string, snapshot: Pick<Snapshot, "takenAt"> | null): { fromMs: number; toMs: number } {
+  const taken = snapshot ? Date.parse(snapshot.takenAt) : NaN;
+  if (Number.isFinite(taken)) return { fromMs: taken - 10 * 60_000, toMs: taken + 130 * 60_000 };
+  const start = Date.parse(`${day}T12:00:00.000Z`);
+  return { fromMs: start - 10 * 60_000, toMs: start + 14.5 * 3600_000 };
+}
+
 export async function verifyDay(day: string, deps: CommitDeps = {}) {
-  const [snapshot, onchain, baseOnchain] = await Promise.all([
-    fetchSnapshot(day, deps),
-    readOnchainCommit(day, deps),
+  // The snapshot first: its takenAt bounds where the commit tx can be, so the
+  // log search stays a few windows long on any chain.
+  const snapshot = await fetchSnapshot(day, deps);
+  const window = deps.window ?? commitWindow(day, snapshot);
+  const [onchain, baseOnchain] = await Promise.all([
+    readOnchainCommit(day, { ...deps, window }),
     Promise.race([
-      readBaseOnchainCommit(day, deps).catch(() => null),
+      readBaseOnchainCommit(day, { ...deps, window }).catch(() => null),
       new Promise<null>((r) => setTimeout(() => r(null), 8000).unref?.()),
     ]),
   ]);
   const recomputedHash = snapshot ? snapshotCommitHash(snapshot) : null;
   const matchOf = (o: OnchainCommit | null) =>
     !!recomputedHash && !!o && recomputedHash.toLowerCase() === o.hash.toLowerCase();
-  return {
-    day,
-    snapshotFound: !!snapshot,
-    snapshotUrl: `${RAW_BASE}/snapshots/${day}.json`,
-    recomputedHash,
-    // Base first (primary), Celo second. Top-level fields below keep the
-    // original Celo meaning for existing consumers.
-    chains: [
+  const chainResults = [
       {
         chain: "base",
         network: "eip155:8453",
@@ -446,20 +482,67 @@ export async function verifyDay(day: string, deps: CommitDeps = {}) {
         explorer: onchain?.celoscan ?? null,
         match: matchOf(onchain),
       },
-    ],
+    ];
+  return {
+    day,
+    snapshotFound: !!snapshot,
+    snapshotUrl: `${RAW_BASE}/snapshots/${day}.json`,
+    recomputedHash,
+    // Base first (primary), Celo second. Top-level fields below keep the
+    // original Celo meaning for existing consumers.
+    chains: chainResults,
+    // Across chains: verified = at least one configured chain holds the
+    // recomputed hash. A chain with no commit for the day is listed in
+    // missingChains, one holding a different hash in mismatchedChains.
+    verified: chainResults.some((c) => c.configured && c.match),
+    matchedChains: chainResults.filter((c) => c.configured && c.match).map((c) => c.chain),
+    missingChains: chainResults.filter((c) => c.configured && !c.hash).map((c) => c.chain),
+    mismatchedChains: chainResults.filter((c) => c.configured && c.hash && !c.match).map((c) => c.chain),
+    // Celo fields, kept with their original meaning for existing consumers:
+    // onchainHash, match, tx, celoscan and contract describe Celo only.
+    legacyFields: "onchainHash, match, tx, celoscan and contract describe the Celo commit only (original fields); verified and chains[] cover every chain.",
     onchainHash: onchain?.hash ?? null,
     match: matchOf(onchain),
     tx: onchain?.tx ?? null,
     celoscan: onchain?.celoscan ?? null,
     contract: COMMIT_CONTRACT,
     wallet: deps.wallet ?? SELLER_PAY_TO,
-    how: "keccak256 of the RFC 8785 (JCS) canonical JSON (keys sorted by UTF-16 code units at every depth, no whitespace) of the snapshot file at snapshotUrl, compared with PredictionCommit.commits(wallet, day) on Base first, then Celo.",
+    how: "keccak256 of the RFC 8785 (JCS) canonical JSON (keys sorted by UTF-16 code units at every depth, no whitespace) of the snapshot file at snapshotUrl, compared with PredictionCommit.commits(sender, day) on Base first, then Celo. verified is true when any configured chain holds that hash.",
   };
 }
 
 let lastCommit: CommitResult | null = null;
 export const lastCommitResult = () => lastCommit;
 let lastByChain: { base?: CommitResult; celo?: CommitResult } = {};
+let lastAt: { base?: string; celo?: string } = {};
+let commitFlags: { celo: boolean; base: boolean } | null = null;
+
+// An error message safe to show publicly: URLs cut to their host (an RPC URL
+// can carry an API key in its path or query), long hex runs other than 32-byte
+// hashes and addresses shortened, at most 200 characters.
+export function publicError(message: unknown): string {
+  return String(message ?? "")
+    .replace(/https?:\/\/([^\s/?#"']+)[^\s"']*/gi, "https://$1/…")
+    .replace(/0x[0-9a-fA-F]{65,}/g, (h) => `${h.slice(0, 10)}…`)
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 200);
+}
+
+// The commit job's latest result per chain, for GET /status (operators can
+// see why a chain did not commit without reading the host's logs). Null when
+// the job is off in this process.
+export function commitJobStatus(): { enabled: { celo: boolean; base: boolean }; base: (CommitResult & { at: string }) | null; celo: (CommitResult & { at: string }) | null } | null {
+  if (!commitFlags) return null;
+  const view = (r: CommitResult | undefined, at: string | undefined) => (r ? { ...r, ...(r.error ? { error: publicError(r.error) } : {}), at: at ?? "" } : null);
+  return { enabled: { ...commitFlags }, base: view(lastByChain.base, lastAt.base), celo: view(lastByChain.celo, lastAt.celo) };
+}
+// Test hook: set what commitJobStatus reports.
+export function setCommitJobStateForTest(flags: { celo: boolean; base: boolean } | null, results: { base?: CommitResult; celo?: CommitResult } = {}, at = new Date(0).toISOString()) {
+  commitFlags = flags;
+  lastByChain = { ...results };
+  lastAt = { ...(results.base ? { base: at } : {}), ...(results.celo ? { celo: at } : {}) };
+}
 
 // Idle only when every enabled chain has a terminal result for the day.
 // A failed chain keeps the job ticking (with backoff) even when the other
@@ -508,6 +591,7 @@ export function startCommitJob() {
     console.log("onchain commit: Celo off (no session configured)");
     if (!baseOn) return;
   }
+  commitFlags = { celo: celoOn && !!session, base: baseOn };
   const guard = createOverlapGuard();
   let failures = 0;
   const tick = async (): Promise<number> => {
@@ -517,7 +601,10 @@ export function startCommitJob() {
       return commitBackoffMs(0);
     }
     const results = await commitDayAllChains(day, session, { celo: celoOn, base: baseOn });
-    lastByChain = { ...lastByChain, ...results };
+    lastByChain = { ...lastByChain, ...Object.fromEntries(Object.entries(results).filter(([, r]) => r)) };
+    const at = new Date().toISOString();
+    if (results.base) lastAt.base = at;
+    if (results.celo) lastAt.celo = at;
     lastCommit = results.celo ?? results.base!;
     for (const [chain, r] of [["base", results.base], ["celo", results.celo]] as const) {
       if (!r) continue;
