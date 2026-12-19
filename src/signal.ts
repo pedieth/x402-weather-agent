@@ -47,7 +47,7 @@ import { MARKET_CITIES, SETTLEMENT_STATIONS, stationFromRules, polymarketEventSl
 import { MODEL_V2_ID, loadCalibration, localHourOf, v2Probabilities, type Calibration, type HourlyPoint, type SourceInput } from "./model-v2.js";
 import { loadStationBias, stationBiasFor, type StationBiasTable } from "./station-bias.js";
 import { MODEL_V3_ID, loadIntradayCalibration, marketBlend, v3Probabilities, type IntradayCalibration } from "./model-v3.js";
-import { MODEL_V4_ID, liveBiasFor, loadLiveBias, v4Probabilities, type LiveBiasTable } from "./model-v4.js";
+import { MODEL_V4_ID, blendProbabilities, liveBiasFor, loadLiveBias, v4Probabilities, type BlendKind, type LiveBiasTable } from "./model-v4.js";
 
 export const MET_COMPLETE_API = "https://api.met.no/weatherapi/locationforecast/2.0/complete";
 export const NWS_API = "https://api.weather.gov";
@@ -361,6 +361,9 @@ export interface OutcomeSignal {
   model_minus_market: number | null; // agentProbability - marketProbability
   /** @deprecated Use model_minus_market. Kept one version for compatibility. */
   edge: number | null;
+  // Agent and market combined (report.blend says how); null without a
+  // complete market price. agentProbability is unchanged by it.
+  blendedProbability: number | null;
 }
 
 export interface MarketSignal {
@@ -404,11 +407,42 @@ export const MODEL_TRACK_RECORD = {
   note: "Backtest only, not live results. Lower Brier is better: the market (0.4236) scored better than the model (0.5430) over 2026-12-01 to 2026-12-14. Not a trading signal.",
 } as const;
 
+// Optional agent + market blend, exposed as outcomes[].blendedProbability.
+//   SIGNAL_BLEND_WEIGHT  market weight w, 0 to 1 (default 0.9)
+//   SIGNAL_BLEND_KIND    "log-linear" (default): p ~ agent^(1-w) * market^w,
+//                        or "linear": (1-w) * agent + w * market
+// Chosen by scripts/backtest-live.ts on the scoreboard's own resolved markets
+// (CHANGES.md): Brier falls monotonically as w goes to 1, i.e. the market
+// alone scored best; 0.9 is the largest weight that still lets the model move
+// the number, and costs about 0.01 Brier against the market alone.
+export const BLEND_BACKTEST = {
+  markets: 73,
+  period: "markets dated 2026-12-13 to 2026-12-18",
+  brier: { agent: 0.7307, blend_0_9: 0.4693, market: 0.4629 },
+  calibrated_v2: { markets: 31, agent: 0.7106, blend_0_9: 0.4733, market: 0.4625 },
+  best_weight: 1,
+} as const;
+export function blendConfig(env: NodeJS.ProcessEnv = process.env): { kind: BlendKind; marketWeight: number } {
+  const w = Number(env.SIGNAL_BLEND_WEIGHT ?? 0.9);
+  const kind: BlendKind = env.SIGNAL_BLEND_KIND?.trim() === "linear" ? "linear" : "log-linear";
+  return { kind, marketWeight: Number.isFinite(w) && w >= 0 && w <= 1 ? Math.round(w * 100) / 100 : 0.9 };
+}
+export const BLEND_CONFIG = blendConfig();
+export const blendInfo = (cfg = BLEND_CONFIG) => ({
+  field: "outcomes[].blendedProbability",
+  method: cfg.kind,
+  marketWeight: cfg.marketWeight,
+  formula: cfg.kind === "linear" ? `${Math.round((1 - cfg.marketWeight) * 100) / 100} x agent + ${cfg.marketWeight} x market` : `agent^${Math.round((1 - cfg.marketWeight) * 100) / 100} x market^${cfg.marketWeight}, renormalised over the outcomes`,
+  backtest: BLEND_BACKTEST,
+  note: "On this service's own resolved markets the market alone scored best (Brier 0.4629) and the blend at w=0.9 scored 0.4693, both far better than the agent alone (0.7307). agentProbability is the model alone and is unchanged. Not a trading signal.",
+});
+
 export interface SignalReport {
   generatedAt: string;
   model: string;
   method: string;
   model_track_record: typeof MODEL_TRACK_RECORD;
+  blend: ReturnType<typeof blendInfo>;
   markets: MarketSignal[];
   skipped: { marketId: string; reason: string }[];
   sources: string[];
@@ -566,6 +600,8 @@ export function signalForMarket(args: {
   // Rolling station bias table (default: data/station-bias.json); used only
   // when the model config turns it on.
   stationBias?: StationBiasTable | null;
+  // Agent + market blend for blendedProbability (default: BLEND_CONFIG).
+  blend?: { kind: BlendKind; marketWeight: number };
   // Live bias table for v4 (default: data/live-bias.json).
   liveBias?: LiveBiasTable | null;
   now: number;
@@ -628,6 +664,8 @@ export function signalForMarket(args: {
   // With a market blend and no complete market price, the pure model is shown.
   const agent = normalize(marketBlend(normalize(model.probabilities), market, cfg.blend));
   if (!market) warnings.push("market prices incomplete; no difference computed");
+  const bcfg = args.blend ?? BLEND_CONFIG;
+  const blended = blendProbabilities(agent, market, bcfg.marketWeight, bcfg.kind);
   const outcomes: OutcomeSignal[] = brackets.map((b, i) => ({
     label: b.label,
     low: b.low,
@@ -639,6 +677,7 @@ export function signalForMarket(args: {
     bestAsk: b.bestAsk,
     model_minus_market: market ? round4(agent[i] - market[i]) : null,
     edge: market ? round4(agent[i] - market[i]) : null,
+    blendedProbability: blended ? round4(blended[i]) : null,
   }));
   let largest: MarketSignal["largest_difference"] = null;
   for (const o of outcomes) if (o.model_minus_market !== null && o.model_minus_market > 0 && (!largest || o.model_minus_market > largest.model_minus_market)) largest = { label: o.label, model_minus_market: o.model_minus_market, agentProbability: o.agentProbability, marketProbability: o.marketProbability! };
@@ -731,6 +770,7 @@ export async function buildSignals(deps: SignalDeps = {}, only?: { city: string;
     model: MODEL_ID,
     method: methodFor(MODEL_CONFIG),
     model_track_record: MODEL_TRACK_RECORD,
+    blend: blendInfo(),
     markets,
     skipped,
     sources: ["MET Norway Locationforecast 2.0 (CC BY 4.0)", "US National Weather Service forecast (public domain, US stations)", "Polymarket gamma API (outcomes and prices)", "aviationweather.gov METAR (same-day observed high)"],

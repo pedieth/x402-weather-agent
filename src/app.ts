@@ -127,7 +127,7 @@ const MARKET_BRIEF_DISCOVERY = declareDiscoveryExtension({
 export const SIGNAL_ALL_DESCRIPTION = `Agent vs market for every active Polymarket highest-temperature market (local today and the next two days): the agent's probability for each outcome from the settlement station forecast, the market's implied probability, and the difference. So far the market has scored better than the agent; see the free /scoreboard. Not a trading signal. Not financial advice. Not affiliated with Polymarket.`;
 export const SIGNAL_MARKET_DESCRIPTION = `Agent vs market for one Polymarket highest-temperature market, by event slug: the agent's probability for each outcome, the market's implied probability, and the difference. So far the market has scored better than the agent; see the free /scoreboard. Not a trading signal. Not financial advice. Not affiliated with Polymarket.`;
 
-const SIGNAL_OUTCOME_EXAMPLE = { label: "62-63°F", low: 62, high: 63, agentProbability: 0.2743, marketProbability: 0.5419, yesPrice: 0.55, bestBid: 0.53, bestAsk: 0.57, model_minus_market: -0.2676, edge: -0.2676 };
+const SIGNAL_OUTCOME_EXAMPLE = { label: "62-63°F", low: 62, high: 63, agentProbability: 0.2743, marketProbability: 0.5419, yesPrice: 0.55, bestBid: 0.53, bestAsk: 0.57, model_minus_market: -0.2676, edge: -0.2676, blendedProbability: 0.5103 };
 const SIGNAL_MARKET_EXAMPLE = {
   marketId: "highest-temperature-in-nyc-on-december-14-2026",
   city: "NYC",
