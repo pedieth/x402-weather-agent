@@ -23,7 +23,8 @@ import {
   withErc8004Registration,
   type Session,
 } from "@altananetwork/sdk";
-import { IS_MAINNET, RPC_URL, NETWORK_CONFIG, CHAIN_ID, USDT } from "./config.js";
+import { IS_MAINNET, RPC_URL, NETWORK_CONFIG, CHAIN_ID, USDT, CANONICAL_ORIGIN } from "./config.js";
+import { REGISTRATION_PATH } from "./registration.js";
 import { loadAgentSession } from "./agent-session.js";
 import { buildBriefing, CITIES } from "./briefing.js";
 import { checkBlockNumberResponse, recordDelivery, type DeliveryCheck } from "./delivery.js";
@@ -74,20 +75,63 @@ export interface ExistingPayment {
   at?: string;
 }
 
-export async function paidToday(wallet: Address): Promise<ExistingPayment | null> {
-  const latest = await client.getBlockNumber();
-  const head = await client.getBlock({ blockNumber: latest });
+// Celo RPC reads behind a load balancer can briefly lag: a block number one
+// node reported may not be readable on the next node yet ("Block at number
+// ... could not be found"). Such reads are retried a few times within the same
+// tick instead of failing the whole daily job for 30 minutes. Only reads are
+// retried here, never a payment.
+export const CHAIN_READ_RETRY_DELAYS_MS = [1_000, 3_000, 6_000];
+export function isTransientChainError(e: unknown): boolean {
+  const m = String((e as any)?.shortMessage ?? (e as any)?.message ?? e ?? "");
+  return /could not be found|BlockNotFound|header not found|unknown block|block not found|HTTP request failed|timed? ?out|fetch failed|ECONNRESET|socket hang up|429|502|503|504/i.test(
+    m + " " + String((e as any)?.name ?? ""),
+  );
+}
+export async function retryChainRead<T>(
+  fn: () => Promise<T>,
+  opts: { delaysMs?: number[]; sleep?: (ms: number) => Promise<void> } = {},
+): Promise<T> {
+  const delays = opts.delaysMs ?? CHAIN_READ_RETRY_DELAYS_MS;
+  const sleep = opts.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await fn();
+    } catch (e) {
+      if (attempt >= delays.length || !isTransientChainError(e)) throw e;
+      await sleep(delays[attempt]);
+    }
+  }
+}
+
+export interface PaidTodayChain {
+  getBlock: (args: any) => Promise<{ number: bigint | null; timestamp: bigint }>;
+  getLogs: (args: any) => Promise<any[]>;
+}
+
+export async function paidToday(
+  wallet: Address,
+  chain: PaidTodayChain = client as unknown as PaidTodayChain,
+  opts: { delaysMs?: number[]; sleep?: (ms: number) => Promise<void> } = {},
+): Promise<ExistingPayment | null> {
+  // The head block is read in one call (block tag "latest") instead of
+  // getBlockNumber followed by getBlock(number): the two calls could reach
+  // different RPC nodes, and a lagging node did not have the block yet.
+  const head = await retryChainRead(() => chain.getBlock({ blockTag: "latest" }), opts);
+  const latest = head.number as bigint;
   const secondsToday = Number(head.timestamp) % 86400;
   const from = latest - BigInt(secondsToday + 60); // Celo produces about one block a second
   const transfer = parseAbiItem("event Transfer(address indexed from, address indexed to, uint256 value)");
   for (let end = latest; end > from; end -= 5000n) {
     const start = end - 4999n > from ? end - 4999n : from;
-    const logs = await client.getLogs({ address: USDT, event: transfer, args: { from: wallet, to: DATA_SELLER_PAY_TO }, fromBlock: start, toBlock: end });
+    const logs = await retryChainRead(
+      () => chain.getLogs({ address: USDT, event: transfer, args: { from: wallet, to: DATA_SELLER_PAY_TO }, fromBlock: start, toBlock: end }),
+      opts,
+    );
     if (logs.length) {
       const l = logs[logs.length - 1];
       let at: string | undefined;
       try {
-        const b = l.blockNumber === latest ? head : await client.getBlock({ blockNumber: l.blockNumber! });
+        const b = l.blockNumber === latest ? head : await retryChainRead(() => chain.getBlock({ blockNumber: l.blockNumber! }), opts);
         at = new Date(Number(b.timestamp) * 1000).toISOString();
       } catch {}
       return { tx: l.transactionHash!, block: Number(l.blockNumber), at };
@@ -159,12 +203,47 @@ export async function checkDelivery(
   }
 }
 
+// The hosted registration file the on-chain agentURI points at once
+// src/set-agent-uri.ts has run (an https URL instead of a data: URI).
+export const HOSTED_AGENT_URIS = [...new Set([`${CANONICAL_ORIGIN}${REGISTRATION_PATH}`, `${PUBLIC_URL.replace(/\/$/, "")}${REGISTRATION_PATH}`])];
+
+// What the daily job should do with the current on-chain agentURI:
+// - "current": it already points at the hosted registration file (or, for a
+//   legacy data: URI, its first service endpoint is the live URL). No-op.
+// - "external": an http(s) URI other than the hosted file. It was set on
+//   purpose by the owner, so the job never overwrites it with a data: URI.
+// - "update": a legacy data: URI with a stale endpoint (the original behavior).
+export type AgentUriAction = "current" | "external" | "update";
+export function agentUriAction(agentUri: string, hosted: string[] = HOSTED_AGENT_URIS, publicUrl: string = PUBLIC_URL): AgentUriAction {
+  const uri = String(agentUri ?? "").trim();
+  if (/^https?:\/\//i.test(uri)) {
+    const norm = (u: string) => u.replace(/\/+$/, "").toLowerCase();
+    return hosted.some((h) => norm(h) === norm(uri)) ? "current" : "external";
+  }
+  const file: any = decodeErc8004AgentUri(uri);
+  return file?.services?.[0]?.endpoint === publicUrl ? "current" : "update";
+}
+
+let warnedExternalUri = false;
+
 // Keep the ERC-8004 record's service endpoint on the live URL. Reads first and
-// writes only when it differs, so this is a no-op on every day but the first.
-export async function ensureAgentUri(session: Session): Promise<string | null> {
-  const { agentUri } = await getErc8004Agent(NETWORK_CONFIG, AGENT_ID);
-  const file: any = decodeErc8004AgentUri(agentUri);
-  if (file?.services?.[0]?.endpoint === PUBLIC_URL) return null;
+// writes only when a legacy data: URI is stale, so this is a no-op on every day
+// but the first. An https agentURI (the hosted registration file) is treated as
+// current and never replaced; nothing is signed or sent for it.
+export async function ensureAgentUri(
+  session: Session,
+  deps: { getAgent?: () => Promise<{ agentUri: string }>; setUri?: (agentUri: string) => Promise<{ transactionHash?: string | null }> } = {},
+): Promise<string | null> {
+  const { agentUri } = await (deps.getAgent ?? (() => getErc8004Agent(NETWORK_CONFIG, AGENT_ID)))();
+  const action = agentUriAction(agentUri);
+  if (action === "current") return null;
+  if (action === "external") {
+    if (!warnedExternalUri) {
+      warnedExternalUri = true;
+      console.warn(`ERC-8004 agentURI is an external URL (${String(agentUri).slice(0, 120)}); left unchanged`);
+    }
+    return null;
+  }
   const next = withErc8004Registration(
     {
       type: "https://eips.ethereum.org/EIPS/eip-8004#registration-v1",
@@ -180,7 +259,8 @@ export async function ensureAgentUri(session: Session): Promise<string | null> {
     AGENT_ID,
     CHAIN_ID,
   );
-  const res = await setErc8004AgentUri(session, { agentId: AGENT_ID, agentUri: encodeErc8004AgentUri(next) }, { network: NETWORK_CONFIG });
+  const encoded = encodeErc8004AgentUri(next);
+  const res = await (deps.setUri ?? ((u: string) => setErc8004AgentUri(session, { agentId: AGENT_ID, agentUri: u }, { network: NETWORK_CONFIG })))(encoded);
   return res.transactionHash ?? null;
 }
 

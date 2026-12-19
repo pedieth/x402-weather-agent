@@ -104,7 +104,7 @@ ${mainnet ? '<span class="badge">ERC-8004 agent #10170</span>' : ""}
 <div class="card"><h3>Market brief</h3><div class="price">$0.03 ${paidTokens}</div><p>Polymarket temperature brief at the station the market settles on, with bracket prices.</p><p style="margin-top:10px"><code>GET /market-brief?city=NYC</code></p></div>
 <div class="card"><h3>Agent vs Market</h3><div class="price">$0.02 to $0.05</div><p>Agent probability, market probability and their difference for one market or every active market.</p><p style="margin-top:10px"><code>GET /signal/weather-markets</code></p></div>
 </div>
-<p style="margin-top:12px">Agent vs market probabilities are an experiment: so far the market scores better than the agent (see the <a href="/scoreboard">scoreboard</a>). Not financial advice. Not affiliated with Polymarket.</p>
+<p style="margin-top:12px">Agent vs market probabilities are an experiment; a public <a href="/scoreboard">scoreboard</a> compares the agent with the market. Not financial advice. Not affiliated with Polymarket.</p>
 
 <h2>For agents</h2>
 <div class="card">

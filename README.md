@@ -15,7 +15,7 @@ An agent that pays per request for weather data over [x402](https://x402.org) - 
 - **Settlement archive** - every resolved market, recorded once a day: Polymarket's winning bracket and the station max for that local day, and whether they agree. `GET /settlement/history?city=NYC`, MCP `get_settlement_history`.
 - **Usage stats** - request counts per free route and MCP tool, 429s, distinct clients per day (no IPs stored). `GET /stats`.
 
-**Paid over x402** (USDC on Base first, or USDC or USDT on Celo): weather briefings for any city ($0.01), market briefs ($0.03) and agent vs market probabilities ($0.05 / $0.02). So far the market has scored better than the agent on the public [scoreboard](#weather-agent-vs-market); not financial advice.
+**Paid over x402** (USDC on Base first, or USDC or USDT on Celo): weather briefings for any city ($0.01), market briefs ($0.03) and agent vs market probabilities ($0.05 / $0.02). The agent's probabilities are experimental; a public [scoreboard](#weather-agent-vs-market) compares them with the market. Not financial advice.
 
 Built for Celo's Agents Open for Business hackathon (Nov 20 - Dec 7, 2026), Altana Smart Agentic Wallets track. Live on Celo mainnet.
 

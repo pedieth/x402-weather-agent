@@ -4,9 +4,9 @@
 // MCP payment wrapper (src/mcp-paid.ts), so MCP never bypasses payment.
 //
 // Wording rule for every surface: say plainly what a call answers. The agent's
-// own probabilities are "agent vs market", not an "edge" or a "signal": so far
-// the market has scored better than the agent (see /scoreboard). Not financial
-// advice. Not affiliated with Polymarket.
+// own probabilities are "agent vs market", not an "edge" or a "signal": they
+// are experimental, and a public scoreboard compares them with the market (see
+// /scoreboard). Never claim either side wins. Not financial advice. Not affiliated with Polymarket.
 import { NETWORK, IS_MAINNET, BASE_NETWORK, BASE_PAY_TO } from "./config.js";
 import { CITIES } from "./briefing.js";
 import { MARKET_CITIES, SETTLEMENT_STATIONS } from "./stations.js";
@@ -73,7 +73,7 @@ export function agentCard(origin: string, payTo: string, basePayments = false) {
   return {
     name: "x402 Weather Agent",
     description: basePayments
-      ? `Weather and Polymarket temperature-market data for agents. Free: a settlement checker for every Polymarket highest-temperature market (about 50 cities: station, rules, observed max, ruled-out brackets, risks) and two-day weather for any city worldwide. Paid per request over x402, ${PAY_BASE}: weather briefing $0.01, market brief $0.03, and agent vs market probabilities ($0.05 all markets, $0.02 one). A free scoreboard shows the agent's probabilities against the market's; so far the market scores better. Not financial advice.`
+      ? `Weather and Polymarket temperature-market data for agents. Free: a settlement checker for every Polymarket highest-temperature market (about 50 cities: station, rules, observed max, ruled-out brackets, risks) and two-day weather for any city worldwide. Paid per request over x402, ${PAY_BASE}: weather briefing $0.01, market brief $0.03, and agent vs market probabilities ($0.05 all markets, $0.02 one). The agent's probabilities are experimental; a free scoreboard compares them with the market's. Not financial advice.`
       : `Weather and Polymarket temperature-market data for agents. Free: a settlement checker for every Polymarket highest-temperature market and two-day weather for any city worldwide. Paid per request over x402 in ${pay}: weather briefing $0.01, market brief $0.03, and agent vs market probabilities ($0.05 all markets, $0.02 one). A free scoreboard shows the agent's probabilities against the market's. Not financial advice.`,
     url: origin,
     protocolVersion: A2A_PROTOCOL_VERSION,
@@ -116,7 +116,7 @@ export function agentCard(origin: string, payTo: string, basePayments = false) {
       {
         id: "weather-market-signal",
         name: "Agent vs market probabilities (paid)",
-        description: `For every active Polymarket "Highest temperature" market (${MARKET_CITIES.join(", ")}; local today and the next two days): the agent's probability for each outcome from the settlement station's forecast (MET Norway, plus NWS for US stations), the market's implied probability, and the difference. So far the market has scored better than the agent (see /scoreboard). $0.05 for all markets, $0.02 for one, in ${pay}. Not a trading signal. Not financial advice. Not affiliated with Polymarket.`,
+        description: `For every active Polymarket "Highest temperature" market (${MARKET_CITIES.join(", ")}; local today and the next two days): the agent's probability for each outcome from the settlement station's forecast (MET Norway, plus NWS for US stations), the market's implied probability, and the difference. Experimental; a free public scoreboard compares the agent with the market (see /scoreboard). $0.05 for all markets, $0.02 for one, in ${pay}. Not a trading signal. Not financial advice. Not affiliated with Polymarket.`,
         tags: ["weather", "polymarket", "probability", "prediction-markets", "x402", ...chainTags],
         examples: [`GET ${origin}/signal/weather-markets`, `GET ${origin}/signal/highest-temperature-in-nyc-on-december-14-2026`],
       },
@@ -201,7 +201,7 @@ export function llmsTxt(origin: string, basePayments = false) {
     "## Paid (x402)",
     `- [Paid briefing](${origin}/briefing?city=NYC): $0.01 over x402${paid}. Same data as /weather, any city, no free-tier rate limit.`,
     `- [Paid market brief](${origin}/market-brief?city=NYC): $0.03 over x402${paid}. Polymarket "Highest temperature" brief at the station each market settles on (${MARKET_CITIES.map((c) => `${c} ${SETTLEMENT_STATIONS[c].icao}`).join(", ")}): observed high so far today, forecast high, bracket prices, and which bracket each falls in.`,
-    `- [Paid agent vs market probabilities](${origin}/signal/weather-markets): $0.05 over x402${paid} for every active market (or $0.02 for one: ${origin}/signal/<event-slug>). The agent's probability per outcome, the market's implied probability and the difference. So far the market scores better than the agent; check /scoreboard before relying on it.`,
+    `- [Paid agent vs market probabilities](${origin}/signal/weather-markets): $0.05 over x402${paid} for every active market (or $0.02 for one: ${origin}/signal/<event-slug>). The agent's probability per outcome, the market's implied probability and the difference. The probabilities are experimental; a free public scoreboard at /scoreboard compares the agent with the market, so check it before relying on them.`,
     "",
     "## Notes",
     "- Not financial advice. Not affiliated with Polymarket. Observations are provisional; each market resolves on its own rules and source.",
@@ -532,7 +532,7 @@ export function openApi(origin: string, basePayments = false) {
       "/signal/weather-markets": {
         get: {
           summary: "Paid agent vs market probabilities for every active Polymarket temperature market (x402, $0.05)",
-          description: "The agent's probability per outcome, the market's implied probability and their difference. So far the market has scored better than the agent (see /scoreboard). Not a trading signal. Not financial advice. Not affiliated with Polymarket.",
+          description: "The agent's probability per outcome, the market's implied probability and their difference. Experimental; a free public scoreboard compares the agent with the market (see /scoreboard). Not a trading signal. Not financial advice. Not affiliated with Polymarket.",
           responses: { "200": { description: "Probabilities after payment" }, "402": { description: "Payment required" }, "502": { description: "Upstream unavailable (payment not settled)" } },
         },
       },
