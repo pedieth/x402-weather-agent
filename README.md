@@ -177,6 +177,10 @@ Claude Desktop (`claude_desktop_config.json`), with the path to your clone:
 
 Use a separate wallet with a small balance for this. Without `BUYER_PRIVATE_KEY` the server still starts and `list_cities` works. `WEATHER_AGENT_URL` points it at another deployment.
 
+## Buy with any wallet
+
+People can buy with MetaMask, Coinbase Wallet or any browser wallet at [/buy](https://x402-weather-agent.onrender.com/buy): pick the weather briefing ($0.01), a market brief ($0.03) or agent vs market for all markets ($0.05), choose USDC on Base or USDC/USDT on Celo, connect and tap Pay. The wallet switches (or adds) the network, then signs one x402 payment (an EIP-3009 authorization for the exact price). No gas is needed: the facilitator submits it, and the payment is settled only after the data is ready. The page uses the same paid routes and server-side verification as every x402 buyer. On a phone without a wallet, it offers "Open in MetaMask" and "Open in Coinbase Wallet" links; MiniPay users are sent to `/minipay`. Smart-contract wallets may not be accepted; a regular account works.
+
 ## Pay from MiniPay
 
 [MiniPay](https://minipay.to) cannot sign the EIP-3009 authorization that x402 uses, so it gets its own page: [/minipay](https://x402-weather-agent.onrender.com/minipay). Open it inside MiniPay, pick a city and pay. The page sends a plain $0.01 USDT (or USDC) transfer to the agent wallet, then posts the transaction hash to `POST /minipay/briefing`, which checks it on Celo and returns the briefing.
@@ -214,6 +218,7 @@ Base URL: https://x402-weather-agent.onrender.com (Celo mainnet, `eip155:42220`)
 | `GET /terms` | free | Terms of service, support and refunds (HTML) |
 | `GET /status` | free | Wallet balances, ERC-8004 identity and reputation, session limits and expiry (`expiresAt`, `hoursLeft`, and a `warning` within 72 hours of expiry or after it) and the last daily job (including its delivery check, after a failure the next retry time, and after a skip the reason), read from Celo (cached 60 s; session expiry is recomputed on every read) |
 | `GET /ledger` | free | Every x402 and MiniPay sale and purchase the agent has made on Celo, and x402 sales and purchases in USDC on Base, with tx hashes, delivery check results, totals received, spent and net, and per-network totals in `byNetwork` (cached 5 min) |
+| `GET /buy` | free page | Buy page for MetaMask, Coinbase Wallet or any browser wallet: pays `/briefing`, `/market-brief` or `/signal/weather-markets` over x402 in USDC on Base or USDC/USDT on Celo (see [Buy with any wallet](#buy-with-any-wallet)) |
 | `GET /minipay` | $0.01 transfer | Page for the MiniPay wallet: pays with a plain USDT or USDC transfer instead of x402 (see [Pay from MiniPay](#pay-from-minipay)) |
 | `POST /minipay/briefing` | free to call | Body `{"tx":"0x...","city":"NYC"}`. Checks the transfer onchain and returns the briefing, once per transaction. `404` if the transaction is not found, `402` if it is not a valid payment, `409` if already used, `410` if older than 30 minutes |
 | `GET /.well-known/x402` | free | x402 discovery manifest for crawlers and indexes: the `/briefing` and `/market-brief` resources with the same `accepts` their 402s return |
