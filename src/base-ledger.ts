@@ -3,8 +3,11 @@
 //
 // Base payments settle as EIP-3009 transferWithAuthorization on Base USDC, so
 // a sale is a USDC Transfer into BASE_PAY_TO whose transaction also emitted
-// USDC's AuthorizationUsed event; a purchase is the same out of it. Other
-// transfers (funding, moving funds) are left out, as on Celo.
+// USDC's AuthorizationUsed event; a purchase is the same out of BASE_PAY_TO
+// or out of the dedicated Base buyer EOA (AGENT_BASE_BUYER_PRIVATE_KEY, see
+// src/base-buy.ts), whose address is derived here so its purchases count in
+// /ledger too. Other transfers (funding the buyer, moving funds) are left
+// out, as on Celo: funding is a plain transfer, not transferWithAuthorization.
 //
 // Source: eth_getLogs on a public Base RPC (base.blockscout.com sits behind a
 // bot challenge). The public node allows 50,000 blocks per getLogs call, so
@@ -14,6 +17,7 @@
 // fetched. Cached for five minutes; a failed read keeps the last copy.
 import { createPublicClient, http, parseAbiItem, erc20Abi, formatUnits, formatEther, getAddress, toEventSelector, type Address, type Hex } from "viem";
 import { BASE_USDC, BASE_PAY_TO } from "./config.js";
+import { privateKeyToAccount } from "viem/accounts";
 import type { LedgerEntry } from "./ledger.js";
 
 export const BASE_LEDGER_RPC_URL = process.env.BASE_LEDGER_RPC_URL ?? "https://base-rpc.publicnode.com";
@@ -25,10 +29,25 @@ const TRANSFER = parseAbiItem("event Transfer(address indexed from, address inde
 // EIP-3009 AuthorizationUsed, emitted by USDC on every transferWithAuthorization.
 const AUTH_USED_TOPIC = toEventSelector("AuthorizationUsed(address indexed authorizer, bytes32 indexed nonce)");
 
+// Address of the dedicated Base buyer EOA, derived from the env key the daily
+// job signs with. Only the address leaves this function; the key is never
+// logged or returned. Null when unset or malformed (Base buying is off then,
+// or falls back to the agent wallet, which the scan already covers).
+export function configuredBaseBuyerAddress(env: NodeJS.ProcessEnv = process.env): Address | null {
+  // Note: AGENT_JOB_BASE=off stops buying, not ledger history, so it does not hide the buyer here.
+  const key = env.AGENT_BASE_BUYER_PRIVATE_KEY?.trim();
+  if (!key || !/^0x[0-9a-fA-F]{64}$/.test(key)) return null;
+  try {
+    return privateKeyToAccount(key as Hex).address;
+  } catch {
+    return null;
+  }
+}
+
 export interface BaseReader {
   blockNumber(): Promise<bigint>;
   transfers(args: { from?: Address; to?: Address; fromBlock: bigint; toBlock: bigint }): Promise<{ from: Address; to: Address; value: bigint; tx: Hex; logIndex: number; block: bigint }[]>;
-  isAuthorizationTransfer(tx: Hex): Promise<boolean>;
+  isAuthorizationTransfer(tx: Hex, authorizer?: Address): Promise<boolean>;
   blockTime(block: bigint): Promise<number>; // unix seconds
   balances(wallet: Address): Promise<{ ETH: string; USDC: string }>;
 }
@@ -41,9 +60,10 @@ export function rpcBaseReader(url = BASE_LEDGER_RPC_URL): BaseReader {
       const logs = await client.getLogs({ address: BASE_USDC, event: TRANSFER, args: { ...(from ? { from } : {}), ...(to ? { to } : {}) }, fromBlock, toBlock });
       return logs.map((l) => ({ from: l.args.from!, to: l.args.to!, value: l.args.value!, tx: l.transactionHash!, logIndex: l.logIndex!, block: l.blockNumber! }));
     },
-    async isAuthorizationTransfer(tx) {
+    async isAuthorizationTransfer(tx, authorizer) {
       const r = await client.getTransactionReceipt({ hash: tx });
-      return r.logs.some((l) => l.address.toLowerCase() === BASE_USDC.toLowerCase() && l.topics[0] === AUTH_USED_TOPIC);
+      return r.logs.some((l) => l.address.toLowerCase() === BASE_USDC.toLowerCase() && l.topics[0] === AUTH_USED_TOPIC &&
+        (!authorizer || (l.topics[1] ?? "").toLowerCase().endsWith(authorizer.slice(2).toLowerCase())));
     },
     async blockTime(block) {
       return Number((await client.getBlock({ blockNumber: block })).timestamp);
@@ -58,14 +78,17 @@ export function rpcBaseReader(url = BASE_LEDGER_RPC_URL): BaseReader {
 interface ScanState {
   scannedTo: bigint; // last block scanned (inclusive)
   entries: LedgerEntry[];
+  buyer: string; // buyer address the scan covers ("" = wallet only)
 }
 let state: ScanState | null = null;
-let cached: { at: number; value: LedgerEntry[] } | null = null;
-let inflight: Promise<LedgerEntry[]> | null = null;
+let cached: { at: number; value: LedgerEntry[]; buyerKey: string; complete: boolean } | null = null;
+let inflight: Promise<{ entries: LedgerEntry[]; complete: boolean }> | null = null;
+let inflightKey = "";
 export function resetBaseLedger() {
   state = null;
   cached = null;
   inflight = null;
+  inflightKey = "";
 }
 
 const TTL_MS = 5 * 60_000;
@@ -73,19 +96,29 @@ const TTL_MS = 5 * 60_000;
 // next read), so a page view stays bounded even after a long restart gap.
 export const MAX_WINDOWS_PER_READ = 12;
 
-async function scan(reader: BaseReader, wallet: Address): Promise<LedgerEntry[]> {
+async function scan(reader: BaseReader, wallet: Address, buyer: Address | null): Promise<{ entries: LedgerEntry[]; complete: boolean }> {
   const head = await reader.blockNumber();
-  const s: ScanState = state ?? { scannedTo: BASE_LEDGER_FROM_BLOCK - 1n, entries: [] };
+  const buyerKey = buyer && buyer.toLowerCase() !== wallet.toLowerCase() ? buyer.toLowerCase() : "";
+  // A different buyer than the kept scan covered means its history was never
+  // read: start over rather than silently missing its earlier purchases.
+  const s: ScanState = state && state.buyer === buyerKey ? state : { scannedTo: BASE_LEDGER_FROM_BLOCK - 1n, entries: [], buyer: buyerKey };
   let windows = 0;
   let from = s.scannedTo + 1n;
   const found: LedgerEntry[] = [];
   while (from <= head && windows < MAX_WINDOWS_PER_READ) {
     const to = from + LOG_WINDOW - 1n > head ? head : from + LOG_WINDOW - 1n;
-    const [ins, outs] = await Promise.all([reader.transfers({ to: wallet, fromBlock: from, toBlock: to }), reader.transfers({ from: wallet, fromBlock: from, toBlock: to })]);
-    for (const [kind, list] of [["sale", ins], ["purchase", outs]] as const) {
+    const [ins, outs, buyerOuts] = await Promise.all([
+      reader.transfers({ to: wallet, fromBlock: from, toBlock: to }),
+      reader.transfers({ from: wallet, fromBlock: from, toBlock: to }),
+      buyerKey ? reader.transfers({ from: buyer!, fromBlock: from, toBlock: to }) : Promise.resolve([]),
+    ]);
+    for (const [kind, list] of [["sale", ins], ["purchase", [...outs, ...buyerOuts]]] as const) {
       for (const t of list) {
         if (t.from.toLowerCase() === t.to.toLowerCase()) continue;
-        if (!(await reader.isAuthorizationTransfer(t.tx))) continue;
+        // Internal move between the agent wallet and its buyer is not trade.
+        const ours = new Set([wallet.toLowerCase(), ...(buyerKey ? [buyerKey] : [])]);
+        if (ours.has(t.from.toLowerCase()) && ours.has(t.to.toLowerCase())) continue;
+        if (!(await reader.isAuthorizationTransfer(t.tx, t.from))) continue;
         found.push({
           kind,
           token: "USDC",
@@ -103,30 +136,36 @@ async function scan(reader: BaseReader, wallet: Address): Promise<LedgerEntry[]>
     from = to + 1n;
     windows++;
   }
-  const seen = new Set(s.entries.map((e) => `${e.tx}:${e.kind}`));
-  for (const e of found) if (!seen.has(`${e.tx}:${e.kind}`)) s.entries.push(e);
+  const seen = new Set(s.entries.map((e) => `${e.tx}:${e.kind}:${e.counterparty.toLowerCase()}`));
+  for (const e of found) if (!seen.has(`${e.tx}:${e.kind}:${e.counterparty.toLowerCase()}`)) s.entries.push(e);
   state = s;
-  return [...s.entries].sort((a, b) => b.block - a.block);
+  return { entries: [...s.entries].sort((a, b) => b.block - a.block), complete: s.scannedTo >= head };
 }
 
 // Base x402 entries for the wallet; null when the chain cannot be read and
 // nothing was read before.
-export async function baseLedgerEntries(opts: { reader?: BaseReader; wallet?: Address; now?: number } = {}): Promise<{ entries: LedgerEntry[]; stale: boolean; complete: boolean } | null> {
+export async function baseLedgerEntries(opts: { reader?: BaseReader; wallet?: Address; buyer?: Address | null; now?: number } = {}): Promise<{ entries: LedgerEntry[]; stale: boolean; complete: boolean; buyer: Address | null } | null> {
   const now = opts.now ?? Date.now();
-  if (cached && now - cached.at < TTL_MS) return { entries: cached.value, stale: false, complete: true };
+  const buyer = opts.buyer !== undefined ? opts.buyer : configuredBaseBuyerAddress();
+  const wallet = opts.wallet ?? BASE_PAY_TO;
+  const buyerKey = buyer && buyer.toLowerCase() !== wallet.toLowerCase() ? buyer.toLowerCase() : "";
+  if (cached && cached.buyerKey === buyerKey && now - cached.at < TTL_MS) return { entries: cached.value, stale: false, complete: cached.complete, buyer };
+  if (inflight && inflightKey !== buyerKey) await inflight.catch(() => null);
   if (!inflight) {
     const reader = opts.reader ?? rpcBaseReader();
-    inflight = scan(reader, opts.wallet ?? BASE_PAY_TO)
+    inflightKey = buyerKey;
+    inflight = scan(reader, wallet, buyer)
       .then((value) => {
-        cached = { at: now, value };
+        cached = { at: now, value: value.entries, buyerKey, complete: value.complete };
         return value;
       })
-      .finally(() => (inflight = null));
+      .finally(() => { inflight = null; inflightKey = ""; });
   }
   try {
-    return { entries: await inflight, stale: false, complete: true };
+    const v = await inflight;
+    return { entries: v.entries, stale: false, complete: v.complete, buyer };
   } catch {
-    return state ? { entries: [...state.entries].sort((a, b) => b.block - a.block), stale: true, complete: false } : null;
+    return state && state.buyer === buyerKey ? { entries: [...state.entries].sort((a, b) => b.block - a.block), stale: true, complete: false, buyer } : null;
   }
 }
 

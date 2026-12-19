@@ -23,7 +23,7 @@ import {
   withErc8004Registration,
   type Session,
 } from "@altananetwork/sdk";
-import { IS_MAINNET, RPC_URL, NETWORK_CONFIG, CHAIN_ID, USDT, CANONICAL_ORIGIN } from "./config.js";
+import { IS_MAINNET, RPC_URL, NETWORK_CONFIG, CHAIN_ID, USDT, CANONICAL_ORIGIN, SELLER_PAY_TO } from "./config.js";
 import { REGISTRATION_PATH } from "./registration.js";
 import { loadAgentSession } from "./agent-session.js";
 import { buildBriefing, CITIES } from "./briefing.js";
@@ -325,7 +325,7 @@ export function alreadyPaidReport(date: string, existing: ExistingPayment, nowMs
   };
 }
 
-// The agent wallet's own key for Base, read once (null: Base buying is off).
+// The dedicated Base buyer key, read once (null: Base buying is off).
 let baseBuyerCache: { account: LocalAccount | null; reason?: string; source?: string } | null = null;
 export const baseBuyer = () => (baseBuyerCache ??= loadBaseBuyer());
 
@@ -392,7 +392,11 @@ export async function runDailyJob(
     // One purchase per UTC day across both networks: with Base buying on,
     // Base is checked too, and a failed read fails the run before any payment.
     if (buyer) {
-      const existingBase = await (deps.paidTodayBase ?? ((w: Address) => paidTodayBase(w, DATA_SELLER_PAY_TO)))(session.walletAddress);
+      // Check the buyer and the agent wallet: a payment made today before the
+      // buyer key was set or rotated must still block a second purchase.
+      const checkBase = deps.paidTodayBase ?? ((w: Address) => paidTodayBase(w, DATA_SELLER_PAY_TO));
+      const existingBase = (await checkBase(buyer.address)) ??
+        (buyer.address.toLowerCase() !== session.walletAddress.toLowerCase() ? await checkBase(session.walletAddress) : null);
       if (existingBase) {
         last = alreadyPaidReport(date, existingBase, now(), "base");
         return last;
@@ -465,7 +469,10 @@ export function startDailyJob() {
   };
   console.log(`daily job: on, runs once a day after ${hour}:00 UTC`);
   const b = baseBuyer();
-  console.log(b.account ? `daily job: pays on Celo and Base, alternating by UTC day${b.source ? ` (Base signs with ${b.source})` : ""}` : `daily job: pays on Celo; Base off (${b.reason})`);
+  console.log(b.account ? `daily job: pays on Celo and Base, alternating by UTC day (Base on, signs with ${b.account.address}${b.source ? ` via ${b.source}` : ""})` : `daily job: pays on Celo; Base off (${b.reason})`);
+  if (b.account && b.source === "AGENT_BASE_BUYER_PRIVATE_KEY" && b.account.address.toLowerCase() === SELLER_PAY_TO.toLowerCase()) {
+    console.warn("daily job: WARNING AGENT_BASE_BUYER_PRIVATE_KEY is the agent wallet key itself, not a dedicated low-balance buyer; replace it with a fresh EOA key");
+  }
   setTimeout(tick, 30_000);
   setInterval(tick, 5 * 60_000).unref?.();
 }

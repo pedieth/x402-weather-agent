@@ -66,20 +66,24 @@ test("network choice: only networks that can pay; a network that failed today go
 
 // ---- Base buyer key ----
 
-test("Base buyer: off unless the key is set and is the agent wallet's own key", () => {
+test("Base buyer: the explicit key is a dedicated low-balance EOA, any valid key; off when unset or malformed", () => {
   const key = generatePrivateKey();
   const wallet = privateKeyToAccount(key).address;
   assert.equal(loadBaseBuyer({}, wallet).account, null);
   assert.match(loadBaseBuyer({}, wallet).reason!, /not set/);
-  assert.equal(loadBaseBuyer({ AGENT_BASE_BUYER_PRIVATE_KEY: "0x1234" }, wallet).account, null);
-  const other = loadBaseBuyer({ AGENT_BASE_BUYER_PRIVATE_KEY: generatePrivateKey() }, wallet);
-  assert.equal(other.account, null);
-  assert.match(other.reason!, /not the agent wallet's key/);
-  assert.ok(!other.reason!.includes(key.slice(2)), "never echoes a key");
-  assert.equal(loadBaseBuyer({ AGENT_BASE_BUYER_PRIVATE_KEY: key, AGENT_JOB_BASE: "off" }, wallet).account, null);
+  const bad = loadBaseBuyer({ AGENT_BASE_BUYER_PRIVATE_KEY: "0x1234" }, wallet);
+  assert.equal(bad.account, null);
+  assert.match(bad.reason!, /not a 32-byte hex key/);
+  // A dedicated buyer that is NOT the agent wallet is exactly the point.
+  const dedicatedKey = generatePrivateKey();
+  const dedicated = loadBaseBuyer({ AGENT_BASE_BUYER_PRIVATE_KEY: dedicatedKey }, wallet);
+  assert.equal(dedicated.account?.address, privateKeyToAccount(dedicatedKey).address);
+  assert.notEqual(dedicated.account?.address, wallet);
+  assert.equal(dedicated.source, "AGENT_BASE_BUYER_PRIVATE_KEY");
+  assert.equal(loadBaseBuyer({ AGENT_BASE_BUYER_PRIVATE_KEY: dedicatedKey, AGENT_JOB_BASE: "off" }, wallet).account, null);
+  // The agent wallet's own key still works if that is what is set.
   assert.equal(loadBaseBuyer({ AGENT_BASE_BUYER_PRIVATE_KEY: key }, wallet).account?.address, wallet);
-  // The production default wallet is the agent wallet.
-  assert.equal(loadBaseBuyer({ AGENT_BASE_BUYER_PRIVATE_KEY: key }).account, null);
+  assert.equal(loadBaseBuyer({ AGENT_BASE_BUYER_PRIVATE_KEY: dedicatedKey }).account?.address, privateKeyToAccount(dedicatedKey).address);
 });
 
 test("Base buyer: falls back to the Celo buyer key (AGENT_SESSION_PRIVATE_KEY) only when it is the agent wallet's key; the explicit key wins", () => {
@@ -101,9 +105,9 @@ test("Base buyer: falls back to the Celo buyer key (AGENT_SESSION_PRIVATE_KEY) o
   const explicit = loadBaseBuyer({ AGENT_BASE_BUYER_PRIVATE_KEY: key, AGENT_SESSION_PRIVATE_KEY: otherKey }, wallet);
   assert.equal(explicit.account?.address, wallet);
   assert.equal(explicit.source, "AGENT_BASE_BUYER_PRIVATE_KEY");
-  const explicitWrong = loadBaseBuyer({ AGENT_BASE_BUYER_PRIVATE_KEY: otherKey, AGENT_SESSION_PRIVATE_KEY: key }, wallet);
-  assert.equal(explicitWrong.account, null, "a wrong explicit key is not silently replaced by the fallback");
-  assert.match(explicitWrong.reason!, /not the agent wallet's key/);
+  const explicitDedicated = loadBaseBuyer({ AGENT_BASE_BUYER_PRIVATE_KEY: otherKey, AGENT_SESSION_PRIVATE_KEY: key }, wallet);
+  assert.equal(explicitDedicated.account?.address, privateKeyToAccount(otherKey).address, "the explicit dedicated buyer wins over the fallback");
+  assert.equal(explicitDedicated.source, "AGENT_BASE_BUYER_PRIVATE_KEY");
   // AGENT_JOB_BASE=off still turns Base off with the fallback.
   assert.equal(loadBaseBuyer({ AGENT_SESSION_PRIVATE_KEY: key, AGENT_JOB_BASE: "off" }, wallet).account, null);
   // Production default wallet: a random Celo key never matches it.
@@ -213,14 +217,17 @@ test("paidTodayBase scans from the start of the UTC day and finds a payment to t
 
 const jobDeps = (o: { buyer?: any; base?: "ok" | "before" | "after"; celo?: "ok" | "before"; celoFunded?: boolean; paidBase?: any; paidBaseThrows?: boolean } = {}) => {
   const calls = { celo: 0, base: 0, paidTodayBase: 0 };
+  const paidBaseWallets: string[] = [];
   return {
     calls,
+    paidBaseWallets,
     deps: {
       paidToday: async () => null,
       ensureAgentUri: async () => null,
       baseBuyer: o.buyer === undefined ? null : o.buyer,
-      paidTodayBase: async () => {
+      paidTodayBase: async (w: string) => {
         calls.paidTodayBase++;
+        paidBaseWallets.push(w);
         if (o.paidBaseThrows) throw new Error("HTTP request failed. Status: 503");
         return o.paidBase ?? null;
       },
@@ -260,18 +267,20 @@ test("daily job: Base is chosen on its day when accepted and funded; Celo on the
   assert.equal(r.network, "base");
   assert.equal(r.tx, "0xbase");
   assert.equal(r.amount, "0.01 USDC");
-  assert.deepEqual(a.calls, { celo: 0, base: 1, paidTodayBase: 1 });
+  assert.deepEqual(a.calls, { celo: 0, base: 1, paidTodayBase: 2 });
+  assert.equal(a.paidBaseWallets[0], buyer.address, "already-paid check reads the dedicated buyer first");
+  assert.equal(a.paidBaseWallets.length, 2, "and the agent wallet, for rotation day");
   const b = jobDeps({ buyer });
   const r2 = await quiet(() => runDailyJob(session(), () => at("2026-12-23"), b.deps));
   assert.equal(r2.network, "celo");
-  assert.deepEqual(b.calls, { celo: 1, base: 0, paidTodayBase: 1 });
+  assert.deepEqual(b.calls, { celo: 1, base: 0, paidTodayBase: 2 });
 });
 
 test("daily job: Celo short of USDT uses Base even on a Celo day", async () => {
   const { deps, calls } = jobDeps({ buyer, celoFunded: false });
   const r = await quiet(() => runDailyJob(session(), () => at("2026-12-25"), deps));
   assert.equal(r.network, "base");
-  assert.deepEqual(calls, { celo: 0, base: 1, paidTodayBase: 1 });
+  assert.deepEqual(calls, { celo: 0, base: 1, paidTodayBase: 2 });
 });
 
 test("daily job: Base failing before payment falls back to Celo in the same run, one purchase", async () => {
@@ -279,7 +288,7 @@ test("daily job: Base failing before payment falls back to Celo in the same run,
   const r = await quiet(() => runDailyJob(session(), () => at("2026-12-26"), deps));
   assert.equal(r.status, "paid");
   assert.equal(r.network, "celo");
-  assert.deepEqual(calls, { celo: 1, base: 1, paidTodayBase: 1 });
+  assert.deepEqual(calls, { celo: 1, base: 1, paidTodayBase: 2 });
 });
 
 test("daily job: no double spend when Base fails after sending; the next run checks both chains first", async () => {
@@ -287,7 +296,7 @@ test("daily job: no double spend when Base fails after sending; the next run che
   const first = jobDeps({ buyer, base: "after" });
   const r = await quiet(() => runDailyJob(session(), () => at(day), first.deps));
   assert.equal(r.status, "failed");
-  assert.deepEqual(first.calls, { celo: 0, base: 1, paidTodayBase: 1 }, "no Celo payment in the same run");
+  assert.deepEqual(first.calls, { celo: 0, base: 1, paidTodayBase: 2 }, "no Celo payment in the same run");
   assert.ok(failedNetworksToday(day).has("base"));
   // If the Base payment did land, the retry finds it and pays nothing.
   const landed = jobDeps({ buyer, paidBase: { tx: "0xbase", block: 2, at: "2026-12-28T08:00:05.000Z" } });
@@ -295,12 +304,12 @@ test("daily job: no double spend when Base fails after sending; the next run che
   assert.equal(r2.status, "already-paid");
   assert.equal(r2.network, "base");
   assert.equal(r2.amount, "0.01 USDC");
-  assert.deepEqual(landed.calls, { celo: 0, base: 0, paidTodayBase: 1 });
+  assert.deepEqual(landed.calls, { celo: 0, base: 0, paidTodayBase: 1 }, "found on the buyer, wallet check skipped");
   // If it did not, the retry falls back to Celo first.
   const retry = jobDeps({ buyer });
   const r3 = await quiet(() => runDailyJob(session(), () => at(day) + 31 * 60_000, retry.deps));
   assert.equal(r3.network, "celo");
-  assert.deepEqual(retry.calls, { celo: 1, base: 0, paidTodayBase: 1 });
+  assert.deepEqual(retry.calls, { celo: 1, base: 0, paidTodayBase: 2 });
 });
 
 test("daily job: a payment already made on Celo or Base today means no purchase anywhere", async () => {
@@ -321,7 +330,7 @@ test("daily job: Base unreadable fails the run before paying anywhere", async ()
   const r = await quiet(() => runDailyJob(session(), () => at("2027-01-01"), deps));
   assert.equal(r.status, "failed");
   assert.equal(r.tx, undefined);
-  assert.deepEqual(calls, { celo: 0, base: 0, paidTodayBase: 1 });
+  assert.deepEqual(calls, { celo: 0, base: 0, paidTodayBase: 1 }, "first Base read throws, run fails before paying");
 });
 
 test("daily job: a Celo error after sending is not retried on Base in the same run", async () => {
@@ -330,7 +339,7 @@ test("daily job: a Celo error after sending is not retried on Base in the same r
   const r = await quiet(() => runDailyJob(session(), () => at("2027-01-02"), deps));
   assert.equal(r.status, "failed");
   assert.match(r.error!, /answered 402/);
-  assert.deepEqual(calls, { celo: 1, base: 0, paidTodayBase: 1 });
+  assert.deepEqual(calls, { celo: 1, base: 0, paidTodayBase: 2 });
 });
 
 // ---- /ledger ----
@@ -370,4 +379,15 @@ test("telegram: a 409 from the deploy overlap is logged once as a handover, not 
   const h2 = TG.startTelegram({ token: "123:abc", channel: "@x" } as any, { fetch: g, log: (m) => logs2.push(m), sleep: async () => {}, poll: false, tick: false, today: async () => ({ markets: [] }) as any })!;
   await h2.pollOnce();
   assert.ok(logs2.some((l) => l.startsWith("telegram: getUpdates failed")));
+});
+
+test("Base buyer: an invalid-scalar key turns Base off with a static reason, never throws or echoes", () => {
+  const zero = `0x${"00".repeat(32)}`;
+  const r = loadBaseBuyer({ AGENT_BASE_BUYER_PRIVATE_KEY: zero });
+  assert.equal(r.account, null);
+  assert.match(r.reason!, /not a valid private key/);
+  assert.ok(!r.reason!.includes(zero.slice(2)));
+  const fb = loadBaseBuyer({ AGENT_SESSION_PRIVATE_KEY: zero });
+  assert.equal(fb.account, null);
+  assert.ok(!fb.reason!.includes(zero.slice(2)));
 });

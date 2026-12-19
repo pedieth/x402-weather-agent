@@ -54,6 +54,8 @@ export interface Ledger {
   totals: { sales: number; purchases: number; earned: string; spent: string; net: string };
   entries: LedgerEntry[]; // newest first, at most 20
   note: string;
+  // Dedicated Base buyer EOA whose purchases are counted, when configured.
+  baseBuyer?: Address;
   // Per-network totals, when Base was read too.
   byNetwork?: Record<string, { sales: number; purchases: number; earned: string; spent: string; net: string; source: string; stale: boolean }>;
 }
@@ -181,7 +183,7 @@ const totalsOf = (entries: LedgerEntry[]) => {
 // Adds Base x402 entries to the Celo ledger: combined totals, per-network
 // totals, entries newest first by time. Celo stays the base record; Base
 // failing only marks its own row stale (or leaves it out before a first read).
-export function mergeBase(celo: Ledger | null, base: { entries: LedgerEntry[]; stale: boolean; complete: boolean } | null): Ledger | null {
+export function mergeBase(celo: Ledger | null, base: { entries: LedgerEntry[]; stale: boolean; complete: boolean; buyer?: Address | null } | null): Ledger | null {
   if (!celo && !base) return null;
   const celoAll = celo ? (celoEntriesAll.get(celo) ?? celo.entries) : [];
   const celoTagged = celoAll.map((e) => ({ ...e, network: e.network ?? ("celo" as const) }));
@@ -190,7 +192,7 @@ export function mergeBase(celo: Ledger | null, base: { entries: LedgerEntry[]; s
   const all = [...celoTagged, ...baseEntries].sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0));
   const byNetwork: NonNullable<Ledger["byNetwork"]> = {};
   if (celo) byNetwork.celo = { ...celo.totals, source: celo.source, stale: celo.stale };
-  if (base) byNetwork.base = { ...totalsOf(baseEntries), source: `Base USDC transfers via eth_getLogs (x402 transferWithAuthorization to ${BASE_PAY_TO})`, stale: base.stale || !base.complete };
+  if (base) byNetwork.base = { ...totalsOf(baseEntries), source: `Base USDC transfers via eth_getLogs (x402 transferWithAuthorization to ${BASE_PAY_TO}${base.buyer ? `; purchases also from Base buyer ${base.buyer}` : ""})`, stale: base.stale || !base.complete };
   // Combined totals: Celo's own totals (which cover its full history, not only
   // the 20 entries kept) plus Base's.
   const c = celo?.totals ?? { sales: 0, purchases: 0, earned: "0.00", spent: "0.00", net: "0.00" };
@@ -202,6 +204,7 @@ export function mergeBase(celo: Ledger | null, base: { entries: LedgerEntry[]; s
     source: [celo?.source, base ? "Base USDC transfers via a public Base RPC" : null].filter(Boolean).join("; "),
     stale: !!(celo?.stale || base?.stale),
     totals: { sales: c.sales + b.sales, purchases: c.purchases + b.purchases, earned: add(c.earned, b.earned), spent: add(c.spent, b.spent), net: add(c.net, b.net) },
+    ...(base?.buyer ? { baseBuyer: base.buyer } : {}),
     entries: all.slice(0, 20),
     note: (celo?.note ?? "") + (base ? " Base: x402 settlements in USDC on Base (EIP-3009 transferWithAuthorization)." : " Base could not be read right now."),
     byNetwork,

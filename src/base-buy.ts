@@ -9,15 +9,16 @@
 // (EIP-7702 delegated), and the daily job pays with its scoped session key
 // through ERC-1271. On Base the wallet has no code and the Altana relay does
 // not serve Base mainnet, so a session-key signature cannot be valid there.
-// An EIP-3009 authorization from the wallet on Base must be a plain ECDSA
-// signature of the wallet's own key. That key is only used when
-// AGENT_BASE_BUYER_PRIVATE_KEY is set AND it derives to the agent wallet
-// address; otherwise Base buying stays off and the job is exactly the Celo
-// job it was before. When AGENT_BASE_BUYER_PRIVATE_KEY is unset, the key the
-// Celo purchase already signs with (AGENT_SESSION_PRIVATE_KEY) is tried
-// instead, under the same rule: it is used for Base only if it derives to the
-// agent wallet address, else Base stays off and the reason is logged. No new
-// secret, and the limits below are the same whichever key is used.
+// An EIP-3009 authorization on Base must be a plain ECDSA signature of the
+// paying account's own key. AGENT_BASE_BUYER_PRIVATE_KEY is therefore a
+// dedicated low-balance Base buyer EOA (never the admin/agent-wallet key):
+// whatever valid key the owner sets there is the buyer, funded with only a
+// few dollars of Base USDC, and the limits below bound what it can spend.
+// When it is unset, the key the Celo purchase already signs with
+// (AGENT_SESSION_PRIVATE_KEY) is tried instead, but only if it derives to
+// the agent wallet address; a scoped session key signing for some other
+// address is never silently promoted to Base buyer, and Base stays off with
+// the reason logged. The limits below are the same whichever key is used.
 //
 // Limits (code-enforced, there is no onchain session cap on Base):
 // - asset pinned to Base USDC, payTo pinned to the seller's known address;
@@ -34,11 +35,12 @@ export const DATA_SELLER_BASE_URL = "https://gateway.usebuy.ai/chainstack-base/c
 export const BASE_MAX_PRICE = 10_000n;
 const BASE_NETWORK_NAMES = new Set(["base", "eip155:8453"]);
 
-// The wallet's own key for Base, or null with the reason Base buying is off.
-// AGENT_BASE_BUYER_PRIVATE_KEY wins when set; when it is unset the Celo buyer
-// key (AGENT_SESSION_PRIVATE_KEY) is the fallback. Either key is used only if
-// it derives to the agent wallet address. `source` names the env var whose key
-// is used. The key is never logged.
+// The Base buyer key, or null with the reason Base buying is off.
+// AGENT_BASE_BUYER_PRIVATE_KEY wins when set and may be any dedicated EOA
+// (its address is the buyer; /ledger counts its purchases too). When it is
+// unset the Celo buyer key (AGENT_SESSION_PRIVATE_KEY) is the fallback, used
+// only if it derives to the agent wallet address. `source` names the env var
+// whose key is used. The key is never logged.
 export const BASE_BUYER_FALLBACK_ENV = "AGENT_SESSION_PRIVATE_KEY";
 export function loadBaseBuyer(env: NodeJS.ProcessEnv = process.env, wallet: Address = SELLER_PAY_TO): { account: LocalAccount | null; reason?: string; source?: string } {
   if (env.AGENT_JOB_BASE === "off") return { account: null, reason: "AGENT_JOB_BASE=off" };
@@ -47,18 +49,20 @@ export function loadBaseBuyer(env: NodeJS.ProcessEnv = process.env, wallet: Addr
     const shared = env[BASE_BUYER_FALLBACK_ENV]?.trim();
     if (!shared) return { account: null, reason: `AGENT_BASE_BUYER_PRIVATE_KEY not set and no ${BASE_BUYER_FALLBACK_ENV} to fall back to` };
     if (!/^0x[0-9a-fA-F]{64}$/.test(shared)) return { account: null, reason: `AGENT_BASE_BUYER_PRIVATE_KEY not set; ${BASE_BUYER_FALLBACK_ENV} is not a 32-byte hex key` };
-    const fallback = privateKeyToAccount(shared as Hex);
+    let fallback: LocalAccount;
+    try { fallback = privateKeyToAccount(shared as Hex); } catch { return { account: null, reason: `AGENT_BASE_BUYER_PRIVATE_KEY not set; ${BASE_BUYER_FALLBACK_ENV} is not a valid private key` }; }
     if (fallback.address.toLowerCase() !== wallet.toLowerCase()) {
       return { account: null, reason: `AGENT_BASE_BUYER_PRIVATE_KEY not set; the Celo buyer key ${BASE_BUYER_FALLBACK_ENV} signs for ${fallback.address}, not the agent wallet ${wallet}` };
     }
     return { account: fallback, source: BASE_BUYER_FALLBACK_ENV };
   }
   if (!/^0x[0-9a-fA-F]{64}$/.test(key)) return { account: null, reason: "AGENT_BASE_BUYER_PRIVATE_KEY is not a 32-byte hex key" };
-  const account = privateKeyToAccount(key as Hex);
-  if (account.address.toLowerCase() !== wallet.toLowerCase()) {
-    return { account: null, reason: `AGENT_BASE_BUYER_PRIVATE_KEY is not the agent wallet's key (it signs for ${account.address}, not ${wallet})` };
+  try {
+    return { account: privateKeyToAccount(key as Hex), source: "AGENT_BASE_BUYER_PRIVATE_KEY" };
+  } catch {
+    // Static reason: a library error here can echo the key value into logs.
+    return { account: null, reason: "AGENT_BASE_BUYER_PRIVATE_KEY is not a valid private key" };
   }
-  return { account, source: "AGENT_BASE_BUYER_PRIVATE_KEY" };
 }
 
 // An error from a purchase attempt. beforePayment is true when nothing signed
