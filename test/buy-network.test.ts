@@ -1,5 +1,5 @@
-// The daily data purchase on Base and Celo: network choice, fallback, and the
-// one-purchase-a-day rule across both chains. All offline: no key is real, no
+// The daily data purchase on Base and Celo: one purchase per network per UTC
+// day, each network checked on its own chain before paying. All offline: no key is real, no
 // request leaves the process, nothing is paid.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -8,9 +8,9 @@ import { verifyTypedData, getAddress, type Address } from "viem";
 import { setTestEnv, TEST_PAY_TO } from "./helpers.js";
 
 setTestEnv("mainnet");
-const { chooseBuyNetworks, preferredNetwork, dayNumber } = await import("../src/buy-network.js");
+const { BUY_NETWORKS } = await import("../src/buy-network.js");
 const { loadBaseBuyer, selectBaseRequirement, signBasePayment, buyBlockNumberBase, paidTodayBase, BuyError, DATA_SELLER_BASE_URL, BASE_MAX_PRICE } = await import("../src/base-buy.js");
-const { runDailyJob, DATA_SELLER_PAY_TO, failedNetworksToday } = await import("../src/agent-job.js");
+const { runDailyJob, DATA_SELLER_PAY_TO, summarizeRun, RETRY_MS } = await import("../src/agent-job.js");
 const { loadAgentSession } = await import("../src/agent-session.js");
 const { mergeBase } = await import("../src/ledger.js");
 const { BASE_USDC } = await import("../src/config.js");
@@ -46,22 +46,10 @@ const base402 = (over: Record<string, unknown> = {}) => ({
   error: "payment_required",
 });
 
-// ---- network choice ----
+// ---- networks ----
 
-test("network choice: days alternate deterministically, Base on odd days (2026-12-20 is a Base day)", () => {
-  assert.equal(preferredNetwork(BASE_DAY), "base");
-  assert.equal(preferredNetwork(CELO_DAY), "celo");
-  assert.equal(dayNumber(CELO_DAY) - dayNumber(BASE_DAY), 1);
-  assert.deepEqual(chooseBuyNetworks(BASE_DAY, { celo: true, base: true }), ["base", "celo"]);
-  assert.deepEqual(chooseBuyNetworks(CELO_DAY, { celo: true, base: true }), ["celo", "base"]);
-});
-
-test("network choice: only networks that can pay; a network that failed today goes last", () => {
-  assert.deepEqual(chooseBuyNetworks(BASE_DAY, { celo: true, base: false }), ["celo"]);
-  assert.deepEqual(chooseBuyNetworks(CELO_DAY, { celo: false, base: true }), ["base"]);
-  assert.deepEqual(chooseBuyNetworks(BASE_DAY, { celo: false, base: false }), []);
-  assert.deepEqual(chooseBuyNetworks(BASE_DAY, { celo: true, base: true }, new Set(["base"] as const)), ["celo", "base"]);
-  assert.deepEqual(chooseBuyNetworks(CELO_DAY, { celo: true, base: true }, new Set(["celo"] as const)), ["base", "celo"]);
+test("networks: Celo then Base, each paid once a day (no alternation by day)", () => {
+  assert.deepEqual([...BUY_NETWORKS], ["celo", "base"]);
 });
 
 // ---- Base buyer key ----
@@ -215,34 +203,48 @@ test("paidTodayBase scans from the start of the UTC day and finds a payment to t
 
 // ---- the daily job ----
 
-const jobDeps = (o: { buyer?: any; base?: "ok" | "before" | "after"; celo?: "ok" | "before"; celoFunded?: boolean; paidBase?: any; paidBaseThrows?: boolean } = {}) => {
-  const calls = { celo: 0, base: 0, paidTodayBase: 0 };
+// Fake chains for the job. `paid` holds the networks with a payment on chain
+// today; a successful buy adds to it, so a second run sees the first one's
+// payment exactly as the real chain check would.
+const jobDeps = (o: { buyer?: any; base?: "ok" | "before" | "after"; celo?: "ok" | "before" | "after"; celoFunded?: boolean; baseFunded?: boolean; paid?: Set<string>; paidBaseThrows?: boolean; paidCeloThrows?: boolean } = {}) => {
+  const calls = { celo: 0, base: 0, paidToday: 0, paidTodayBase: 0, briefings: 0, uri: 0 };
+  const paid = o.paid ?? new Set<string>();
   const paidBaseWallets: string[] = [];
   return {
     calls,
+    paid,
     paidBaseWallets,
     deps: {
-      paidToday: async () => null,
-      ensureAgentUri: async () => null,
+      paidToday: async () => {
+        calls.paidToday++;
+        if (o.paidCeloThrows) throw new Error("HTTP request failed. Status: 503");
+        return paid.has("celo") ? { tx: "0xcelo", block: 1, at: "2026-12-20T06:01:00.000Z" } : null;
+      },
+      ensureAgentUri: async () => (calls.uri++, null),
       baseBuyer: o.buyer === undefined ? null : o.buyer,
       paidTodayBase: async (w: string) => {
         calls.paidTodayBase++;
         paidBaseWallets.push(w);
         if (o.paidBaseThrows) throw new Error("HTTP request failed. Status: 503");
-        return o.paidBase ?? null;
+        return paid.has("base") ? { tx: "0xbase", block: 2, at: "2026-12-20T06:02:00.000Z" } : null;
       },
       celoFunded: async () => o.celoFunded ?? true,
+      baseFunded: async () => o.baseFunded ?? true,
       buyCelo: async () => {
         calls.celo++;
         if (o.celo === "before") throw new BuyError("data seller answered 500, expected 402", true);
+        if (o.celo === "after") throw new BuyError("paid request answered 402", false);
+        paid.add("celo");
         return { tx: "0xcelo", block: 1, delivery: OK };
       },
       buyBase: async () => {
         calls.base++;
         if (o.base === "before") throw new BuyError("Base USDC balance 0 below price 10000", true);
         if (o.base === "after") throw new BuyError("paid request on Base answered 402", false);
+        paid.add("base");
         return { tx: "0xbase", block: 2, delivery: OK };
       },
+      buildBriefings: async () => (calls.briefings++, 7),
     },
   };
 };
@@ -254,92 +256,155 @@ test("daily job without a Base buyer: Celo only, Base never read (unchanged beha
     const r = await quiet(() => runDailyJob(session(), () => at(day), deps));
     assert.equal(r.status, "paid");
     assert.equal(r.network, "celo");
+    assert.equal(r.tx, "0xcelo");
     assert.equal(r.amount, "0.01 USDT");
     assert.equal(r.seller, "Chainstack Celo RPC via buy");
-    assert.deepEqual(calls, { celo: 1, base: 0, paidTodayBase: 0 });
+    assert.equal(r.delivery?.status, "ok");
+    assert.equal(r.cities, 7);
+    assert.deepEqual(r.purchases?.map((p) => [p.network, p.status]), [["celo", "paid"], ["base", "skipped"]]);
+    assert.deepEqual(calls, { celo: 1, base: 0, paidToday: 1, paidTodayBase: 0, briefings: 1, uri: 1 });
   }
 });
 
-test("daily job: Base is chosen on its day when accepted and funded; Celo on the other day", async () => {
-  const a = jobDeps({ buyer });
-  const r = await quiet(() => runDailyJob(session(), () => at("2026-12-22"), a.deps));
-  assert.equal(r.status, "paid");
-  assert.equal(r.network, "base");
-  assert.equal(r.tx, "0xbase");
-  assert.equal(r.amount, "0.01 USDC");
-  assert.deepEqual(a.calls, { celo: 0, base: 1, paidTodayBase: 2 });
-  assert.equal(a.paidBaseWallets[0], buyer.address, "already-paid check reads the dedicated buyer first");
-  assert.equal(a.paidBaseWallets.length, 2, "and the agent wallet, for rotation day");
-  const b = jobDeps({ buyer });
-  const r2 = await quiet(() => runDailyJob(session(), () => at("2026-12-23"), b.deps));
-  assert.equal(r2.network, "celo");
-  assert.deepEqual(b.calls, { celo: 1, base: 0, paidTodayBase: 2 });
-});
-
-test("daily job: Celo short of USDT uses Base even on a Celo day", async () => {
-  const { deps, calls } = jobDeps({ buyer, celoFunded: false });
-  const r = await quiet(() => runDailyJob(session(), () => at("2026-12-25"), deps));
-  assert.equal(r.network, "base");
-  assert.deepEqual(calls, { celo: 0, base: 1, paidTodayBase: 2 });
-});
-
-test("daily job: Base failing before payment falls back to Celo in the same run, one purchase", async () => {
-  const { deps, calls } = jobDeps({ buyer, base: "before" });
-  const r = await quiet(() => runDailyJob(session(), () => at("2026-12-26"), deps));
-  assert.equal(r.status, "paid");
+test("daily job without a Base buyer: Celo already paid -> already-paid, nothing bought (unchanged)", async () => {
+  const { deps, calls } = jobDeps({ paid: new Set(["celo"]) });
+  const r = await quiet(() => runDailyJob(session(), () => at(BASE_DAY), deps));
+  assert.equal(r.status, "already-paid");
   assert.equal(r.network, "celo");
-  assert.deepEqual(calls, { celo: 1, base: 1, paidTodayBase: 2 });
+  assert.equal(r.at, "2026-12-20T06:01:00.000Z");
+  assert.deepEqual(calls, { celo: 0, base: 0, paidToday: 1, paidTodayBase: 0, briefings: 0, uri: 0 });
 });
 
-test("daily job: no double spend when Base fails after sending; the next run checks both chains first", async () => {
+test("regression: with a Base buyer, both networks pay on the same day (every day), briefings built once", async () => {
+  for (const day of [BASE_DAY, CELO_DAY, "2026-12-22"]) {
+    const a = jobDeps({ buyer });
+    const r = await quiet(() => runDailyJob(session(), () => at(day), a.deps));
+    assert.equal(r.status, "paid");
+    assert.deepEqual(a.calls, { celo: 1, base: 1, paidToday: 1, paidTodayBase: 2, briefings: 1, uri: 1 });
+    assert.deepEqual(r.purchases?.map((p) => [p.network, p.status, p.tx, p.amount]), [
+      ["celo", "paid", "0xcelo", "0.01 USDT"],
+      ["base", "paid", "0xbase", "0.01 USDC"],
+    ]);
+    // The single-purchase fields show the last successful purchase.
+    assert.equal(r.network, "base");
+    assert.equal(r.tx, "0xbase");
+    assert.equal(r.block, 2);
+    assert.equal(r.amount, "0.01 USDC");
+    assert.equal(r.seller, "Chainstack Celo RPC via buy (paid on Base)");
+    assert.equal(r.delivery?.status, "ok");
+    assert.equal(a.paidBaseWallets[0], buyer.address, "Base check reads the dedicated buyer first");
+    assert.equal(a.paidBaseWallets.length, 2, "and the agent wallet, for rotation day");
+    // A second run the same day (restart) pays nothing on either network.
+    const again = jobDeps({ buyer, paid: a.paid });
+    const r2 = await quiet(() => runDailyJob(session(), () => at(day) + 3600_000, again.deps));
+    assert.equal(r2.status, "already-paid");
+    assert.equal(again.calls.celo + again.calls.base, 0);
+    assert.deepEqual(r2.purchases?.map((p) => p.status), ["already-paid", "already-paid"]);
+  }
+});
+
+test("regression: already paid on one network only pays the other", async () => {
+  const celoDone = jobDeps({ buyer, paid: new Set(["celo"]) });
+  const r = await quiet(() => runDailyJob(session(), () => at("2026-12-23"), celoDone.deps));
+  assert.equal(r.status, "paid");
+  assert.equal(celoDone.calls.celo, 0, "Celo not paid twice");
+  assert.equal(celoDone.calls.base, 1);
+  assert.equal(r.network, "base");
+  assert.deepEqual(r.purchases?.map((p) => [p.network, p.status]), [["celo", "already-paid"], ["base", "paid"]]);
+  const baseDone = jobDeps({ buyer, paid: new Set(["base"]) });
+  const r2 = await quiet(() => runDailyJob(session(), () => at("2026-12-23"), baseDone.deps));
+  assert.equal(r2.status, "paid");
+  assert.equal(baseDone.calls.base, 0, "Base not paid twice");
+  assert.equal(baseDone.calls.celo, 1);
+  assert.equal(baseDone.calls.paidTodayBase, 1, "found on the buyer, wallet check skipped");
+  assert.equal(r2.network, "celo");
+  assert.equal(r2.tx, "0xcelo");
+  assert.deepEqual(r2.purchases?.map((p) => [p.network, p.status]), [["celo", "paid"], ["base", "already-paid"]]);
+});
+
+test("regression: one network failing does not stop the other; the retry does not re-pay", async () => {
+  for (const failing of ["celo", "base"] as const) {
+    for (const when of ["before", "after"] as const) {
+      const day = "2026-12-26";
+      const paid = new Set<string>();
+      const first = jobDeps({ buyer, paid, [failing]: when });
+      const r = await quiet(() => runDailyJob(session(), () => at(day), first.deps));
+      const other = failing === "celo" ? "base" : "celo";
+      assert.equal(r.status, "failed", `${failing} ${when}`);
+      assert.equal(first.calls[other], 1, `${other} still paid when ${failing} fails ${when} payment`);
+      assert.ok(paid.has(other) && !paid.has(failing));
+      assert.match(r.error!, new RegExp(`^${failing}: `));
+      assert.ok(r.nextRetryAt && Date.parse(r.nextRetryAt) - Date.parse(r.at) === RETRY_MS);
+      assert.equal(r.network, other, "the successful purchase stays visible");
+      assert.equal(first.calls.briefings, 1);
+      // Retry 31 minutes later: the paid network is found on chain and skipped.
+      const retry = jobDeps({ buyer, paid });
+      const r2 = await quiet(() => runDailyJob(session(), () => at(day) + 31 * 60_000, retry.deps));
+      assert.equal(r2.status, "paid");
+      assert.equal(retry.calls[other], 0, `${other} not paid twice on retry`);
+      assert.equal(retry.calls[failing], 1);
+      assert.deepEqual(r2.purchases?.map((p) => [p.network, p.status]), failing === "celo" ? [["celo", "paid"], ["base", "already-paid"]] : [["celo", "already-paid"], ["base", "paid"]]);
+    }
+  }
+});
+
+test("daily job: a payment sent but failed, then found on chain, is never paid again", async () => {
+  // Base fails after sending; the payment did land, so the retry finds it.
   const day = "2026-12-28";
   const first = jobDeps({ buyer, base: "after" });
   const r = await quiet(() => runDailyJob(session(), () => at(day), first.deps));
   assert.equal(r.status, "failed");
-  assert.deepEqual(first.calls, { celo: 0, base: 1, paidTodayBase: 2 }, "no Celo payment in the same run");
-  assert.ok(failedNetworksToday(day).has("base"));
-  // If the Base payment did land, the retry finds it and pays nothing.
-  const landed = jobDeps({ buyer, paidBase: { tx: "0xbase", block: 2, at: "2026-12-28T08:00:05.000Z" } });
+  const landed = jobDeps({ buyer, paid: new Set(["celo", "base"]) });
   const r2 = await quiet(() => runDailyJob(session(), () => at(day) + 31 * 60_000, landed.deps));
   assert.equal(r2.status, "already-paid");
-  assert.equal(r2.network, "base");
-  assert.equal(r2.amount, "0.01 USDC");
-  assert.deepEqual(landed.calls, { celo: 0, base: 0, paidTodayBase: 1 }, "found on the buyer, wallet check skipped");
-  // If it did not, the retry falls back to Celo first.
-  const retry = jobDeps({ buyer });
-  const r3 = await quiet(() => runDailyJob(session(), () => at(day) + 31 * 60_000, retry.deps));
-  assert.equal(r3.network, "celo");
-  assert.deepEqual(retry.calls, { celo: 1, base: 0, paidTodayBase: 2 });
+  assert.equal(landed.calls.base + landed.calls.celo, 0);
 });
 
-test("daily job: a payment already made on Celo or Base today means no purchase anywhere", async () => {
-  const celoPaid = jobDeps({ buyer });
-  const r = await quiet(() => runDailyJob(session(), () => at("2026-12-30"), { ...celoPaid.deps, paidToday: async () => ({ tx: "0xc", block: 1 }) }));
-  assert.equal(r.status, "already-paid");
-  assert.equal(r.network, "celo");
-  assert.deepEqual(celoPaid.calls, { celo: 0, base: 0, paidTodayBase: 0 });
-  const basePaid = jobDeps({ buyer, paidBase: { tx: "0xb", block: 2 } });
-  const r2 = await quiet(() => runDailyJob(session(), () => at("2026-12-30"), basePaid.deps));
-  assert.equal(r2.status, "already-paid");
-  assert.equal(r2.network, "base");
-  assert.deepEqual(basePaid.calls, { celo: 0, base: 0, paidTodayBase: 1 });
-});
-
-test("daily job: Base unreadable fails the run before paying anywhere", async () => {
-  const { deps, calls } = jobDeps({ buyer, paidBaseThrows: true });
-  const r = await quiet(() => runDailyJob(session(), () => at("2027-01-01"), deps));
+test("daily job: an unreadable chain fails only that network, never a blind payment there", async () => {
+  const b = jobDeps({ buyer, paidBaseThrows: true });
+  const r = await quiet(() => runDailyJob(session(), () => at("2027-01-01"), b.deps));
   assert.equal(r.status, "failed");
-  assert.equal(r.tx, undefined);
-  assert.deepEqual(calls, { celo: 0, base: 0, paidTodayBase: 1 }, "first Base read throws, run fails before paying");
+  assert.equal(b.calls.base, 0, "no Base payment without the Base check");
+  assert.equal(b.calls.celo, 1, "Celo still paid");
+  assert.match(r.error!, /^base: HTTP request failed/);
+  const c = jobDeps({ buyer, paidCeloThrows: true });
+  const r2 = await quiet(() => runDailyJob(session(), () => at("2027-01-01"), c.deps));
+  assert.equal(r2.status, "failed");
+  assert.equal(c.calls.celo, 0, "no Celo payment without the Celo check");
+  assert.equal(c.calls.base, 1, "Base still paid");
 });
 
-test("daily job: a Celo error after sending is not retried on Base in the same run", async () => {
-  const { deps, calls } = jobDeps({ buyer });
-  deps.buyCelo = async () => { calls.celo++; throw new BuyError("paid request answered 402", false); };
-  const r = await quiet(() => runDailyJob(session(), () => at("2027-01-02"), deps));
-  assert.equal(r.status, "failed");
-  assert.match(r.error!, /answered 402/);
-  assert.deepEqual(calls, { celo: 1, base: 0, paidTodayBase: 2 });
+test("daily job: a network short of funds is skipped, not failed", async () => {
+  const celoLow = jobDeps({ buyer, celoFunded: false });
+  const r = await quiet(() => runDailyJob(session(), () => at("2026-12-25"), celoLow.deps));
+  assert.equal(r.status, "paid");
+  assert.equal(r.network, "base");
+  assert.equal(celoLow.calls.celo, 0);
+  assert.deepEqual(r.purchases?.map((p) => [p.network, p.status]), [["celo", "skipped"], ["base", "paid"]]);
+  const baseLow = jobDeps({ buyer, baseFunded: false });
+  const r2 = await quiet(() => runDailyJob(session(), () => at("2026-12-25"), baseLow.deps));
+  assert.equal(r2.status, "paid");
+  assert.equal(r2.network, "celo");
+  assert.equal(baseLow.calls.base, 0);
+  // Neither can pay: the run fails (and retries), as before.
+  const none = jobDeps({ buyer, celoFunded: false, baseFunded: false });
+  const r3 = await quiet(() => runDailyJob(session(), () => at("2026-12-25"), none.deps));
+  assert.equal(r3.status, "failed");
+  assert.match(r3.error!, /no network can pay today/);
+  assert.equal(none.calls.celo + none.calls.base, 0);
+});
+
+test("summarizeRun: status from the per-network results; single-purchase fields from the last success", () => {
+  const p = (network: "celo" | "base", status: any, extra: any = {}) => ({ network, status, ...extra });
+  assert.equal(summarizeRun("2026-12-20", [p("celo", "paid", { tx: "0xc" }), p("base", "skipped")]).status, "paid");
+  assert.equal(summarizeRun("2026-12-20", [p("celo", "already-paid", { tx: "0xc", at: "2026-12-20T06:00:00.000Z" }), p("base", "skipped")]).at, "2026-12-20T06:00:00.000Z");
+  const f = summarizeRun("2026-12-20", [p("celo", "paid", { tx: "0xc", amount: "0.01 USDT" }), p("base", "failed", { error: "boom" })]);
+  assert.equal(f.status, "failed");
+  assert.equal(f.error, "base: boom");
+  assert.equal(f.tx, "0xc");
+  assert.equal(f.network, "celo");
+  // A new payment is shown over an earlier one found on chain.
+  assert.equal(summarizeRun("2026-12-20", [p("celo", "paid", { tx: "0xc" }), p("base", "already-paid", { tx: "0xb" })]).tx, "0xc");
 });
 
 // ---- /ledger ----
@@ -390,4 +455,32 @@ test("Base buyer: an invalid-scalar key turns Base off with a static reason, nev
   const fb = loadBaseBuyer({ AGENT_SESSION_PRIVATE_KEY: zero });
   assert.equal(fb.account, null);
   assert.ok(!fb.reason!.includes(zero.slice(2)));
+});
+
+test("job history keeps the per-network purchases of a day's report", async () => {
+  const { parseJob } = await import("../src/job-history.js");
+  const tx = `0x${"ab".repeat(32)}`;
+  const j = parseJob({
+    date: "2026-12-20",
+    status: "paid",
+    at: "2026-12-20T06:05:00.000Z",
+    tx,
+    purchases: [
+      { network: "celo", status: "paid", tx, block: 5, at: "2026-12-20T06:04:00.000Z", delivery: { status: "ok" } },
+      { network: "base", status: "failed", error: "boom" },
+      { network: "solana", status: "paid" },
+    ],
+  })!;
+  assert.deepEqual(j.entry.purchases, [
+    { network: "celo", status: "paid", tx, block: 5, at: "2026-12-20T06:04:00.000Z", delivery: { status: "ok" } },
+    { network: "base", status: "failed", error: "boom" },
+  ]);
+});
+
+test("startup log says one purchase on each network per UTC day, not alternating", async () => {
+  const { readFileSync } = await import("node:fs");
+  const src = readFileSync(new URL("../src/agent-job.ts", import.meta.url), "utf8");
+  assert.match(src, /daily job: pays on Celo and Base, one purchase on each per UTC day \(Base on, signs with \$\{b\.account\.address\}/);
+  assert.doesNotMatch(src, /alternating/);
+  assert.match(src, /`daily job: pays on Celo; Base off \(\$\{b\.reason\}\)`/);
 });

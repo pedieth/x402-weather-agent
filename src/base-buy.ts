@@ -23,8 +23,9 @@
 // Limits (code-enforced, there is no onchain session cap on Base):
 // - asset pinned to Base USDC, payTo pinned to the seller's known address;
 // - at most $0.01 per payment (stricter than the Celo path's $0.02 refusal);
-// - the daily job still makes at most one purchase per UTC day across BOTH
-//   networks, checked on both chains before paying.
+// - the daily job makes at most one Base purchase per UTC day (and one on
+//   Celo), checking Base (buyer and agent wallet) for a payment made today
+//   before paying.
 import { createPublicClient, http, parseAbiItem, erc20Abi, getAddress, toHex, type Address, type Hex, type LocalAccount } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { BASE_USDC, BASE_CHAIN_ID, SELLER_PAY_TO } from "./config.js";
@@ -66,8 +67,7 @@ export function loadBaseBuyer(env: NodeJS.ProcessEnv = process.env, wallet: Addr
 }
 
 // An error from a purchase attempt. beforePayment is true when nothing signed
-// was sent to the seller, so trying another network in the same run cannot
-// pay twice.
+// was sent to the seller (nothing can have been paid).
 export class BuyError extends Error {
   beforePayment: boolean;
   constructor(message: string, beforePayment: boolean) {
