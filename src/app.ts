@@ -53,7 +53,7 @@ import { buildSignals, parseMarketId, activeMarketKeys, SIGNAL_DISCLAIMER, type 
 import { readScoreboard, yesterdayResult, type ScoreboardRead } from "./scoreboard.js";
 import { scoreboardHtml } from "./scoreboard-page.js";
 import { readOnchainCommit, verifyDay } from "./commit.js";
-import { UsageStats } from "./usage.js";
+import { unknownToolKey, UsageStats } from "./usage.js";
 import { createHistoryReader, HistoryNotFound, type HistoryQuery } from "./settlement-archive.js";
 import { ALL_MCP_TOOL_NAMES } from "./discovery.js";
 import { PAID_MCP_TOOLS } from "./mcp-paid.js";
@@ -366,7 +366,7 @@ export function createApp({ facilitator, basePayments = basePaymentsEnabled(), b
       "GET /.well-known/agent-registration.json": "free - ERC-8004 registration file for agent 10170",
       "GET /llms.txt": "free - agent-readable service summary",
       "GET /openapi.json": "free - OpenAPI schema",
-      "POST /mcp": "MCP JSON-RPC endpoint (streamable HTTP): free tools get_settlement_status, get_settlement_history, list_temperature_markets, get_weather, list-cities, sample-briefing, payment-info; x402-paid tools get_weather_briefing ($0.01) and get_market_brief ($0.03)",
+      "POST /mcp": "MCP JSON-RPC endpoint (streamable HTTP): free tools get_settlement_status, get_settlement_history, list_temperature_markets, get_weather, list_cities, sample_briefing, payment_info (also under their original names list-cities, sample-briefing, payment-info); x402-paid tools get_weather_briefing ($0.01) and get_market_brief ($0.03)",
       "GET /minipay": "free - Mini App page for the MiniPay wallet (pays with a plain $0.01 USDT or USDC transfer)",
       "POST /minipay/briefing": "body {tx, city} - the briefing for a verified $0.01 USDT or USDC transfer to payTo, one per transaction, within 30 minutes",
       "GET /briefing?city=NYC": `x402 payment required (${baseOn ? "$0.01 USDC on Base, or USDC or USDT on Celo" : IS_MAINNET ? "$0.01 USDC or USDT" : "$0.01 USDC"}, scheme exact)`,
@@ -596,7 +596,11 @@ export function createApp({ facilitator, basePayments = basePaymentsEnabled(), b
       return c.json({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "parse error" } }, 400);
     }
     if (body?.method === "notifications/initialized") return c.body(null, 202);
-    usage.record(mcpUsageKey(body), clientOf(c));
+    const mcpKey = mcpUsageKey(body);
+    usage.record(mcpKey, clientOf(c));
+    // Which tool names clients try that this server does not have (sanitized
+    // and capped in src/usage.ts), so /stats shows what to add.
+    if (mcpKey === "mcp:unknown_tool") usage.record(unknownToolKey(body?.params?.name));
     try {
       return c.json(await handleMcp(body, originOf(c), payTo, briefing, paidMcp, { weather, settlement, settlementAll, settlementCityList, settlementHistory }));
     } catch (e: any) {

@@ -128,7 +128,7 @@ Storage is the public [`scoreboard-data`](https://github.com/pedieth/x402-weathe
 
 ## Paid MCP tools on the hosted endpoint
 
-`POST /mcp` (Streamable HTTP, the URL listed in the MCP Registry) keeps its free tools (`list-cities`, `sample-briefing`, `payment-info`) and adds two tools paid with the [x402 MCP transport](https://www.npmjs.com/package/@x402/mcp):
+`POST /mcp` (Streamable HTTP, the URL listed in the MCP Registry) keeps its free tools (`list_cities`, `sample_briefing`, `payment_info`; the original names `list-cities`, `sample-briefing`, `payment-info` are still listed and answer the same) and adds two tools paid with the [x402 MCP transport](https://www.npmjs.com/package/@x402/mcp):
 
 - `get_weather_briefing` - $0.01, the same briefing as `GET /briefing`.
 - `get_market_brief` - $0.03, the same brief as `GET /market-brief`.
@@ -219,7 +219,7 @@ Base URL: https://x402-weather-agent.onrender.com (Celo mainnet, `eip155:42220`)
 | `GET /logo.png`, `GET /logo.svg` | free | Agent image |
 | `GET /llms.txt` | free | Agent-readable service summary |
 | `GET /openapi.json` | free | OpenAPI schema |
-| `POST /mcp` | free tools; paid tools over x402 | MCP JSON-RPC endpoint (Streamable HTTP) with free tools (get_settlement_status, list_temperature_markets, get_weather, list-cities, sample-briefing, payment-info) and x402-paid tools `get_weather_briefing` ($0.01) and `get_market_brief` ($0.03); see [Paid MCP tools](#paid-mcp-tools-on-the-hosted-endpoint) |
+| `POST /mcp` | free tools; paid tools over x402 | MCP JSON-RPC endpoint (Streamable HTTP) with free tools (get_settlement_status, get_settlement_history, list_temperature_markets, get_weather, list_cities, sample_briefing, payment_info, plus the original names list-cities, sample-briefing, payment-info) and x402-paid tools `get_weather_briefing` ($0.01) and `get_market_brief` ($0.03); see [Paid MCP tools](#paid-mcp-tools-on-the-hosted-endpoint) |
 | `GET /briefing?city=NYC` | x402, $0.01 (USDC on Base `0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913` first, or USDC `0xcebA9300f2b948710d2653dD7B07f33A8B32118C` or USDT `0x48065fbBE25f71C9282ddf5e1cD6D6A887483D5e` on Celo, scheme `exact`, EIP-3009) | JSON weather briefing for any city worldwide (same data as the free `/weather`, without its rate limit): current temperature, today's and tomorrow's high and low, chance of rain. Places that cannot be found get a free `400` before any payment is asked; a bare `/briefing` with no city returns the normal `402`, so crawlers can read the price. The 402 also carries the x402 Bazaar discovery extension (input and output schema) |
 | `GET /market-brief?city=NYC` | x402, $0.03 (USDC on Base first, or USDC or USDT on Celo, scheme `exact`) | Polymarket "Highest temperature" brief for the market's settlement station: observed high so far today (METAR), forecast high, brackets with prices, and which bracket each falls in. Cities without a market get a free `400`; a bare `/market-brief` returns the `402` for NYC. See [Polymarket market brief](#polymarket-market-brief) |
 

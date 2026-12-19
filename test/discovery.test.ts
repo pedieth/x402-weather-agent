@@ -20,7 +20,7 @@ test("discovery surfaces answer free", async () => {
 test("mcp tools list and call, no paid bypass", async () => {
   const post = (body: unknown) => app.request("https://example.com/mcp", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
   const list: any = await (await post({ jsonrpc: "2.0", id: 1, method: "tools/list" })).json();
-  assert.deepEqual(list.result.tools.map((t: any) => t.name), ["get_settlement_status", "get_settlement_history", "list_temperature_markets", "get_weather", "list-cities", "sample-briefing", "payment-info", "get_weather_briefing", "get_market_brief"]);
+  assert.deepEqual(list.result.tools.map((t: any) => t.name), ["get_settlement_status", "get_settlement_history", "list_temperature_markets", "get_weather", "list_cities", "sample_briefing", "payment_info", "list-cities", "sample-briefing", "payment-info", "get_weather_briefing", "get_market_brief"]);
   const call: any = await (await post({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "payment-info", arguments: { city: "Tokyo" } } })).json();
   assert.match(call.result.content[0].text, /briefing\?city=Tokyo/);
   const bad: any = await (await post({ jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "briefing", arguments: {} } })).json();

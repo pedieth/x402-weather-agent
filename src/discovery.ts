@@ -128,7 +128,7 @@ export function agentCard(origin: string, payTo: string, basePayments = false) {
       {
         id: "mcp-tools",
         name: "MCP tools",
-        description: "MCP endpoint (streamable HTTP). Free tools: get_settlement_status, get_settlement_history, list_temperature_markets, get_weather, list-cities, sample-briefing, payment-info. x402-paid tools: get_weather_briefing ($0.01) and get_market_brief ($0.03), paid with the x402 MCP transport.",
+        description: "MCP endpoint (streamable HTTP). Free tools: get_settlement_status, get_settlement_history, list_temperature_markets, get_weather, list_cities, sample_briefing, payment_info (also under their original names list-cities, sample-briefing, payment-info). x402-paid tools: get_weather_briefing ($0.01) and get_market_brief ($0.03), paid with the x402 MCP transport.",
         tags: ["mcp", "x402", "weather", "polymarket"],
         examples: [`POST ${origin}/mcp {"jsonrpc":"2.0","id":1,"method":"tools/list"}`],
       },
@@ -201,7 +201,7 @@ export function llmsTxt(origin: string, basePayments = false) {
     "",
     "## Notes",
     "- Not financial advice. Not affiliated with Polymarket. Observations are provisional; each market resolves on its own rules and source.",
-    `- MCP endpoint: POST ${origin}/mcp (JSON-RPC). Free tools: get_settlement_status, get_settlement_history, list_temperature_markets, get_weather, list-cities, sample-briefing, payment-info. Paid tools: get_weather_briefing $0.01, get_market_brief $0.03.`,
+    `- MCP endpoint: POST ${origin}/mcp (JSON-RPC). Free tools: get_settlement_status, get_settlement_history, list_temperature_markets, get_weather, list_cities, sample_briefing, payment_info (also under their original names list-cities, sample-briefing, payment-info). Paid tools: get_weather_briefing $0.01, get_market_brief $0.03.`,
     `- [ERC-8004 registration](${origin}${REGISTRATION_PATH}): agent 10170 on Celo.`,
     `- [Agent status](${origin}/status): wallet balances${basePayments ? " on Celo and Base" : ""}, ERC-8004 identity, session limits, daily job.`,
     `- [x402 discovery manifest](${origin}/.well-known/x402), [agent card](${origin}/.well-known/agent-card.json), [OpenAPI](${origin}/openapi.json).`,
@@ -314,7 +314,7 @@ export const SETTLEMENT_REPORT_SCHEMA = {
 };
 
 const COUNTS = { type: "object", additionalProperties: { type: "integer" } };
-const USAGE_SUMMARY = { type: "object", properties: { requests: { type: "integer" }, byRoute: COUNTS, rateLimited: COUNTS } };
+const USAGE_SUMMARY = { type: "object", properties: { requests: { type: "integer" }, byRoute: COUNTS, rateLimited: COUNTS, unknownTools: { ...COUNTS, description: "MCP tool names clients called that this server does not have (sanitized, capped); not included in requests" } } };
 export const USAGE_STATS_SCHEMA = {
   type: "object",
   required: ["generatedAt", "since", "totals", "sinceBoot", "days", "persistence", "privacy"],
@@ -546,21 +546,41 @@ export const MCP_TOOLS = [
     },
   },
   {
+    name: "list_cities",
+    description: "Free. List the fixed example cities (briefings accept any city name) and the cities with a Polymarket temperature market brief.",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+  },
+  {
+    name: "sample_briefing",
+    description: "Free. Get the sample London weather briefing, same shape as the paid briefing.",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+  },
+  {
+    name: "payment_info",
+    description: "Free. How to buy a briefing for a city over x402: endpoint, price, network and where payment goes.",
+    inputSchema: { type: "object", properties: { city: { type: "string", description: "City name, optional" } }, additionalProperties: false },
+  },
+  // Original hyphenated names, kept so existing clients keep working. Same
+  // tools as the snake_case names above.
+  {
     name: "list-cities",
-    description: "List the fixed example cities (briefings now accept any city name) and the cities with a Polymarket temperature market brief.",
+    description: "List the fixed example cities (briefings now accept any city name) and the cities with a Polymarket temperature market brief. Same as list_cities.",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
   },
   {
     name: "sample-briefing",
-    description: "Get the free sample London weather briefing, same shape as the paid briefing.",
+    description: "Get the free sample London weather briefing, same shape as the paid briefing. Same as sample_briefing.",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
   },
   {
     name: "payment-info",
-    description: "How to buy a briefing for a city over x402: endpoint, price, network and where payment goes.",
+    description: "How to buy a briefing for a city over x402: endpoint, price, network and where payment goes. Same as payment_info.",
     inputSchema: { type: "object", properties: { city: { type: "string", description: "City name, optional" } }, additionalProperties: false },
   },
 ];
+
+// snake_case name -> the original hyphenated tool it answers as.
+export const MCP_TOOL_ALIASES: Readonly<Record<string, string>> = { list_cities: "list-cities", sample_briefing: "sample-briefing", payment_info: "payment-info" };
 
 // Paid tools (src/mcp-paid.ts) plug in here; without them /mcp serves the free tools only.
 export interface PaidMcp {
@@ -598,7 +618,7 @@ export async function handleMcp(body: any, origin: string, payTo: string, briefi
     case "tools/list":
       return reply({ tools: [...MCP_TOOLS.filter((t) => (UPSTREAM_TOOLS.has(t.name) ? !!free && (t.name !== "get_settlement_history" || !!free.settlementHistory) : true)), ...(paid?.tools ?? [])] });
     case "tools/call": {
-      const name = body?.params?.name;
+      const name = typeof body?.params?.name === "string" && MCP_TOOL_ALIASES[body.params.name] ? MCP_TOOL_ALIASES[body.params.name] : body?.params?.name;
       const args = body?.params?.arguments ?? {};
       const text = (value: unknown) => reply({ content: [{ type: "text", text: JSON.stringify(value) }] });
       const toolError = (message: string) => reply({ content: [{ type: "text", text: message }], isError: true });
