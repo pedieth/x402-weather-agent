@@ -2,6 +2,10 @@
 
 Additive only: every existing route, field, MCP tool name, price and payTo is unchanged. No wallet actions; nothing here signs or sends a transaction.
 
+## Daily purchase: one per network per UTC day
+
+- **Celo and Base each paid once a day** (`src/agent-job.ts`, `src/buy-network.ts`, `src/base-buy.ts`): with the Base buyer key set, the daily job now buys on Celo (USDT, session key) **and** on Base (USDC, dedicated buyer EOA) every UTC day, $0.01 each ($0.02 a day at most), instead of one purchase a day alternating between the networks. Each network checks its own chain for a payment made today before paying (Base: buyer and agent wallet), so restarts and retries never pay twice on a network; a failure on one network does not block the other, the run counts as failed and retries after 30 minutes, skipping the network already paid. A network that cannot pay (Base off, balance below $0.01) is skipped, not failed. Without a Base buyer the job is Celo only, as before. `lastJob` keeps `tx`, `block`, `network`, `amount`, `seller`, `delivery` (from the last successful purchase) and adds `purchases` (one per network, also kept in the job history). Boot log: `daily job: pays on Celo and Base, one purchase on each per UTC day (Base on, signs with 0x…)`. Tests: `test/buy-network.test.ts`.
+
 ## Fixes
 
 - **Bracket titles "34°F to 35°F"** (`src/market.ts`, `src/signal.ts`, `src/settlement.ts`): Polymarket's US ladders from the December 19, 2026 markets use "46°F to 47°F" instead of "46-47°F". `parseBracket` read only the old form, so a US ladder was read as its two open-ended tails (the 2026-12-18 snapshot priced 9 US markets over 2 outcomes, and resolution would have recorded them void). Both forms are read now; a market with any unreadable outcome is skipped with a reason (signal), waits instead of resolving void (archive), and carries an `unreadable_outcomes` risk (settlement). Tests: `test/bracket-format.test.ts`.
