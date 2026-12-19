@@ -50,8 +50,8 @@ const PROOF = [
   { label: "ERC-8021 attribution", detail: "Direct transaction carrying the attribution tag", tx: "0x67cc686eed922428e382e1dcd32a7ef76374f0db062670765b1a0ef9ea59f1a4" },
 ];
 
-export function landingHtml(opts: { network: string; payTo: string; cities: string[]; mainnet: boolean; baseUrl: string; status?: unknown; ledger?: unknown; basePayments?: boolean }) {
-  const { network, payTo, cities, mainnet, baseUrl, basePayments } = opts;
+export function landingHtml(opts: { network: string; payTo: string; cities: string[]; mainnet: boolean; baseUrl: string; status?: unknown; ledger?: unknown; basePayments?: boolean; telegram?: { channel: string; link: string | null } }) {
+  const { network, payTo, cities, mainnet, baseUrl, basePayments, telegram } = opts;
   const tokens = mainnet ? "USDC or USDT" : "USDC";
   // Paid HTTP routes (briefing, market brief, signals) take Base USDC first when enabled.
   const paidTokens = basePayments ? "USDC on Base, or USDC or USDT on Celo" : tokens;
@@ -81,7 +81,7 @@ ${mainnet ? '<span class="badge">ERC-8004 agent #10170</span>' : ""}
 <a class="btn primary" href="/settlement/today">Settlement checker (free)</a>
 <a class="btn" href="/weather?city=Lagos">Any-city weather (free)</a>
 <a class="btn" href="/scoreboard">Scoreboard</a>
-<a class="btn" href="/minipay">Pay from MiniPay</a>
+${telegram?.link ? `<a class="btn" href="${esc(telegram.link)}" rel="noopener">Telegram alerts (free)</a>\n` : ""}<a class="btn" href="/minipay">Pay from MiniPay</a>
 <a class="btn" href="https://github.com/pedieth/x402-weather-agent" rel="noopener">Source</a>
 </div>
 
@@ -95,7 +95,7 @@ ${mainnet ? '<span class="badge">ERC-8004 agent #10170</span>' : ""}
 <h2>Free</h2>
 <div class="grid">
 <div class="card"><h3>Settlement checker</h3><div class="price">Free</div><p>For every Polymarket highest-temperature market (about 50 cities): the station and rules it settles on, the observed max so far in the station's local day, brackets already ruled out, hours left, the favourite, data freshness and settlement risks.</p><p style="margin-top:10px"><code>GET /settlement/today</code><br><code>GET /settlement?city=London</code></p></div>
-<div class="card"><h3>Any-city weather</h3><div class="price">Free</div><p>Two-day forecast for any city name or lat/lon worldwide. MET Norway, with NWS first for US places. 30 requests a minute.</p><p style="margin-top:10px"><code>GET /weather?city=Lagos</code></p></div>
+${telegram ? `<div class="card"><h3>Telegram alerts</h3><div class="price">Free</div><p>A channel that posts when the observed max rules out a bracket or the favourite, when the max sits 0.1 °C from a rounding boundary, and when station reports go missing. The bot answers /city and /cities.</p><p style="margin-top:10px">${telegram.link ? `<a href="${esc(telegram.link)}" rel="noopener">${esc(telegram.channel)}</a>` : esc(telegram.channel)}</p></div>\n` : ""}<div class="card"><h3>Any-city weather</h3><div class="price">Free</div><p>Two-day forecast for any city name or lat/lon worldwide. MET Norway, with NWS first for US places. 30 requests a minute.</p><p style="margin-top:10px"><code>GET /weather?city=Lagos</code></p></div>
 </div>
 
 <h2>Paid</h2>

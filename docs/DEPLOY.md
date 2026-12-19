@@ -37,6 +37,17 @@ Optional env vars added with the free Settlement Checker (none is needed; the de
 
 Cost: Render's free tier includes **750 instance-hours a month per workspace**. One always-on service uses about 744 hours in a 31-day month, so this fits only if it is the only free web service in the workspace that stays up. If more free services are added, set `KEEP_WARM=off` here (or on the others).
 
+### Telegram alerts (optional, free)
+
+`src/telegram.ts` posts high-signal settlement alerts to a Telegram channel and answers bot commands, inside the same service (no extra hosting). It is off unless both `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHANNEL` are set; the boot log then shows `telegram: on (channel @…)` or `telegram: off` (never the token).
+
+1. Create a bot with @BotFather and copy its token. Create a public channel and add the bot as an admin allowed to post and pin.
+2. On Render set `TELEGRAM_BOT_TOKEN` (secret) and `TELEGRAM_CHANNEL` (e.g. `@WeatherMarketAlerts`). Optional: `TELEGRAM_PUBLIC_LINK` (default `https://t.me/<channel>`), shown on the landing page, `/llms.txt` and the agent card.
+3. Once, from a machine with those two variables set: `npm run telegram:welcome` posts and pins the channel introduction.
+4. Mini App (the "Open" button): in @BotFather, /mybots → the bot → Bot Settings → Configure Mini App → Main App, set `https://x402-weather-agent.onrender.com/app`. The page works in a normal browser too and needs no env.
+
+Every 5 minutes it posts new events from the `/settlement/alerts` logic: favourite and bracket ruled out (brackets of one market grouped), rounding edge, and stale or missing reports only with more than 3 hours of the local day left (never `late_in_day`). Dedupe by event id for 48 hours; at boot, events older than 15 minutes are not posted. More than 5 alerts in one tick go out as one digest; at most 20 messages an hour; Telegram 429 answers are respected. Bot commands (long polling, so no webhook must be set on the bot): `/start`, `/help`, `/city <name>`, `/cities`, 10 a minute per chat. `/stats` gains a `telegram` block (posts, commands, failures) when it is on.
+
 Check after a deploy: leave the service alone for 20+ minutes, then `curl -w '%{time_total}\n' -o /dev/null -s https://x402-weather-agent.onrender.com/health` should answer in well under a second (a cold start takes 5-60 s). `.github/workflows/keep-warm.yml` is a backup only: GitHub ran its every-10-minutes schedule twice in two days (Dec 2026).
 
 Never change Render env vars as part of a code deploy. The session key (`AGENT_SESSION_PRIVATE_KEY`, `AGENT_SESSION_EXPIRY`) is renewed separately with `src/grant-session.ts`.

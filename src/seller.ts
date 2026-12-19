@@ -15,6 +15,7 @@ import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { settlementToday } from "./settlement.js";
 import { startKeepWarm } from "./keep-warm.js";
+import { startTelegram, telegramPublic } from "./telegram.js";
 import { UsageStats, httpUsageLoader } from "./usage.js";
 import { RAW_BASE } from "./scoreboard.js";
 
@@ -36,7 +37,12 @@ const redeemed = new RedeemedStore(REDEEM_WINDOW_MS, MAX_REDEEMED, () => Date.no
 const usage = new UsageStats({ load: httpUsageLoader(`${RAW_BASE}/stats/usage.json`), fileUrl: "https://github.com/pedieth/x402-weather-agent/blob/scoreboard-data/scoreboard/stats/usage.json" });
 usage.loadPersisted();
 
-const app = createApp({ facilitator, status: getAgentStatus, ledger: () => getLedger(), redeemed, usage });
+// Telegram alerts channel + bot (src/telegram.ts). Off unless TELEGRAM_BOT_TOKEN
+// and TELEGRAM_CHANNEL are set; logs "telegram: on (channel X)" or "telegram: off".
+const tg = startTelegram();
+const telegram = tg ? { public: telegramPublic(), stats: () => tg.stats() } : undefined;
+
+const app = createApp({ facilitator, status: getAgentStatus, ledger: () => getLedger(), redeemed, usage, telegram });
 
 // Hosts like Render inject PORT and route to 0.0.0.0; bind there explicitly.
 const port = Number(process.env.PORT ?? 3000);
