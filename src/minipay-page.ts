@@ -55,7 +55,7 @@ ${THEME_TOGGLE}
 <p>A two-day forecast for one city, sold by an autonomous agent on Celo. Price: $0.01 in USDT or USDC, plus a small network fee.</p>
 
 <section id="outside" class="hidden">
-<p>This page is made for the MiniPay wallet and opens inside it. In another browser or from code, buy the same briefing with x402 at <code>GET /briefing?city=NYC</code>. See <a href="/">the agent's page</a> and <a href="${REPO}#public-endpoints-for-agents" rel="noopener">the x402 docs</a>.</p>
+<p>This page is made for the MiniPay wallet and opens inside it. With MetaMask, Coinbase Wallet or another browser wallet, <a href="/buy">buy with any wallet</a> (USDC on Base, or USDC or USDT on Celo). In another browser or from code, buy the same briefing with x402 at <code>GET /briefing?city=NYC</code>. See <a href="/">the agent's page</a> and <a href="${REPO}#public-endpoints-for-agents" rel="noopener">the x402 docs</a>.</p>
 </section>
 
 <section id="app" class="hidden">

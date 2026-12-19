@@ -82,6 +82,7 @@ ${mainnet ? '<span class="badge">ERC-8004 agent #10170</span>' : ""}
 <a class="btn" href="/weather?city=Lagos">Any-city weather (free)</a>
 <a class="btn" href="/scoreboard">Scoreboard</a>
 ${telegram?.link ? `<a class="btn" href="${esc(telegram.link)}" rel="noopener">Telegram alerts (free)</a>\n` : ""}<a class="btn" href="/minipay">Pay from MiniPay</a>
+<a class="btn" href="/buy">Buy with any wallet</a>
 <a class="btn" href="https://github.com/pedieth/x402-weather-agent" rel="noopener">Source</a>
 </div>
 
