@@ -6,6 +6,7 @@
 //   <dataDir>/scoreboard/scoreboard.json           what /scoreboard serves
 //   <dataDir>/scoreboard/settlement-history/...    daily settlement archive (src/settlement-archive.ts)
 //   <dataDir>/scoreboard/stats/usage.json          free-route usage counts read from the live /stats (src/usage.ts)
+//   <dataDir>/scoreboard/stats/daily-jobs.json     daily job and commit results read from the live /status (src/job-history.ts)
 //
 // Idempotent: a day's snapshot is written once (at or after 12:00 UTC, first
 // run wins) and never rewritten; resolutions are only added; scoreboard.json is
@@ -18,6 +19,7 @@ import { GAMMA_API } from "./market.js";
 import { USER_AGENT } from "./briefing.js";
 import { runSettlementArchive, type ArchiveResult } from "./settlement-archive.js";
 import { mergeUsage, parseLive, parseUsageFile } from "./usage.js";
+import { mergeJobHistory, parseJobHistory } from "./job-history.js";
 import { buildScoreboard, makeSnapshot, resolutionFromEvent, snapshotMarkets, SNAPSHOT_HOUR_UTC, type Resolution, type Snapshot } from "./scoreboard.js";
 
 export interface JobResult {
@@ -28,6 +30,7 @@ export interface JobResult {
   scored: number;
   archive?: Pick<ArchiveResult, "checked" | "waiting" | "errors"> & { archived: number; outOfReach: number };
   usage?: string;
+  jobs?: string;
 }
 
 export const STATS_URL = process.env.STATS_URL ?? "https://x402-weather-agent.onrender.com/stats";
@@ -58,6 +61,36 @@ export async function snapshotUsage(dir: string, deps: { fetch?: typeof fetch; n
   const next = mergeUsage(prev, live, now);
   const strip = (x: any) => JSON.stringify({ ...x, updatedAt: undefined });
   if (prev && strip(prev) === strip(next)) return "unchanged";
+  writeJson(file, next);
+  return "written";
+}
+
+export const STATUS_URL = process.env.STATUS_URL ?? "https://x402-weather-agent.onrender.com/status";
+
+// Step 6: the daily job's and the commit job's latest results from the live
+// /status, merged into stats/daily-jobs.json (src/job-history.ts) so they
+// survive restarts. Skips (never fails the job) when /status is unreachable or
+// answers something unexpected; never overwrites a file it cannot read.
+export async function snapshotJobs(dir: string, deps: { fetch?: typeof fetch; now?: () => number; url?: string } = {}): Promise<string> {
+  const doFetch = deps.fetch ?? fetch;
+  const now = (deps.now ?? Date.now)();
+  const file = path.join(dir, "scoreboard", "stats", "daily-jobs.json");
+  let body: any;
+  try {
+    const res = await doFetch(deps.url ?? STATUS_URL, { headers: { accept: "application/json", "User-Agent": USER_AGENT }, signal: AbortSignal.timeout(90_000) });
+    if (!res.ok) return `skipped: /status answered ${res.status}`;
+    body = await res.json();
+  } catch (e: any) {
+    return `skipped: ${String(e?.message ?? e).slice(0, 120)}`;
+  }
+  if (!body || typeof body !== "object" || (!body.lastJob && !body.commits)) return "skipped: /status has no job or commit result";
+  let prev = null;
+  if (fs.existsSync(file)) {
+    prev = parseJobHistory(readJson<any>(file, null));
+    if (!prev) return "skipped: existing daily-jobs.json is malformed";
+  }
+  const next = mergeJobHistory(prev, body, now);
+  if (prev && JSON.stringify(prev.days) === JSON.stringify(next.days)) return "unchanged";
   writeJson(file, next);
   return "written";
 }
@@ -165,6 +198,13 @@ export async function runScoreboardJob(dir: string, deps: SignalDeps = {}): Prom
     result.usage = await snapshotUsage(dir, { fetch: doFetch, now: () => now });
   } catch (e: any) {
     result.usage = `failed: ${String(e?.message ?? e).slice(0, 120)}`;
+  }
+
+  // 6. Daily job and commit results from the live service.
+  try {
+    result.jobs = await snapshotJobs(dir, { fetch: doFetch, now: () => now });
+  } catch (e: any) {
+    result.jobs = `failed: ${String(e?.message ?? e).slice(0, 120)}`;
   }
   return result;
 }

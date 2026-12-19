@@ -23,7 +23,7 @@ test("src/smoke.ts never pays or signs", () => {
 // scheduled job are read-only. They never sign, pay or send a transaction, and
 // the workflow uses no secrets beyond its own GITHUB_TOKEN.
 test("signal and scoreboard code never signs, pays or sends a transaction", () => {
-  for (const f of ["signal.ts", "scoreboard.ts", "scoreboard-job.ts", "scoreboard-page.ts"]) {
+  for (const f of ["signal.ts", "scoreboard.ts", "scoreboard-job.ts", "scoreboard-page.ts", "job-history.ts", "settlement-alerts.ts"]) {
     const src = fs.readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8").toLowerCase();
     for (const bad of ["private_key", "privatekey", "signerfromprivatekey", "sendtransaction", "writecontract", "execute(", "wrapfetchwithpayment", "agent-session", "@altananetwork", "viem"])
       assert.ok(!src.includes(bad), `${f} mentions ${bad}`);
