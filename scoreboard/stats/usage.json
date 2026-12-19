@@ -1,7 +1,7 @@
 {
  "version": 1,
  "since": "2026-12-15T11:52:36.151Z",
- "updatedAt": "2026-12-19T16:54:20.575Z",
+ "updatedAt": "2026-12-19T17:51:17.754Z",
  "closed": {
   "totals": {
    "mcp:get_market_brief": 34,
@@ -143,7 +143,20 @@
  "current": {
   "bootId": "db46ca39d6c8f470d863ecfb",
   "bootedAt": "2026-12-19T16:54:14.103Z",
-  "totals": {},
-  "days": {}
+  "totals": {
+   "mcp:initialize": 14,
+   "mcp:other": 4,
+   "mcp:tools/list": 10
+  },
+  "days": {
+   "2026-12-19": {
+    "requests": {
+     "mcp:initialize": 14,
+     "mcp:other": 4,
+     "mcp:tools/list": 10
+    },
+    "uniqueClients": 3
+   }
+  }
  }
 }
