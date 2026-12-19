@@ -34,6 +34,18 @@ export interface JobEntry {
   delivery?: { status: "ok" | "failed" | "unchecked"; reason?: string; checkedAt?: string };
   error?: string;
   reason?: string;
+  // One entry per network (the job pays once per network per UTC day).
+  purchases?: PurchaseEntry[];
+}
+export interface PurchaseEntry {
+  network: "celo" | "base";
+  status: "paid" | "already-paid" | "failed" | "skipped";
+  at?: string;
+  tx?: string;
+  block?: number;
+  delivery?: { status: "ok" | "failed" | "unchecked"; reason?: string; checkedAt?: string };
+  error?: string;
+  reason?: string;
 }
 export interface CommitEntry {
   status: "committed" | "already-committed" | "no-snapshot" | "all-closed" | "too-late" | "failed";
@@ -69,7 +81,28 @@ export function parseJob(v: any): { date: string; entry: JobEntry } | undefined 
   if (error) entry.error = error;
   const reason = clip(v.reason, 200);
   if (reason) entry.reason = reason;
+  if (Array.isArray(v.purchases)) {
+    const purchases = v.purchases.slice(0, 4).map(parsePurchase).filter((p: PurchaseEntry | undefined): p is PurchaseEntry => !!p);
+    if (purchases.length) entry.purchases = purchases;
+  }
   return { date: v.date, entry };
+}
+
+const PURCHASE_NETWORKS = new Set(["celo", "base"]);
+function parsePurchase(v: any): PurchaseEntry | undefined {
+  if (!v || typeof v !== "object" || !PURCHASE_NETWORKS.has(v.network) || !JOB_STATUSES.has(v.status)) return undefined;
+  const p: PurchaseEntry = { network: v.network, status: v.status };
+  if (isoOk(v.at)) p.at = v.at;
+  if (typeof v.tx === "string" && TX_RE.test(v.tx)) p.tx = v.tx;
+  if (Number.isSafeInteger(v.block) && v.block > 0) p.block = v.block;
+  if (v.delivery && DELIVERY_STATUSES.has(v.delivery.status)) {
+    p.delivery = { status: v.delivery.status, ...(clip(v.delivery.reason, 200) ? { reason: clip(v.delivery.reason, 200) } : {}), ...(isoOk(v.delivery.checkedAt) ? { checkedAt: v.delivery.checkedAt } : {}) };
+  }
+  const error = clip(v.error, 200);
+  if (error) p.error = error;
+  const reason = clip(v.reason, 200);
+  if (reason) p.reason = reason;
+  return p;
 }
 
 export function parseCommit(v: any): { day: string; entry: CommitEntry } | undefined {
