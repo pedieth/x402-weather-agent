@@ -117,6 +117,7 @@ curl -si "${base}/briefing?city=NYC" | grep -i payment-required</pre>
 
 <footer>
 <p>Data: Polymarket gamma API, aviationweather.gov METAR, Hong Kong Observatory, US National Weather Service, MET Norway (CC BY 4.0), GeoNames (CC BY 4.0). Payments to <span class="mono">${esc(payTo)}</span> on ${basePayments ? "Base and Celo" : `<code>${esc(network)}</code>`}. Built by <a href="https://github.com/pedieth" rel="noopener">pedi</a>. <a href="/terms">Terms and support</a>.</p>
+<p style="margin-top:8px">Telegram: <a href="https://t.me/WeatherMarketAlerts" target="_blank" rel="noopener">Alerts channel</a> · <a href="https://t.me/WeatherMarketAlertsBot" target="_blank" rel="noopener">Bot (/city, /cities)</a></p>
 </footer>
 </main>
 </body>
