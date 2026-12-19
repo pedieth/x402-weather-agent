@@ -55,6 +55,8 @@ import { readScoreboard, yesterdayResult, type ScoreboardRead } from "./scoreboa
 import { scoreboardHtml } from "./scoreboard-page.js";
 import { readOnchainCommit, verifyDay } from "./commit.js";
 import { unknownToolKey, UsageStats } from "./usage.js";
+import type { TelegramPublic, TelegramStats } from "./telegram.js";
+import { miniAppData, miniAppHtml } from "./mini-app.js";
 import { createHistoryReader, HistoryNotFound, type HistoryQuery } from "./settlement-archive.js";
 import { ALL_MCP_TOOL_NAMES } from "./discovery.js";
 import { PAID_MCP_TOOLS } from "./mcp-paid.js";
@@ -300,6 +302,10 @@ export interface AppOptions {
   // Free-route usage counter behind /stats (src/usage.ts). The hosted seller
   // passes one that reads the saved totals; the default counts in memory.
   usage?: UsageStats;
+  // Telegram alerts (src/telegram.ts). Absent when TELEGRAM_BOT_TOKEN or
+  // TELEGRAM_CHANNEL is unset: then /stats, llms.txt, the landing page and the
+  // agent card are exactly as without it.
+  telegram?: { public?: TelegramPublic; stats?: () => TelegramStats };
 }
 
 // MCP calls are counted per tool name; only names the server knows become keys.
@@ -316,7 +322,7 @@ export function mcpUsageKey(body: any): string {
 const SETTLEMENT_KEYS: Record<string, string> = { "/settlement": "settlement", "/settlement/today": "settlement/today", "/settlement/cities": "settlement/cities", "/settlement/history": "settlement/history", "/settlement/alerts": "settlement/alerts" };
 export const settlementUsageKey = (path: string) => SETTLEMENT_KEYS[path.replace(/\/+$/, "")] ?? "settlement/other";
 
-export function createApp({ facilitator, basePayments = basePaymentsEnabled(), baseFacilitator, payTo = SELLER_PAY_TO, briefing = buildBriefing, marketBrief = (city: string) => buildMarketBrief(city), signals = (only?: { city: string; date: string }) => buildSignals({}, only), scoreboard = () => readScoreboard(), status, ledger, chain, commitEnabled = process.env.COMMIT_ONCHAIN === "true", readCommit = readOnchainCommit, verify = verifyDay, redeemed = new RedeemedStore(), now = Date.now, weather = (q) => buildWeather(q), settlement = (q) => settlementFor(q), settlementAll = () => settlementToday(), settlementCityList = () => settlementCities(), settlementHistory = createHistoryReader(), usage = new UsageStats() }: AppOptions) {
+export function createApp({ facilitator, basePayments = basePaymentsEnabled(), baseFacilitator, payTo = SELLER_PAY_TO, briefing = buildBriefing, marketBrief = (city: string) => buildMarketBrief(city), signals = (only?: { city: string; date: string }) => buildSignals({}, only), scoreboard = () => readScoreboard(), status, ledger, chain, commitEnabled = process.env.COMMIT_ONCHAIN === "true", readCommit = readOnchainCommit, verify = verifyDay, redeemed = new RedeemedStore(), now = Date.now, weather = (q) => buildWeather(q), settlement = (q) => settlementFor(q), settlementAll = () => settlementToday(), settlementCityList = () => settlementCities(), settlementHistory = createHistoryReader(), usage = new UsageStats(), telegram }: AppOptions) {
   const baseFac = basePayments ? (baseFacilitator ?? createBaseFacilitator()) : null;
   const baseOn = !!(basePayments && baseFac);
   const server = new x402ResourceServer(baseOn ? routingFacilitator(facilitator, baseFac!) : facilitator);
@@ -356,6 +362,7 @@ export function createApp({ facilitator, basePayments = basePaymentsEnabled(), b
       "GET /settlement/cities": "free - every city with an active Polymarket highest-temperature market",
       "GET /settlement/alerts?since=<ISO time>": "free - settlement alerts since a time (default the last hour): brackets newly ruled out (and the favourite), a max 0.1 °C from a rounding boundary, stale or missing reports, under an hour of the local day left; stateless, poll with since = the previous until (rate limited)",
       "GET /settlement/history?city=London&date=YYYY-MM-DD": "free - archive of resolved markets, recorded once a day: the bracket Polymarket resolved and the station's max for that local day, and whether they agree (?date for a whole day, ?city for one city, both for one market, neither for the index)",
+      "GET /app": "free - mobile page (Telegram Mini App) with today's markets: station, observed max, hours left, favourite, live and ruled-out brackets, risks",
       "GET /stats": "free - request counts per free route and MCP tool, 429s and distinct clients per day (no IPs stored)",
       "GET /weather?city=Lagos": "free - two-day weather for any city or ?lat=&lon= worldwide (rate limited, 30 a minute)",
       "GET /health": "free - liveness",
@@ -479,7 +486,10 @@ export function createApp({ facilitator, basePayments = basePaymentsEnabled(), b
     return next();
   });
   app.use("/stats", async (c, next) => (limited(c) ? c.json({ error: "rate limited, try again in a minute" }, 429) : next()));
-  app.get("/stats", async (c) => c.json((await usage.stats()) as any, 200, { "cache-control": "public, max-age=60" }));
+  app.get("/stats", async (c) => {
+    const s: any = await usage.stats();
+    return c.json((telegram?.stats ? { ...s, telegram: telegram.stats() } : s) as any, 200, { "cache-control": "public, max-age=60" });
+  });
 
   app.get("/sample", async (c) => {
     try {
@@ -549,6 +559,22 @@ export function createApp({ facilitator, basePayments = basePaymentsEnabled(), b
       return c.json({ error: `settlement data unavailable right now (${String(e?.message ?? e).slice(0, 150)})`, disclaimer: SETTLEMENT_DISCLAIMER }, 502);
     }
   });
+  // Telegram Mini App (src/mini-app.ts): the page, and its one compact JSON
+  // fetch from the cached /settlement/today reports (free, same limit).
+  app.get("/app", (c) => c.html(miniAppHtml(), 200, { "cache-control": "public, max-age=300" }));
+  app.get("/app/data", async (c) => {
+    if (freeLimited(c)) {
+      usage.record("429:app", clientOf(c));
+      return tooMany(c);
+    }
+    usage.record("app/data", clientOf(c));
+    try {
+      const t = await (settlementAll as () => Promise<{ markets: SettlementReport[] }>)();
+      return c.json(miniAppData(t.markets, now()) as any, 200, { "cache-control": "public, max-age=30" });
+    } catch (e: any) {
+      return c.json({ error: `settlement data unavailable right now (${String(e?.message ?? e).slice(0, 150)})`, disclaimer: SETTLEMENT_DISCLAIMER }, 502);
+    }
+  });
   app.get("/settlement/cities", async (c) => {
     try {
       return c.json((await settlementCityList()) as any, 200, { "cache-control": "public, max-age=300" });
@@ -585,14 +611,14 @@ export function createApp({ facilitator, basePayments = basePaymentsEnabled(), b
   const originOf = (c: any) => new URL(publicUrl(c.req.raw)).origin;
   // /.well-known/x402 is registered once, after the payment middleware below:
   // it merges the discovery manifest with the exact accepts from the live 402.
-  app.get("/.well-known/agent-card.json", (c) => c.json(agentCard(originOf(c), payTo, baseOn)));
+  app.get("/.well-known/agent-card.json", (c) => c.json(agentCard(originOf(c), payTo, baseOn, telegram?.public)));
   app.get("/.well-known/agent-registration.json", (c) => c.json(registrationFile(CANONICAL_ORIGIN)));
   app.get("/.well-known/wever-router.json", (c) => {
     const proof = readWeverProof();
     if (!proof) return c.text("not found", 404);
     return c.body(proof, 200, { "content-type": weverProofContentType(proof), "cache-control": "no-store" });
   });
-  app.get("/llms.txt", (c) => c.text(llmsTxt(originOf(c), baseOn)));
+  app.get("/llms.txt", (c) => c.text(llmsTxt(originOf(c), baseOn, telegram?.public)));
   app.get("/openapi.json", (c) => c.json(openApi(originOf(c), baseOn)));
   // Streamable HTTP: this server sends no server-initiated messages, so the
   // optional GET stream is declined with 405 as the MCP spec allows.
@@ -673,7 +699,7 @@ export function createApp({ facilitator, basePayments = basePaymentsEnabled(), b
     if (!wantsHtml) return c.json(info());
     const origin = new URL(publicUrl(c.req.raw)).origin;
     const [st, led] = await Promise.all([readStatus(), readLedger()]);
-    return c.html(landingHtml({ network: NETWORK, payTo, cities: Object.keys(CITIES), mainnet: IS_MAINNET, baseUrl: origin, status: st, ledger: led, basePayments: baseOn }));
+    return c.html(landingHtml({ network: NETWORK, payTo, cities: Object.keys(CITIES), mainnet: IS_MAINNET, baseUrl: origin, status: st, ledger: led, basePayments: baseOn, telegram: telegram?.public }));
   });
 
   // Reject unknown cities BEFORE the payment step, so nobody is asked to pay

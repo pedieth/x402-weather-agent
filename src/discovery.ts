@@ -15,6 +15,7 @@ import { WeatherInputError } from "./weather.js";
 import { SettlementNotFound, SETTLEMENT_DISCLAIMER } from "./settlement.js";
 import { HistoryNotFound } from "./settlement-archive.js";
 import { settlementAlerts, AlertsInputError, ALERT_TYPES } from "./settlement-alerts.js";
+import type { TelegramPublic } from "./telegram.js";
 
 const PAY_BASE = "USDC on Base first, or USDC or USDT on Celo";
 const payWords = (basePayments: boolean) => (basePayments ? PAY_BASE : IS_MAINNET ? "USDC or USDT on Celo" : "USDC on Celo Sepolia");
@@ -67,7 +68,7 @@ export function x402Manifest(origin: string, payTo: string, accepts: unknown, ba
   };
 }
 
-export function agentCard(origin: string, payTo: string, basePayments = false) {
+export function agentCard(origin: string, payTo: string, basePayments = false, telegram?: TelegramPublic) {
   const pay = payWords(basePayments);
   const chainTags = basePayments ? ["base", "celo"] : ["celo"];
   return {
@@ -174,11 +175,12 @@ export function agentCard(origin: string, payTo: string, basePayments = false) {
       payToByNetwork: basePayments ? { [BASE_NETWORK]: BASE_PAY_TO, [NETWORK]: payTo } : { [NETWORK]: payTo },
     },
     identity: { standard: "ERC-8004", agentId: 10170, network: NETWORK },
+    ...(telegram ? { alerts: { telegram: { channel: telegram.channel, url: telegram.link, description: "Free Telegram channel with settlement alerts: brackets and favourites ruled out by the observed max, rounding edges, missing station reports. The bot answers /city <name> and /cities." } } } : {}),
     disclaimer: "Not financial advice. Not affiliated with Polymarket.",
   };
 }
 
-export function llmsTxt(origin: string, basePayments = false) {
+export function llmsTxt(origin: string, basePayments = false, telegram?: TelegramPublic) {
   const paid = basePayments ? ` (${PAY_BASE})` : "";
   return [
     "# x402 Weather Agent",
@@ -195,6 +197,7 @@ export function llmsTxt(origin: string, basePayments = false) {
     `- [Settlement archive](${origin}/settlement/history?city=London): every resolved market, recorded once a day: the bracket Polymarket resolved and the station's max for that local day as read here, and whether they agree. ?date=YYYY-MM-DD for one day (all cities), ?city= for one city, both for one market; no parameters lists the dates and cities.`,
     `- [Any-city weather](${origin}/weather?city=Lagos): two-day forecast for any city name ("Paris,FR", "Springfield,IL") or ?lat=&lon=; ?unit=C|F. MET Norway, plus NWS first for US places.`,
     `- [Sample briefing](${origin}/sample): London, same JSON shape as paid.`,
+    ...(telegram ? [`- ${telegram.link ? `[Telegram alerts](${telegram.link})` : `Telegram alerts (${telegram.channel})`}: free channel posting settlement alerts (a bracket or the favourite ruled out by the observed max, a rounding edge, missing station reports); the bot answers /city <name> and /cities.`] : []),
     `- [Usage stats](${origin}/stats): request counts per free route and MCP tool, 429s, and distinct clients per day (no IPs stored).`,
     `- [Scoreboard](${origin}/scoreboard): agent vs market probabilities at snapshot time, Brier scores, the model behind each row (JSON with Accept: application/json; ${origin}/scoreboard/yesterday).`,
     "",
