@@ -77,6 +77,7 @@ ${THEME_TOGGLE}
 
 <footer>
 <p><a href="#about">About</a> - <a href="#how">How to use</a> - <a href="/terms">Terms</a> - <a href="#privacy">Privacy</a> - <a href="${REPO}/issues" rel="noopener">Support</a></p>
+<p>Telegram: <a href="https://t.me/WeatherMarketAlerts" target="_blank" rel="noopener">Alerts channel</a> · <a href="https://t.me/WeatherMarketAlertsBot" target="_blank" rel="noopener">Bot (/city, /cities)</a></p>
 <p>Operated by pedieth, not by Opera or MiniPay. Weather data: US National Weather Service; data from MET Norway, licensed under CC BY 4.0.</p>
 </footer>
 </main>

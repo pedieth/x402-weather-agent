@@ -192,7 +192,7 @@ ${THEME_TOGGLE}
 </ul>
 <p class="sub" style="margin-top:8px">Paid per request with x402, no account or API key. <a class="ext" href="https://x402-weather-agent.onrender.com/" target="_blank" rel="noopener">Details</a></p>
 </section>
-<div class="foot"><p>Free data: <a class="ext" href="https://x402-weather-agent.onrender.com/settlement/today" target="_blank" rel="noopener">x402-weather-agent.onrender.com</a></p><p>Not financial advice. Not affiliated with Polymarket.</p></div>
+<div class="foot"><p>Free data: <a class="ext" href="https://x402-weather-agent.onrender.com/settlement/today" target="_blank" rel="noopener">x402-weather-agent.onrender.com</a></p><p>Not financial advice. Not affiliated with Polymarket.</p><p>Developer: <a class="ext" href="https://github.com/pedieth" target="_blank" rel="noopener">pedieth</a></p></div>
 </main>
 <script>
 ${MINI_APP_RENDER_JS}
@@ -208,7 +208,7 @@ x.onerror=function(){busy=false;btn.disabled=false;st.textContent="Offline; retr
 q.addEventListener("input",filter);btn.addEventListener("click",load);
 setInterval(function(){if(!document.hidden)load()},${MINI_APP_REFRESH_MS});
 document.addEventListener("visibilitychange",function(){if(!document.hidden&&data&&Date.now()-Date.parse(data.generatedAt)>${MINI_APP_REFRESH_MS})load()});
-document.addEventListener("click",function(e){var a=e.target&&e.target.closest?e.target.closest("a.ext"):null;if(a&&tg&&tg.openLink){e.preventDefault();tg.openLink(a.href)}});
+document.addEventListener("click",function(e){var p=e.target&&e.target.closest?e.target.closest('a[href="#paid"]'):null;if(p){var t=document.getElementById("paid");if(t){e.preventDefault();t.scrollIntoView({behavior:"smooth",block:"start"})}return}var a=e.target&&e.target.closest?e.target.closest("a.ext"):null;if(a&&tg&&tg.openLink){e.preventDefault();tg.openLink(a.href)}});
 function applyTheme(){if(!tg)return;var p=tg.themeParams||{},s=document.documentElement.style,d=document.documentElement;
 function set(k,v){if(v)s.setProperty(k,v)}
 set("--bg",p.secondary_bg_color||p.bg_color);set("--card",p.section_bg_color||p.bg_color);set("--text",p.text_color);set("--muted",p.hint_color||p.subtitle_text_color);set("--accent",p.link_color||p.button_color);set("--on-accent",p.button_text_color);set("--line",p.section_separator_color||"rgba(127,127,127,.25)");set("--err",p.destructive_text_color);

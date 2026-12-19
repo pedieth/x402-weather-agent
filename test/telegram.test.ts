@@ -92,7 +92,8 @@ test("off when unset: config undefined, startTelegram logs off, public pages unc
   const o = "https://x402-weather-agent.onrender.com";
   assert.ok(!/telegram/i.test(llmsTxt(o, false)));
   assert.ok(!("alerts" in agentCard(o, "0x0", false)));
-  assert.ok(!/Telegram/.test(landingHtml({ network: "eip155:42220", payTo: "0x0", cities: [], mainnet: true, baseUrl: o })));
+  // Off: no alerts button or card; the static footer link to the public channel and bot is always there.
+  assert.ok(!/Telegram alerts/.test(landingHtml({ network: "eip155:42220", payTo: "0x0", cities: [], mainnet: true, baseUrl: o })));
   const pub = { channel: "@WeatherMarketAlerts", link: "https://t.me/WeatherMarketAlerts" };
   assert.ok(llmsTxt(o, false, pub).includes("[Telegram alerts](https://t.me/WeatherMarketAlerts)"));
   assert.equal((agentCard(o, "0x0", false, pub) as any).alerts.telegram.url, pub.link);
