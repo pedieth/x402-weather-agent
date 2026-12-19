@@ -110,3 +110,22 @@ test("/ and /minipay link the Telegram alerts channel and bot in a new tab", asy
     assert.ok(h.includes('<a href="https://t.me/WeatherMarketAlertsBot" target="_blank" rel="noopener">Bot (/city, /cities)</a>'));
   }
 });
+
+test("GET /app: Paid data says where to buy; briefing row has a Buy with MiniPay button that opens outside Telegram", async () => {
+  const html = await (await app().request("/app")).text();
+  const paid = html.slice(html.indexOf('<section class="paid" id="paid">'), html.indexOf("</section>", html.indexOf('id="paid"')));
+  // Nothing removed: all four rows, prices and the Details link stay.
+  for (const s of ["<code>/market-brief?city=NYC</code></span><b>$0.03</b>", "<code>/signal/&lt;market&gt;</code></span><b>$0.02</b>", "<code>/signal/weather-markets</code></span><b>$0.05</b>", "Weather briefing <code>/briefing?city=NYC</code>", "<b>$0.01</b>", 'rel="noopener">Details</a>']) assert.ok(paid.includes(s), s);
+  // The button sits on the briefing row and goes to the existing /minipay page, with class ext so tg.openLink opens it.
+  const row = paid.slice(paid.indexOf("Weather briefing"), paid.indexOf("</li>", paid.indexOf("Weather briefing")));
+  assert.ok(row.includes('<a class="ext buy-btn" href="/minipay" target="_blank" rel="noopener">Buy with MiniPay</a>'));
+  assert.equal(paid.split("Buy with MiniPay").length - 1, 1, "only the briefing row gets a buy button");
+  assert.ok(html.includes('closest("a.ext")') && html.includes("tg.openLink(a.href)"));
+  assert.ok(paid.includes("People: buy the briefing in the MiniPay wallet. Agents: pay per request with x402 (Base or Celo)."));
+  assert.ok(html.includes(".paid .buy-btn{") && html.includes("var(--accent)"));
+  // Earlier fixes stay: #paid scroll handler and developer footer.
+  assert.ok(html.includes(`closest('a[href="#paid"]')`) && html.includes('getElementById("paid")'));
+  assert.ok(html.includes('Developer: <a class="ext" href="https://github.com/pedieth" target="_blank" rel="noopener">pedieth</a>'));
+  // /minipay itself still serves (it is the page the button opens).
+  assert.equal((await app().request("/minipay")).status, 200);
+});
