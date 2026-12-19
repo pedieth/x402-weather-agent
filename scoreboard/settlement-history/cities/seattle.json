@@ -2,9 +2,35 @@
  "city": "Seattle",
  "slug": "seattle",
  "station": "KSEA",
- "updatedAt": "2026-12-18T12:28:45.316Z",
- "count": 9,
+ "updatedAt": "2026-12-19T10:26:34.414Z",
+ "count": 10,
  "markets": [
+  {
+   "marketId": "highest-temperature-in-seattle-on-december-18-2026",
+   "city": "Seattle",
+   "citySlug": "seattle",
+   "date": "2026-12-18",
+   "url": "https://polymarket.com/event/highest-temperature-in-seattle-on-december-18-2026",
+   "settlementType": "metar",
+   "station": "KSEA",
+   "unit": "F",
+   "resolutionSource": "https://aviationweather.gov/api/data/metar?ids=KSEA&format=raw&date=2026-12-19T11:00:00Z&hours=30",
+   "winner": "48-49°F",
+   "resolution": "resolved",
+   "archivedAt": "2026-12-19T10:26:34.414Z",
+   "observed": {
+    "maxCelsius": 9.4,
+    "maxMarketValue": 49,
+    "maxAt": "2026-12-18T08:53:00.000Z",
+    "maxAtLocal": "2026-12-18T00:53",
+    "precision": "tenths (T-group)",
+    "reportsCounted": 24,
+    "source": "aviationweather.gov METAR for KSEA (routine reports, SPECI excluded)"
+   },
+   "observedBracket": "48-49°F",
+   "agreesWithWinner": true,
+   "risks": []
+  },
   {
    "marketId": "highest-temperature-in-seattle-on-december-17-2026",
    "city": "Seattle",

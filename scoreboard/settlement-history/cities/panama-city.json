@@ -2,9 +2,37 @@
  "city": "Panama City",
  "slug": "panama-city",
  "station": "MPMG",
- "updatedAt": "2026-12-18T12:28:45.316Z",
- "count": 9,
+ "updatedAt": "2026-12-19T10:26:34.414Z",
+ "count": 10,
  "markets": [
+  {
+   "marketId": "highest-temperature-in-panama-city-on-december-18-2026",
+   "city": "Panama City",
+   "citySlug": "panama-city",
+   "date": "2026-12-18",
+   "url": "https://polymarket.com/event/highest-temperature-in-panama-city-on-december-18-2026",
+   "settlementType": "metar",
+   "station": "MPMG",
+   "unit": "C",
+   "resolutionSource": "https://aviationweather.gov/api/data/metar?ids=MPMG&format=raw&date=2026-12-19T08:00:00Z&hours=30",
+   "winner": "33°C",
+   "resolution": "resolved",
+   "archivedAt": "2026-12-19T10:26:34.414Z",
+   "observed": {
+    "maxCelsius": 33,
+    "maxMarketValue": 33,
+    "maxAt": "2026-12-18T18:00:00.000Z",
+    "maxAtLocal": "2026-12-18T13:00",
+    "precision": "whole °C (body)",
+    "reportsCounted": 23,
+    "source": "aviationweather.gov METAR for MPMG (routine reports, SPECI excluded)"
+   },
+   "observedBracket": "33°C",
+   "agreesWithWinner": true,
+   "risks": [
+    "observation_gap"
+   ]
+  },
   {
    "marketId": "highest-temperature-in-panama-city-on-december-17-2026",
    "city": "Panama City",

@@ -2,9 +2,35 @@
  "city": "Dallas",
  "slug": "dallas",
  "station": "KDAL",
- "updatedAt": "2026-12-18T12:28:45.316Z",
- "count": 9,
+ "updatedAt": "2026-12-19T10:26:34.414Z",
+ "count": 10,
  "markets": [
+  {
+   "marketId": "highest-temperature-in-dallas-on-december-18-2026",
+   "city": "Dallas",
+   "citySlug": "dallas",
+   "date": "2026-12-18",
+   "url": "https://polymarket.com/event/highest-temperature-in-dallas-on-december-18-2026",
+   "settlementType": "metar",
+   "station": "KDAL",
+   "unit": "F",
+   "resolutionSource": "https://aviationweather.gov/api/data/metar?ids=KDAL&format=raw&date=2026-12-19T09:00:00Z&hours=30",
+   "winner": "60-61°F",
+   "resolution": "resolved",
+   "archivedAt": "2026-12-19T10:26:34.414Z",
+   "observed": {
+    "maxCelsius": 16.1,
+    "maxMarketValue": 61,
+    "maxAt": "2026-12-18T20:53:00.000Z",
+    "maxAtLocal": "2026-12-18T14:53",
+    "precision": "tenths (T-group)",
+    "reportsCounted": 24,
+    "source": "aviationweather.gov METAR for KDAL (routine reports, SPECI excluded)"
+   },
+   "observedBracket": "60-61°F",
+   "agreesWithWinner": true,
+   "risks": []
+  },
   {
    "marketId": "highest-temperature-in-dallas-on-december-17-2026",
    "city": "Dallas",

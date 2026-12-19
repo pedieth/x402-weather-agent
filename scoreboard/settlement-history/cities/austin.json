@@ -2,9 +2,35 @@
  "city": "Austin",
  "slug": "austin",
  "station": "KAUS",
- "updatedAt": "2026-12-18T12:28:45.316Z",
- "count": 9,
+ "updatedAt": "2026-12-19T10:26:34.414Z",
+ "count": 10,
  "markets": [
+  {
+   "marketId": "highest-temperature-in-austin-on-december-18-2026",
+   "city": "Austin",
+   "citySlug": "austin",
+   "date": "2026-12-18",
+   "url": "https://polymarket.com/event/highest-temperature-in-austin-on-december-18-2026",
+   "settlementType": "metar",
+   "station": "KAUS",
+   "unit": "F",
+   "resolutionSource": "https://aviationweather.gov/api/data/metar?ids=KAUS&format=raw&date=2026-12-19T09:00:00Z&hours=30",
+   "winner": "70°F or higher",
+   "resolution": "resolved",
+   "archivedAt": "2026-12-19T10:26:34.414Z",
+   "observed": {
+    "maxCelsius": 21.1,
+    "maxMarketValue": 70,
+    "maxAt": "2026-12-18T21:53:00.000Z",
+    "maxAtLocal": "2026-12-18T15:53",
+    "precision": "tenths (T-group)",
+    "reportsCounted": 24,
+    "source": "aviationweather.gov METAR for KAUS (routine reports, SPECI excluded)"
+   },
+   "observedBracket": "70°F or higher",
+   "agreesWithWinner": true,
+   "risks": []
+  },
   {
    "marketId": "highest-temperature-in-austin-on-december-17-2026",
    "city": "Austin",
