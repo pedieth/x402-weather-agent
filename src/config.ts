@@ -67,6 +67,29 @@ export const SIGNAL_MARKET_PRICE = "20000";
 // declared in every 402 response through the x402 builder-code extension.
 export const BUILDER_CODE = "celo_94e8e232cbb1";
 
+// Base Builder Code (ERC-8021, https://docs.base.org/specifications/builder-codes).
+// Default is the code already carried by the live Base commit tx
+// (BASE_BUILDER_CODE on Render). BASE_BUILDER_CODE, or BUILDER_CODE as an
+// alias, overrides it; "off" disables Base attribution. Used for:
+// - Base-listing 402s: app code `a` (CDP echoes it into the settlement
+//   calldata when the paying client echoes the extension, x402 v2);
+// - the agent's own Base data purchase: client service code `s` on the
+//   payment payload (the seller's facilitator settles it).
+// A code that is not 1-32 lowercase letters, digits or underscores (the
+// x402 builder-code pattern) is ignored with a warning.
+export const DEFAULT_BASE_BUILDER_CODE = "bc_basj6rjz";
+export const X402_BUILDER_CODE_PATTERN = /^[a-z0-9_]{1,32}$/;
+export function resolveBaseBuilderCode(env: NodeJS.ProcessEnv = process.env): string | undefined {
+  const raw = (env.BASE_BUILDER_CODE ?? env.BUILDER_CODE ?? DEFAULT_BASE_BUILDER_CODE).trim();
+  if (!raw || raw.toLowerCase() === "off") return undefined;
+  if (!X402_BUILDER_CODE_PATTERN.test(raw)) {
+    console.warn("Base builder code is not 1-32 lowercase letters, digits or underscores; Base x402 attribution is off");
+    return undefined;
+  }
+  return raw;
+}
+export const BASE_BUILDER_CODE = resolveBaseBuilderCode();
+
 // Canonical public origin, used where an absolute URL is required regardless of
 // the request (icon URLs in 402 metadata, the ERC-8004 registration file).
 export const CANONICAL_ORIGIN = (process.env.PUBLIC_BASE_URL ?? "https://x402-weather-agent.onrender.com").replace(/\/$/, "");

@@ -28,7 +28,7 @@
 //   before paying.
 import { createPublicClient, http, parseAbiItem, erc20Abi, getAddress, toHex, type Address, type Hex, type LocalAccount } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
-import { BASE_USDC, BASE_CHAIN_ID, SELLER_PAY_TO } from "./config.js";
+import { BASE_USDC, BASE_CHAIN_ID, SELLER_PAY_TO, BASE_BUILDER_CODE } from "./config.js";
 import { BASE_LEDGER_RPC_URL, LOG_WINDOW } from "./base-ledger.js";
 
 export const DATA_SELLER_BASE_URL = "https://gateway.usebuy.ai/chainstack-base/celo";
@@ -98,7 +98,7 @@ export function selectBaseRequirement(body: any, payTo: Address): any | null {
 export async function signBasePayment(
   account: LocalAccount,
   req: any,
-  opts: { x402Version?: number; resource?: any; nowSec?: number; nonce?: Hex } = {},
+  opts: { x402Version?: number; resource?: any; nowSec?: number; nonce?: Hex; builderCode?: string } = {},
 ): Promise<string> {
   const now = opts.nowSec ?? Math.floor(Date.now() / 1000);
   const amount = BigInt(req.maxAmountRequired ?? req.amount);
@@ -131,6 +131,13 @@ export async function signBasePayment(
       signature,
       authorization: { ...authorization, value: amount.toString(), validAfter: "0", validBefore: validBefore.toString() },
     },
+    // ERC-8021 attribution: the agent's Base Builder Code as the client
+    // service code `s` (x402 builder-code extension). The seller's
+    // facilitator submits the settlement tx, so the agent cannot append a
+    // dataSuffix itself; a facilitator that supports the extension (CDP)
+    // reads `s` on v1 and v2 payloads and encodes it in the suffix. Nothing
+    // in the signed authorization changes.
+    ...(opts.builderCode ? { extensions: { "builder-code": { info: { s: [opts.builderCode] } } } } : {}),
   };
   return Buffer.from(JSON.stringify(payload), "utf8").toString("base64");
 }
@@ -190,7 +197,7 @@ export async function paidTodayBase(wallet: Address, payTo: Address, chain: Base
 export async function buyBlockNumberBase(
   account: LocalAccount,
   payTo: Address,
-  deps: { fetch?: typeof fetch; chain?: BaseChain } = {},
+  deps: { fetch?: typeof fetch; chain?: BaseChain; builderCode?: string | null } = {},
 ): Promise<{ tx?: string; result: any; text: string }> {
   const doFetch = deps.fetch ?? fetch;
   const chain = deps.chain ?? rpcBaseChain();
@@ -210,7 +217,8 @@ export async function buyBlockNumberBase(
     const balance = await chain.usdcBalance(account.address);
     if (balance < amount) throw new Error(`Base USDC balance ${balance} below price ${amount}`);
     const resource = typeof req.resource === "string" ? { url: req.resource, ...(req.description ? { description: req.description } : {}), ...(req.mimeType ? { mimeType: req.mimeType } : {}) } : body?.resource;
-    header = await signBasePayment(account, req, { x402Version: Number(body?.x402Version) || 1, resource });
+    const builderCode = deps.builderCode === undefined ? BASE_BUILDER_CODE : deps.builderCode ?? undefined;
+    header = await signBasePayment(account, req, { x402Version: Number(body?.x402Version) || 1, resource, builderCode });
   } catch (e: any) {
     throw new BuyError(String(e?.message ?? e), true);
   }
