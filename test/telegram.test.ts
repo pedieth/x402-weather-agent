@@ -244,8 +244,10 @@ test("formatting: title, one status emoji, aligned facts, station local time wit
   assert.ok(help.includes("$0.01") && help.includes("$0.03") && help.includes("$0.05") && help.includes("$0.02"));
   assert.ok(help.includes('<a href="https://t.me/WeatherMarketAlerts">@WeatherMarketAlerts</a>'));
   const w = TG.welcomeText(CFG, "WeatherAlertsBot");
-  assert.ok(w.includes("aviationweather.gov") && w.includes("Not financial advice. Not affiliated with Polymarket."));
-  for (const t of [s, help, w]) assert.ok(!/\b[A-Z]{5,}\b/.test(t.replace(/<[^>]+>/g, "").replace(/\b(METAR|EGLC|HTML)\b/g, "")), "no all caps");
+  assert.ok(w.split("\n").some((l) => l.startsWith("• Routine METAR reports via aviationweather")));
+  assert.ok(w.includes("Not financial advice. Not affiliated with Polymarket."));
+  // No all-caps words (station ids and METAR aside).
+  for (const t of [s, help, w]) assert.deepEqual(t.split(/[^A-Za-z]+/).filter((x) => x.length >= 5 && x === x.toUpperCase() && x !== "METAR"), [], "no all caps");
 });
 
 test("closest city suggestions", () => {
