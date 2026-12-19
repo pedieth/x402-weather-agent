@@ -274,7 +274,45 @@ export interface CommitResult {
   tx?: string | null;
   celoscan?: string | null;
   error?: string;
+  // Machine-readable failure class, e.g. "insufficient_funds_or_cap" when the
+  // relay quote cannot be paid from the wallet within its limits.
+  code?: string;
+  // Short human hint for operators reading GET /status.
+  hint?: string;
+  // false: the same failure repeated, so the job stops retrying this chain
+  // for this day (a new snapshot day retries as normal).
+  retry?: boolean;
 }
+
+// A commit that fails because the wallet cannot cover the relay fee (or the
+// session's daily CELO cap) fails the same way on every retry until the owner
+// adds funds, so it is classified and retried at most once per day.
+export const FUNDS_OR_CAP_CODE = "insufficient_funds_or_cap";
+const FUNDS_OR_CAP = /asset deficit|QuoteHasDeficits|insufficient funds|insufficient balance|not enough funds|exceeds balance|ExceededSpendLimit|spend limit|spending limit/i;
+export function classifyCommitError(message: unknown, chain: "celo" | "base" = "celo"): { code: string; hint: string } | null {
+  if (!FUNDS_OR_CAP.test(String(message ?? ""))) return null;
+  return {
+    code: FUNDS_OR_CAP_CODE,
+    hint:
+      chain === "celo"
+        ? "The relay fee (paid in CELO) cannot be covered: the agent wallet's CELO balance is below what the relay quote requires, or the session's 0.1 CELO/day gas cap is reached. Top up CELO in the agent wallet. Retried at most once per day."
+        : "The Base commit signer cannot pay the transaction fee: top up ETH on the signer. Retried at most once per day.",
+  };
+}
+
+// Adds the failure class to a failed result, and marks it retry:false when the
+// previous result for the same chain and day already failed with that class
+// (one retry is allowed, then the job waits for the next day).
+export function annotateCommitFailure(next: CommitResult, prev: CommitResult | undefined, chain: "celo" | "base"): CommitResult {
+  if (next.status !== "failed") return next;
+  const cls = classifyCommitError(next.error, chain);
+  if (!cls) return next;
+  const repeated = !!prev && prev.status === "failed" && prev.day === next.day && prev.code === cls.code;
+  return { ...next, ...cls, ...(repeated ? { retry: false } : {}) };
+}
+
+// No more attempts today for a chain whose failure was marked retry:false.
+export const commitGaveUp = (r: CommitResult | undefined, day: string) => !!r && r.day === day && r.status === "failed" && r.retry === false;
 
 // Commit one day's snapshot. Checks the chain first (idempotent), skips
 // when every market in the snapshot has already closed (a late commit
@@ -552,7 +590,7 @@ export function commitJobIdle(
   enabled: { celo: boolean; base: boolean },
   last: { base?: CommitResult; celo?: CommitResult },
 ): boolean {
-  const terminal = (r?: CommitResult) => !!r && r.day === day && r.status !== "failed" && r.status !== "no-snapshot";
+  const terminal = (r?: CommitResult) => !!r && r.day === day && ((r.status !== "failed" && r.status !== "no-snapshot") || commitGaveUp(r, day));
   return (!enabled.base || terminal(last.base)) && (!enabled.celo || terminal(last.celo));
 }
 
@@ -600,7 +638,11 @@ export function startCommitJob() {
       failures = 0;
       return commitBackoffMs(0);
     }
-    const results = await commitDayAllChains(day, session, { celo: celoOn, base: baseOn });
+    const raw = await commitDayAllChains(day, session, { celo: celoOn && !commitGaveUp(lastByChain.celo, day), base: baseOn && !commitGaveUp(lastByChain.base, day) });
+    const results = {
+      ...(raw.base ? { base: annotateCommitFailure(raw.base, lastByChain.base, "base") } : {}),
+      ...(raw.celo ? { celo: annotateCommitFailure(raw.celo, lastByChain.celo, "celo") } : {}),
+    } as typeof raw;
     lastByChain = { ...lastByChain, ...Object.fromEntries(Object.entries(results).filter(([, r]) => r)) };
     const at = new Date().toISOString();
     if (results.base) lastAt.base = at;
@@ -609,9 +651,9 @@ export function startCommitJob() {
     for (const [chain, r] of [["base", results.base], ["celo", results.celo]] as const) {
       if (!r) continue;
       if (r.status === "committed") console.log(`onchain commit ${chain} ${day}: ${r.hash} tx ${r.tx}`);
-      if (r.status === "failed") console.error(`onchain commit ${chain} ${day} failed: ${r.error}`);
+      if (r.status === "failed") console.error(`onchain commit ${chain} ${day} failed: ${r.error}${r.code ? ` [${r.code}${r.retry === false ? ", not retried again today" : ""}]` : ""}`);
     }
-    const anyFailed = [results.base, results.celo].some((r) => r?.status === "failed");
+    const anyFailed = [results.base, results.celo].some((r) => r?.status === "failed" && r.retry !== false);
     if (anyFailed) failures++;
     else failures = 0;
     return commitBackoffMs(failures);
