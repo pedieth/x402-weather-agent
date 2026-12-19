@@ -1,6 +1,6 @@
 # x402 Weather Agent
 
-[![ci](https://github.com/pedieth/x402-weather-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/pedieth/x402-weather-agent/actions/workflows/ci.yml) [![codeql](https://github.com/pedieth/x402-weather-agent/actions/workflows/codeql.yml/badge.svg)](https://github.com/pedieth/x402-weather-agent/actions/workflows/codeql.yml) [![live-smoke](https://github.com/pedieth/x402-weather-agent/actions/workflows/smoke.yml/badge.svg)](https://github.com/pedieth/x402-weather-agent/actions/workflows/smoke.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![ci](https://github.com/pedieth/x402-weather-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/pedieth/x402-weather-agent/actions/workflows/ci.yml) [![codeql](https://github.com/pedieth/x402-weather-agent/actions/workflows/codeql.yml/badge.svg)](https://github.com/pedieth/x402-weather-agent/actions/workflows/codeql.yml) [![live-smoke](https://github.com/pedieth/x402-weather-agent/actions/workflows/smoke.yml/badge.svg)](https://github.com/pedieth/x402-weather-agent/actions/workflows/smoke.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) [![Settlement-verified on PayAPI Market](https://payapi.market/badge/two-day-weather-forecast-for-any-city-worldwide-chosen-with.svg)](https://payapi.market/api/two-day-weather-forecast-for-any-city-worldwide-chosen-with)
 
 <p align="center">
   <img src="assets/logo.png" alt="x402 Weather Agent" width="120">
