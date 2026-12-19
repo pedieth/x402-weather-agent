@@ -91,7 +91,13 @@ const mbAccepts: any[] = mbReq.accepts ?? [];
 check("market-brief 402 offers USDC and USDT", [USDC, USDT].every((t) => mbAccepts.some((a) => String(a.asset).toLowerCase() === t)));
 check("market-brief price is $0.03 exact to the agent wallet", mbAccepts.length > 0 && mbAccepts.every((a) => a.amount === "30000" && a.scheme === "exact" && String(a.payTo).toLowerCase() === PAY_TO) && onPaidNetworks(mbAccepts));
 check("market-brief 402 resource URL is https", String(mbReq.resource?.url ?? "").startsWith("https://"), mbReq.resource?.url);
-check("market-brief 402 carries bazaar discovery and the builder code", !!mbReq.extensions?.bazaar && mbReq.extensions?.["builder-code"]?.info?.a === "celo_94e8e232cbb1");
+check("market-brief 402 carries bazaar discovery and the builder code", !!mbReq.extensions?.bazaar && (() => {
+  const bc = mbReq.extensions?.["builder-code"]?.info ?? {};
+  const s = Array.isArray(bc.s) ? bc.s : bc.s ? [bc.s] : [];
+  const listsBase = mbAccepts.some((a) => a.network === "eip155:8453");
+  // Base listed: Base Builder Code (bc_...) as app code, Celo code kept as service code.
+  return listsBase ? /^bc_[a-z0-9]+$/.test(String(bc.a)) && s.includes("celo_94e8e232cbb1") : bc.a === "celo_94e8e232cbb1";
+})());
 const mbBad = await get("/market-brief?city=Boston");
 check("market-brief for a city without a market is a free 400", mbBad.status === 400 && !mbBad.headers.get("payment-required"), String(mbBad.status));
 

@@ -32,7 +32,7 @@ import type { FacilitatorClient } from "@x402/core/server";
 import { bazaarResourceServerExtension, declareDiscoveryExtension } from "@x402/extensions/bazaar";
 import { builderCodeResourceServerExtension, declareBuilderCodeExtension } from "@x402/extensions/builder-code";
 import { readFileSync } from "node:fs";
-import { NETWORK, USDC, USDT, USDC_DOMAIN, USDT_DOMAIN, BRIEFING_PRICE, MARKET_BRIEF_PRICE, SIGNAL_ALL_PRICE, SIGNAL_MARKET_PRICE, BUILDER_CODE, CANONICAL_ORIGIN, SELLER_PAY_TO, IS_MAINNET, BASE_NETWORK, BASE_USDC, BASE_USDC_DOMAIN, BASE_PAY_TO, basePaymentsEnabled } from "./config.js";
+import { NETWORK, USDC, USDT, USDC_DOMAIN, USDT_DOMAIN, BRIEFING_PRICE, MARKET_BRIEF_PRICE, SIGNAL_ALL_PRICE, SIGNAL_MARKET_PRICE, BUILDER_CODE, BASE_BUILDER_CODE, CANONICAL_ORIGIN, SELLER_PAY_TO, IS_MAINNET, BASE_NETWORK, BASE_USDC, BASE_USDC_DOMAIN, BASE_PAY_TO, basePaymentsEnabled } from "./config.js";
 import { createBaseFacilitator, routingFacilitator } from "./facilitator.js";
 import { buildBriefing, CITIES, resolveCity, resolvePlace } from "./briefing.js";
 import { buildWeather, WeatherInputError } from "./weather.js";
@@ -158,6 +158,16 @@ const SIGNAL_MARKET_DISCOVERY = declareDiscoveryExtension({
 // ERC-8021 attribution: the agent's builder code in every 402 response.
 const BUILDER_CODE_EXTENSION = { "builder-code": declareBuilderCodeExtension(BUILDER_CODE) };
 
+// When the 402 lists Base, the app code is the agent's Base Builder Code so
+// CDP's Base settlement attributes the sale to it (CDP copies the payer's
+// echoed `a` into the ERC-8021 schema 2 suffix). The Celo enrollment code
+// stays declared as a service code. The Celo facilitator appends no suffix,
+// so Celo settlements are unaffected either way. Celo-only 402s are unchanged.
+export function builderCodeExtension(basePayments: boolean, baseCode: string | null | undefined = BASE_BUILDER_CODE) {
+  if (!basePayments || !baseCode) return BUILDER_CODE_EXTENSION;
+  return { "builder-code": declareBuilderCodeExtension(baseCode, BUILDER_CODE) };
+}
+
 // Service metadata the bazaar catalogs show next to a resource.
 const SERVICE_META = {
   serviceName: "x402 Weather Agent",
@@ -213,6 +223,7 @@ function acceptsWithBase(payTo: string, amount: string, basePayments: boolean) {
 }
 
 export function buildRoutes(payTo: string = SELLER_PAY_TO, basePayments: boolean = basePaymentsEnabled()) {
+  const BUILDER_CODE_EXTENSION = builderCodeExtension(basePayments);
   return {
     "GET /briefing": {
       accepts: acceptsWithBase(payTo, BRIEFING_PRICE, basePayments),

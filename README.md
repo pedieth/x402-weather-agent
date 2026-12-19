@@ -263,6 +263,8 @@ Hosting notes: start command `npm start` (= `tsx src/seller.ts`); the server bin
 
 Optional `BASE_BUILDER_CODE` (your Base Builder Code, for example `bc_xxxxxxxx`): when set, the daily Base commit tx carries the ERC-8021 attribution suffix in its calldata; unset leaves the tx unchanged (Celo commit and payments never use it).
 
+Base x402 attribution (Base Builder Code `bc_basj6rjz` by default; `BASE_BUILDER_CODE`, or `BUILDER_CODE`, overrides it, `off` disables): when the 402 lists Base, the x402 `builder-code` extension declares it as the app code `a` (the Celo code `celo_94e8e232cbb1` stays as service code `s`), and CDP writes it into the ERC-8021 suffix of the Base settlement tx when the paying client echoes the extension (x402 v2). The agent's own daily Base data purchase sends it as client service code `s` on the payment payload; the seller's facilitator submits that settlement, so it is attributed only if the seller forwards the extension. Celo-only 402s and Celo settlements are unchanged.
+
 ## Tests
 
 ```bash
