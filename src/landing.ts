@@ -18,6 +18,8 @@ a:hover{text-decoration:underline}
 .badges{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 26px}
 .badge{border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:13px;color:var(--text);background:var(--card)}
 .badge b{color:var(--accent)}
+.badge .net-base{color:var(--net-base,#4c8dff);font-weight:600}
+.badge .net-celo{color:var(--net-celo,#fcff52);font-weight:600}
 .cta{display:flex;flex-wrap:wrap;gap:10px}
 .btn{display:inline-block;padding:10px 16px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--text);font-weight:600}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
@@ -71,7 +73,7 @@ ${THEME_TOGGLE}
 <h1>x402 Weather Agent</h1>
 <p>Weather and Polymarket temperature-market data for agents. Settlement facts for every market and weather for any city are free; briefings, market briefs and agent vs market probabilities are paid per request over x402, no account and no API key.</p>
 <div class="badges">
-<span class="badge"><b>Live</b> on ${basePayments ? "Base, Celo" : mainnet ? "Celo mainnet" : "Celo Sepolia"}</span>
+<span class="badge"><b>Live</b> on ${basePayments ? '<span class="net-base">Base</span> and <span class="net-celo">Celo</span>' : mainnet ? "Celo mainnet" : "Celo Sepolia"}</span>
 ${mainnet ? '<span class="badge">ERC-8004 agent #10170</span>' : ""}
 <span class="badge">x402 v2</span>
 </div>

@@ -17,7 +17,7 @@ export const THEME_STORAGE_KEY = "x402-weather-theme";
 // Light palette. Accents darkened for contrast on white: --accent #0b7a3e is
 // 5.4:1 on #ffffff and 5.0:1 on #f5f6f8; --accent2 #7a5c00 is 6.3:1 on white
 // (the dark theme's #35d07f / #fcff52 are under 2:1 on white).
-const LIGHT_VARS = "--bg:#f5f6f8;--card:#ffffff;--line:#d9dee6;--text:#14171c;--muted:#4b5563;--accent:#0b7a3e;--accent2:#7a5c00;--on-accent:#ffffff;--pre-bg:#eef1f5;--pre-text:#1f2933;--warn-line:#e2c66b;--warn-bg:#fff8dc;--warn-text:#5c4300;--err:#b42318;--toggle-bg:#ffffff;--toggle-line:#cfd5de;--toggle-icon:#3b4452";
+const LIGHT_VARS = "--bg:#f5f6f8;--card:#ffffff;--line:#d9dee6;--text:#14171c;--muted:#4b5563;--accent:#0b7a3e;--accent2:#7a5c00;--on-accent:#ffffff;--pre-bg:#eef1f5;--pre-text:#1f2933;--warn-line:#e2c66b;--warn-bg:#fff8dc;--warn-text:#5c4300;--err:#b42318;--toggle-bg:#ffffff;--toggle-line:#cfd5de;--toggle-icon:#3b4452;--net-base:#0052ff;--net-celo:#8a6d00";
 
 export const THEME_CSS = `@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){${LIGHT_VARS}}}
 :root[data-theme="light"]{${LIGHT_VARS}}
