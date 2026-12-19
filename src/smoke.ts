@@ -5,6 +5,11 @@ const base = (process.argv[2] ?? process.env.SMOKE_URL ?? "https://x402-weather-
 const USDC = "0xceba9300f2b948710d2653dd7b07f33a8b32118c";
 const USDT = "0x48065fbbe25f71c9282ddf5e1cd6d6a887483d5e";
 const PAY_TO = "0x604052c4c5e1b179b24f470ac9ebdfcc2e8adc51";
+// Paid routes offer Celo (USDC, USDT) and, since the Base-first release, Base
+// USDC too, at the same price to the same wallet. Celo must always be offered.
+const CELO = "eip155:42220";
+const PAID_NETWORKS = [CELO, "eip155:8453"];
+const onPaidNetworks = (acc: any[]) => acc.some((a) => a.network === CELO) && acc.every((a) => PAID_NETWORKS.includes(a.network));
 
 let failed = 0;
 function check(name: string, ok: boolean, detail = "") {
@@ -54,7 +59,7 @@ check("402 resource URL is https", String(req.resource?.url ?? "").startsWith("h
 const accepts: any[] = req.accepts ?? [];
 const assets = accepts.map((a) => String(a.asset).toLowerCase());
 check("402 offers USDC and USDT", assets.includes(USDC) && assets.includes(USDT), assets.join(","));
-check("402 price is $0.01 to the agent wallet", accepts.length > 0 && accepts.every((a) => a.amount === "10000" && String(a.payTo).toLowerCase() === PAY_TO && a.network === "eip155:42220"));
+check("402 price is $0.01 to the agent wallet", accepts.length > 0 && accepts.every((a) => a.amount === "10000" && String(a.payTo).toLowerCase() === PAY_TO) && onPaidNetworks(accepts));
 
 const bad = await get("/briefing?city=Gotham");
 check("unknown city is a free 400, not a 402", bad.status === 400 && !bad.headers.get("payment-required"), String(bad.status));
@@ -84,7 +89,7 @@ try {
 } catch {}
 const mbAccepts: any[] = mbReq.accepts ?? [];
 check("market-brief 402 offers USDC and USDT", [USDC, USDT].every((t) => mbAccepts.some((a) => String(a.asset).toLowerCase() === t)));
-check("market-brief price is $0.03 exact to the agent wallet", mbAccepts.length > 0 && mbAccepts.every((a) => a.amount === "30000" && a.scheme === "exact" && String(a.payTo).toLowerCase() === PAY_TO && a.network === "eip155:42220"));
+check("market-brief price is $0.03 exact to the agent wallet", mbAccepts.length > 0 && mbAccepts.every((a) => a.amount === "30000" && a.scheme === "exact" && String(a.payTo).toLowerCase() === PAY_TO) && onPaidNetworks(mbAccepts));
 check("market-brief 402 resource URL is https", String(mbReq.resource?.url ?? "").startsWith("https://"), mbReq.resource?.url);
 check("market-brief 402 carries bazaar discovery and the builder code", !!mbReq.extensions?.bazaar && mbReq.extensions?.["builder-code"]?.info?.a === "celo_94e8e232cbb1");
 const mbBad = await get("/market-brief?city=Boston");
@@ -105,7 +110,7 @@ for (const [path, amount] of [["/signal/weather-markets", "50000"], [`/signal/${
   } catch {}
   const acc: any[] = rq.accepts ?? [];
   check(`GET ${path} without payment is 402`, r.status === 402, String(r.status));
-  check(`${path.startsWith("/signal/weather") ? "signals" : "signal"} 402: $${Number(amount) / 1e6} exact, USDC and USDT, to the agent wallet`, acc.length > 0 && [USDC, USDT].every((t) => acc.some((a) => String(a.asset).toLowerCase() === t)) && acc.every((a) => a.amount === amount && a.scheme === "exact" && String(a.payTo).toLowerCase() === PAY_TO && a.network === "eip155:42220"));
+  check(`${path.startsWith("/signal/weather") ? "signals" : "signal"} 402: $${Number(amount) / 1e6} exact, USDC and USDT, to the agent wallet`, acc.length > 0 && [USDC, USDT].every((t) => acc.some((a) => String(a.asset).toLowerCase() === t)) && acc.every((a) => a.amount === amount && a.scheme === "exact" && String(a.payTo).toLowerCase() === PAY_TO) && onPaidNetworks(acc));
   check(`${path.split("/")[2].slice(0, 15)} 402 resource is https and says not financial advice`, String(rq.resource?.url ?? "").startsWith("https://") && /Not financial advice/.test(rq.resource?.description ?? "") && /Not affiliated with Polymarket/.test(rq.resource?.description ?? ""));
 }
 const sigBad = await get("/signal/highest-temperature-in-boston-on-january-1-2027");
@@ -120,7 +125,17 @@ check("GET /scoreboard renders HTML with yesterday's result and disclaimers", sb
 const rpc = (body: unknown) =>
   fetch(base + "/mcp", { method: "POST", headers: { "content-type": "application/json", accept: "application/json, text/event-stream" }, body: JSON.stringify(body), signal: AbortSignal.timeout(90_000) }).then((r) => r.json() as Promise<any>).catch(() => ({}));
 const tools: string[] = ((await rpc({ jsonrpc: "2.0", id: 1, method: "tools/list" })).result?.tools ?? []).map((t: any) => t.name);
-check("MCP lists free and paid tools", ["list-cities", "sample-briefing", "payment-info", "get_weather_briefing", "get_market_brief"].every((t) => tools.includes(t)), tools.join(","));
+// Free tools are accepted under either name: the original hyphenated ones
+// (list-cities, ...) and the snake_case ones added beside them, so this passes
+// against a deploy from before or after the aliases.
+const FREE_TOOL_NAMES = [["list-cities", "list_cities"], ["sample-briefing", "sample_briefing"], ["payment-info", "payment_info"]];
+const freeTool = (names: string[]) => names.find((n) => tools.includes(n));
+check("MCP lists free and paid tools", FREE_TOOL_NAMES.every((n) => !!freeTool(n)) && ["get_weather_briefing", "get_market_brief"].every((t) => tools.includes(t)), tools.join(","));
+const listCitiesName = freeTool(FREE_TOOL_NAMES[0]);
+if (listCitiesName) {
+  const lc = await rpc({ jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: listCitiesName, arguments: {} } });
+  check(`MCP free tool ${listCitiesName} answers without payment`, !!lc.result && lc.result.isError !== true && (lc.result.content ?? []).length > 0);
+}
 const paidCall = await rpc({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "get_market_brief", arguments: { city: "NYC" } } });
 const pr = paidCall.result?.structuredContent;
 check("MCP paid tool without payment returns x402 requirements ($0.03)", paidCall.result?.isError === true && pr?.x402Version === 2 && (pr?.accepts ?? []).length > 0 && pr.accepts.every((a: any) => a.amount === "30000"));

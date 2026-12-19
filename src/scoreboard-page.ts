@@ -1,6 +1,7 @@
 // Public /scoreboard page: Weather Agent vs Market. Self-contained HTML, no
 // scripts, every value escaped.
 import { PAGE_CSS } from "./landing.js";
+import { THEME_HEAD_SCRIPT, THEME_TOGGLE } from "./theme.js";
 import type { ScoreboardRead } from "./scoreboard.js";
 import { yesterdayResult } from "./scoreboard.js";
 import { SIGNAL_DISCLAIMER } from "./signal.js";
@@ -42,9 +43,11 @@ export function scoreboardHtml(read: ScoreboardRead, now: number, prices: { all:
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Weather Agent vs Market: scoreboard</title>
 <meta name="description" content="The x402 Weather Agent's probabilities for Polymarket temperature markets against the market's, scored with the Brier score. Not financial advice. Not affiliated with Polymarket.">
-<style>${PAGE_CSS}.warn{border:1px solid #5a4a12;background:#1f1a0b;color:#f3dc8a;border-radius:10px;padding:12px 14px;font-size:14px;margin:0 0 18px}</style>
+${THEME_HEAD_SCRIPT}
+<style>${PAGE_CSS}.warn{border:1px solid var(--warn-line);background:var(--warn-bg);color:var(--warn-text);border-radius:10px;padding:12px 14px;font-size:14px;margin:0 0 18px}</style>
 </head>
 <body>
+${THEME_TOGGLE}
 <main>
 <p><a href="/">← x402 Weather Agent</a></p>
 <h1>Weather Agent vs Market</h1>
@@ -82,7 +85,7 @@ ${snaps ? `<table><tr><th>Day</th><th>Taken at</th><th>Markets</th><th>Predictio
 <p>Model live now: ${esc(sb.model)} (experimental). Each resolved row above is labelled with the model that made its snapshot, which can be an earlier one. ${esc(sb.scoring)}</p>
 ${
   (sb.byModel ?? []).length
-    ? `<table><tr><th>Model that made the snapshot</th><th>Markets</th><th>Agent Brier</th><th>Market Brier</th><th>Agent / market better</th></tr>${(sb.byModel ?? []).map((m) => `<tr><td>${esc(m.model)}${m.model === sb.model ? " (live now)" : ""}</td><td>${m.markets}</td><td>${num(m.agentBrier)}</td><td>${num(m.marketBrier)}</td><td>${m.agentWins} / ${m.marketWins}</td></tr>`).join("")}</table>${(sb.byModel ?? []).some((m) => m.model === sb.model) ? "" : `<p>${esc(sb.model)} has no resolved snapshot yet; its first rows appear after the next daily snapshot resolves.</p>`}`
+    ? `<table><tr><th>Model that made the snapshot</th><th>Markets</th><th>Agent Brier</th><th>Market Brier</th><th>Agent / market better</th></tr>${(sb.byModel ?? []).map((m) => `<tr><td>${esc(m.model)}${m.calibrated === false ? " (snapshot ran without its calibration file)" : ""}${m.model === sb.model && m.calibrated !== false ? " (live now)" : ""}</td><td>${m.markets}</td><td>${num(m.agentBrier)}</td><td>${num(m.marketBrier)}</td><td>${m.agentWins} / ${m.marketWins}</td></tr>`).join("")}</table>${(sb.byModel ?? []).some((m) => m.model === sb.model) ? "" : `<p>${esc(sb.model)} has no resolved snapshot yet; its first rows appear after the next daily snapshot resolves.</p>`}`
     : ""
 }
 

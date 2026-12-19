@@ -33,16 +33,19 @@ export interface Bracket {
   unit: Unit;
 }
 
-// Parses a bracket title such as "45°F or below", "46-47°F", "56°F or higher",
-// "6°C" or "-3°C or below". Returns undefined for anything else.
+// Parses a bracket title such as "45°F or below", "46-47°F", "46°F to 47°F",
+// "56°F or higher", "6°C" or "-3°C or below". Returns undefined for anything
+// else. Polymarket switched its US range titles from "46-47°F" to
+// "46°F to 47°F" with the December 19, 2026 markets; both forms are read.
 export function parseBracket(label: string): Bracket | undefined {
   const t = String(label ?? "").trim().replace(/−/g, "-").replace(/\s+/g, " ");
   let m = /^(-?\d+)\s?°\s?([FC]) or (below|lower|less)$/i.exec(t);
   if (m) return { label, low: null, high: Number(m[1]), unit: m[2].toUpperCase() as Unit };
   m = /^(-?\d+)\s?°\s?([FC]) or (higher|above|more)$/i.exec(t);
   if (m) return { label, low: Number(m[1]), high: null, unit: m[2].toUpperCase() as Unit };
-  m = /^(-?\d+)\s?(?:-|–|to)\s?(-?\d+)\s?°\s?([FC])$/i.exec(t);
-  if (m) return { label, low: Number(m[1]), high: Number(m[2]), unit: m[3].toUpperCase() as Unit };
+  m = /^(-?\d+)\s?(?:°\s?([FC]))?\s?(?:-|–|to)\s?(-?\d+)\s?°\s?([FC])$/i.exec(t);
+  // A unit on both ends must be the same unit ("46°F to 47°C" is not a bracket).
+  if (m && (!m[2] || m[2].toUpperCase() === m[4].toUpperCase())) return { label, low: Number(m[1]), high: Number(m[3]), unit: m[4].toUpperCase() as Unit };
   m = /^(-?\d+)\s?°\s?([FC])$/i.exec(t);
   if (m) return { label, low: Number(m[1]), high: Number(m[1]), unit: m[2].toUpperCase() as Unit };
   return undefined;
@@ -200,6 +203,15 @@ export interface MarketBracket extends Bracket {
   closed: boolean | null;
   // "eliminated" once the observed high is already above the bracket.
   status: "open" | "eliminated";
+}
+
+// Outcome markets of an event that carry a title but whose title is not a
+// bracket this code can read. Non-zero means the ladder read from the event is
+// incomplete, so probabilities over it (or a "winner" among it) would be wrong.
+export function unreadableOutcomes(event: any): string[] {
+  return ((event?.markets ?? []) as any[])
+    .map((m) => (typeof m?.groupItemTitle === "string" ? m.groupItemTitle.trim() : ""))
+    .filter((t) => t && !parseBracket(t));
 }
 
 export function bracketsFromEvent(event: any): MarketBracket[] {

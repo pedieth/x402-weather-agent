@@ -47,7 +47,7 @@ Never change Render env vars as part of a code deploy. The session key (`AGENT_S
 
 ## Usage counts and the settlement archive (no deploy involved)
 
-The same scoreboard job also writes `scoreboard/settlement-history/` (resolved markets, once each) and `scoreboard/stats/usage.json` (it reads the live `GET /stats` and merges it; see docs/FREE-ROUTES.md). Counts made since the last snapshot are lost when the instance restarts, so **before a manual deploy, run the scoreboard workflow by hand** (Actions → scoreboard → Run workflow) and wait for its commit. After the deploy, `GET /stats` shows `persistence.loaded: true` once the new process has read the file back (it retries every 5 minutes if raw.githubusercontent.com does not answer).
+The same scoreboard job also writes `scoreboard/settlement-history/` (resolved markets, once each) `scoreboard/stats/usage.json` (it reads the live `GET /stats` and merges it; see docs/FREE-ROUTES.md) and `scoreboard/stats/daily-jobs.json` (it reads the live `GET /status` and keeps each UTC day's daily-job result with its delivery check and each chain's snapshot-commit result; a paid or committed result is never downgraded by a later boot's view; 120 days kept; `GET /status` links it as `history`). Counts made since the last snapshot are lost when the instance restarts, so **before a manual deploy, run the scoreboard workflow by hand** (Actions → scoreboard → Run workflow) and wait for its commit. After the deploy, `GET /stats` shows `persistence.loaded: true` once the new process has read the file back (it retries every 5 minutes if raw.githubusercontent.com does not answer).
 
 ## Continuous guards
 

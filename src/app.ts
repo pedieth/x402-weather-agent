@@ -35,7 +35,8 @@ import { NETWORK, USDC, USDT, USDC_DOMAIN, USDT_DOMAIN, BRIEFING_PRICE, MARKET_B
 import { createBaseFacilitator, routingFacilitator } from "./facilitator.js";
 import { buildBriefing, CITIES, resolveCity, resolvePlace } from "./briefing.js";
 import { buildWeather, WeatherInputError } from "./weather.js";
-import { settlementFor, settlementToday, settlementCities, SettlementNotFound, SETTLEMENT_DISCLAIMER } from "./settlement.js";
+import { settlementFor, settlementToday, settlementCities, SettlementNotFound, SETTLEMENT_DISCLAIMER, type SettlementReport } from "./settlement.js";
+import { settlementAlerts, AlertsInputError } from "./settlement-alerts.js";
 import { buildMarketBrief } from "./market.js";
 import { MARKET_CITIES, resolveMarketCity, SETTLEMENT_STATIONS } from "./stations.js";
 import { createPaidMcpTools } from "./mcp-paid.js";
@@ -53,7 +54,7 @@ import { buildSignals, parseMarketId, activeMarketKeys, SIGNAL_DISCLAIMER, type 
 import { readScoreboard, yesterdayResult, type ScoreboardRead } from "./scoreboard.js";
 import { scoreboardHtml } from "./scoreboard-page.js";
 import { readOnchainCommit, verifyDay } from "./commit.js";
-import { UsageStats } from "./usage.js";
+import { unknownToolKey, UsageStats } from "./usage.js";
 import { createHistoryReader, HistoryNotFound, type HistoryQuery } from "./settlement-archive.js";
 import { ALL_MCP_TOOL_NAMES } from "./discovery.js";
 import { PAID_MCP_TOOLS } from "./mcp-paid.js";
@@ -126,7 +127,7 @@ const MARKET_BRIEF_DISCOVERY = declareDiscoveryExtension({
 export const SIGNAL_ALL_DESCRIPTION = `Agent vs market for every active Polymarket highest-temperature market (local today and the next two days): the agent's probability for each outcome from the settlement station forecast, the market's implied probability, and the difference. So far the market has scored better than the agent; see the free /scoreboard. Not a trading signal. Not financial advice. Not affiliated with Polymarket.`;
 export const SIGNAL_MARKET_DESCRIPTION = `Agent vs market for one Polymarket highest-temperature market, by event slug: the agent's probability for each outcome, the market's implied probability, and the difference. So far the market has scored better than the agent; see the free /scoreboard. Not a trading signal. Not financial advice. Not affiliated with Polymarket.`;
 
-const SIGNAL_OUTCOME_EXAMPLE = { label: "62-63°F", low: 62, high: 63, agentProbability: 0.2743, marketProbability: 0.5419, yesPrice: 0.55, bestBid: 0.53, bestAsk: 0.57, model_minus_market: -0.2676, edge: -0.2676 };
+const SIGNAL_OUTCOME_EXAMPLE = { label: "62-63°F", low: 62, high: 63, agentProbability: 0.2743, marketProbability: 0.5419, yesPrice: 0.55, bestBid: 0.53, bestAsk: 0.57, model_minus_market: -0.2676, edge: -0.2676, blendedProbability: 0.5103 };
 const SIGNAL_MARKET_EXAMPLE = {
   marketId: "highest-temperature-in-nyc-on-december-14-2026",
   city: "NYC",
@@ -312,7 +313,7 @@ export function mcpUsageKey(body: any): string {
   if (method === "initialize" || method === "tools/list") return `mcp:${method}`;
   return "mcp:other";
 }
-const SETTLEMENT_KEYS: Record<string, string> = { "/settlement": "settlement", "/settlement/today": "settlement/today", "/settlement/cities": "settlement/cities", "/settlement/history": "settlement/history" };
+const SETTLEMENT_KEYS: Record<string, string> = { "/settlement": "settlement", "/settlement/today": "settlement/today", "/settlement/cities": "settlement/cities", "/settlement/history": "settlement/history", "/settlement/alerts": "settlement/alerts" };
 export const settlementUsageKey = (path: string) => SETTLEMENT_KEYS[path.replace(/\/+$/, "")] ?? "settlement/other";
 
 export function createApp({ facilitator, basePayments = basePaymentsEnabled(), baseFacilitator, payTo = SELLER_PAY_TO, briefing = buildBriefing, marketBrief = (city: string) => buildMarketBrief(city), signals = (only?: { city: string; date: string }) => buildSignals({}, only), scoreboard = () => readScoreboard(), status, ledger, chain, commitEnabled = process.env.COMMIT_ONCHAIN === "true", readCommit = readOnchainCommit, verify = verifyDay, redeemed = new RedeemedStore(), now = Date.now, weather = (q) => buildWeather(q), settlement = (q) => settlementFor(q), settlementAll = () => settlementToday(), settlementCityList = () => settlementCities(), settlementHistory = createHistoryReader(), usage = new UsageStats() }: AppOptions) {
@@ -329,7 +330,9 @@ export function createApp({ facilitator, basePayments = basePaymentsEnabled(), b
   // Free routes are registered before the payment middleware and never touch
   // the facilitator, so they answer instantly (Render health checks, judges, agents).
   app.get("/terms", (c) => c.html(termsHtml()));
-  app.get("/health", (c) => c.json({ ok: true, service: "x402-weather-agent", network: NETWORK }));
+  // Same network fields as GET /: `network` is the primary payment network
+  // (Base when Base payments are on), `networks` lists every one accepted.
+  app.get("/health", (c) => c.json({ ok: true, service: "x402-weather-agent", network: baseOn ? BASE_NETWORK : NETWORK, networks: baseOn ? [BASE_NETWORK, NETWORK] : [NETWORK] }));
   const image = (body: Buffer | null, type: string) => (c: any) =>
     body ? c.body(body, 200, { "content-type": type, "cache-control": "public, max-age=86400" }) : c.json({ error: "not found" }, 404);
   app.get("/logo.png", image(LOGO_PNG, "image/png"));
@@ -351,6 +354,7 @@ export function createApp({ facilitator, basePayments = basePaymentsEnabled(), b
       "GET /settlement/today": "free - settlement facts for every Polymarket highest-temperature market whose local day is today: station and rules, observed max so far, ruled-out brackets, hours left, favourite, freshness, risks (rate limited)",
       "GET /settlement?city=London&date=YYYY-MM-DD": "free - the same for one market (city, station id, or ?market=<event slug>; date defaults to the station's local today)",
       "GET /settlement/cities": "free - every city with an active Polymarket highest-temperature market",
+      "GET /settlement/alerts?since=<ISO time>": "free - settlement alerts since a time (default the last hour): brackets newly ruled out (and the favourite), a max 0.1 °C from a rounding boundary, stale or missing reports, under an hour of the local day left; stateless, poll with since = the previous until (rate limited)",
       "GET /settlement/history?city=London&date=YYYY-MM-DD": "free - archive of resolved markets, recorded once a day: the bracket Polymarket resolved and the station's max for that local day, and whether they agree (?date for a whole day, ?city for one city, both for one market, neither for the index)",
       "GET /stats": "free - request counts per free route and MCP tool, 429s and distinct clients per day (no IPs stored)",
       "GET /weather?city=Lagos": "free - two-day weather for any city or ?lat=&lon= worldwide (rate limited, 30 a minute)",
@@ -364,7 +368,7 @@ export function createApp({ facilitator, basePayments = basePaymentsEnabled(), b
       "GET /.well-known/agent-registration.json": "free - ERC-8004 registration file for agent 10170",
       "GET /llms.txt": "free - agent-readable service summary",
       "GET /openapi.json": "free - OpenAPI schema",
-      "POST /mcp": "MCP JSON-RPC endpoint (streamable HTTP): free tools get_settlement_status, get_settlement_history, list_temperature_markets, get_weather, list-cities, sample-briefing, payment-info; x402-paid tools get_weather_briefing ($0.01) and get_market_brief ($0.03)",
+      "POST /mcp": "MCP JSON-RPC endpoint (streamable HTTP): free tools get_settlement_status, get_settlement_alerts, get_settlement_history, list_temperature_markets, get_weather, list_cities, sample_briefing, payment_info (also under their original names list-cities, sample-briefing, payment-info); x402-paid tools get_weather_briefing ($0.01) and get_market_brief ($0.03)",
       "GET /minipay": "free - Mini App page for the MiniPay wallet (pays with a plain $0.01 USDT or USDC transfer)",
       "POST /minipay/briefing": "body {tx, city} - the briefing for a verified $0.01 USDT or USDC transfer to payTo, one per transaction, within 30 minutes",
       "GET /briefing?city=NYC": `x402 payment required (${baseOn ? "$0.01 USDC on Base, or USDC or USDT on Celo" : IS_MAINNET ? "$0.01 USDC or USDT" : "$0.01 USDC"}, scheme exact)`,
@@ -535,6 +539,16 @@ export function createApp({ facilitator, basePayments = basePaymentsEnabled(), b
       return c.json({ error: `settlement data unavailable right now (${String(e?.message ?? e).slice(0, 150)})`, disclaimer: SETTLEMENT_DISCLAIMER }, 502);
     }
   });
+  // Free settlement alerts: events since ?since= (ISO; default the last
+  // hour), derived statelessly from the cached /settlement/today reports.
+  app.get("/settlement/alerts", async (c) => {
+    try {
+      return c.json((await settlementAlerts({ since: c.req.query("since") }, settlementAll as () => Promise<{ markets: SettlementReport[] }>, now())) as any, 200, { "cache-control": "public, max-age=60" });
+    } catch (e: any) {
+      if (e instanceof AlertsInputError) return c.json({ error: e.message, disclaimer: SETTLEMENT_DISCLAIMER }, 400);
+      return c.json({ error: `settlement data unavailable right now (${String(e?.message ?? e).slice(0, 150)})`, disclaimer: SETTLEMENT_DISCLAIMER }, 502);
+    }
+  });
   app.get("/settlement/cities", async (c) => {
     try {
       return c.json((await settlementCityList()) as any, 200, { "cache-control": "public, max-age=300" });
@@ -594,9 +608,13 @@ export function createApp({ facilitator, basePayments = basePaymentsEnabled(), b
       return c.json({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "parse error" } }, 400);
     }
     if (body?.method === "notifications/initialized") return c.body(null, 202);
-    usage.record(mcpUsageKey(body), clientOf(c));
+    const mcpKey = mcpUsageKey(body);
+    usage.record(mcpKey, clientOf(c));
+    // Which tool names clients try that this server does not have (sanitized
+    // and capped in src/usage.ts), so /stats shows what to add.
+    if (mcpKey === "mcp:unknown_tool") usage.record(unknownToolKey(body?.params?.name));
     try {
-      return c.json(await handleMcp(body, originOf(c), payTo, briefing, paidMcp, { weather, settlement, settlementAll, settlementCityList, settlementHistory }));
+      return c.json(await handleMcp(body, originOf(c), payTo, briefing, paidMcp, { weather, settlement, settlementAll, settlementCityList, settlementHistory, now }));
     } catch (e: any) {
       return c.json({ jsonrpc: "2.0", id: body?.id ?? null, error: { code: -32000, message: e.message } });
     }

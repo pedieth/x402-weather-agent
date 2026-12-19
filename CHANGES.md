@@ -1,3 +1,50 @@
+# CHANGES: review fixes, December 2026 (branch `review-fixes-2026-12`)
+
+Additive only: every existing route, field, MCP tool name, price and payTo is unchanged. No wallet actions; nothing here signs or sends a transaction.
+
+## Fixes
+
+- **Bracket titles "34°F to 35°F"** (`src/market.ts`, `src/signal.ts`, `src/settlement.ts`): Polymarket's US ladders from the December 19, 2026 markets use "46°F to 47°F" instead of "46-47°F". `parseBracket` read only the old form, so a US ladder was read as its two open-ended tails (the 2026-12-18 snapshot priced 9 US markets over 2 outcomes, and resolution would have recorded them void). Both forms are read now; a market with any unreadable outcome is skipped with a reason (signal), waits instead of resolving void (archive), and carries an `unreadable_outcomes` risk (settlement). Tests: `test/bracket-format.test.ts`.
+- **Scoreboard calibration** (`.github/workflows/scoreboard.yml`, `src/scoreboard-job.ts`, `src/scoreboard.ts`): the workflow checked `scoreboard-data` out into `data/`, hiding `data/calibration.json`, so v2 snapshots ran uncalibrated (55 of 56 reproduced to 0.005 by v2 without calibration). The data branch now goes to `scoreboard-data-branch`; the job refuses a snapshot without calibration and records which calibration it used; uncalibrated rows are scored separately (`calibrated: false`). Tests: `test/scoreboard-calibration.test.ts`.
+- **`/verify`** (`src/commit.ts`): adds `verified`, `matchedChains`, `missingChains`, `mismatchedChains`, `legacyFields`; `match`, `onchainHash`, `tx`, `celoscan`, `contract` keep their Celo meaning. Base blocks are about 0.2 s, not 2 s: the block time is measured from the chain and the log search is bounded to the commit window (takenAt - 10 min to + 2 h 10 min). Tests: `test/verify-chains.test.ts`.
+- **`/health`**: `network` follows the same rule as `GET /` (Base when Base payments are on); adds `networks`. `ok` and `service` unchanged. Tests: `test/health-network.test.ts`.
+
+## Additions
+
+- **`/signal`**: `outcomes[].blendedProbability` and a report-level `blend` object (log-linear pool, market weight 0.9 by default; `SIGNAL_BLEND_WEIGHT`, `SIGNAL_BLEND_KIND=linear`). `agentProbability` is still the model alone; the snapshot and hash format are untouched. Tests: `test/signal-blend.test.ts`.
+- **Model `station-blend-gauss-v4`** (`src/model-v4.ts`, `data/live-bias.json`, `scripts/backtest-live.ts`): v2 plus a live per-station bias and a spread check. **Off by default** (`SIGNAL_MODEL=station-blend-gauss-v4`); the live model is unchanged. Tests: `test/model-v4.test.ts`.
+- **`GET /settlement/alerts?since=` + MCP `get_settlement_alerts`** (free, stateless, rate limited, counted in `/stats`). Dead brackets in `/settlement` gain `deadAt`. Tests: `test/settlement-alerts.test.ts`.
+- **MCP snake_case names** `list_cities`, `sample_briefing`, `payment_info` beside the original `list-cities`, `sample-briefing`, `payment-info` (both listed, identical answers). `/stats` keeps unknown tool names under `unknownTools` (capped). Tests: `test/mcp-names.test.ts`.
+- **Daily job and commit results persisted** on `scoreboard-data` (`scoreboard/stats/daily-jobs.json`, scoreboard job step 6); `/status` adds `history` and `commits`. Never downgrades a result; malformed files are never overwritten. Tests: `test/job-history.test.ts`.
+- **Light theme** (`src/theme.ts`) on `/`, `/terms`, `/scoreboard`, `/minipay`: follows the system setting, with an accessible toggle (keyboard focus ring, `aria-label` saying what it does, choice kept in `localStorage`, no flash before paint). The dark theme is the original palette; JSON answers are unchanged. Tests: `test/theme.test.ts` (including WCAG contrast).
+
+## Backtests (Brier, lower is better; `scripts/backtest-live.ts` on the scoreboard's resolved markets)
+
+v4 against v2, 31 calibrated-v2 markets with inputs (2026-12-16..18):
+
+| split | recorded | v2 calibrated | v4 | market |
+|---|---|---|---|---|
+| time-ordered | 0.7801 | **0.7106** | 0.7292 | 0.4622 |
+| leave-one-day-out | 0.7801 | **0.7106** | 0.7162 | 0.4622 |
+
+v4 is worse than v2 out of sample (P(v4 better) 0.00 time-ordered, 0.31 leave-one-day-out), so it stays off.
+
+Blend weight w (market share), log-linear pool:
+
+| agent | w=0 | w=0.5 | w=0.8 | w=0.9 | w=1 (market) | time-ordered choice |
+|---|---|---|---|---|---|---|
+| recorded (73 markets) | 0.7307 | 0.5314 | 0.4787 | 0.4693 | 0.4629 | 0.4905 |
+| v2 calibrated (31) | 0.7106 | 0.5399 | 0.4861 | 0.4733 | 0.4625 | 0.5259 |
+
+The market alone scored best; 0.9 is the largest weight that still lets the model move the number.
+
+## Tests and smoke
+
+- `test/regressions-46-50.test.ts`: explicit guards for #46 (keep-warm started by the server, /health, interval under 15 min), #47 (METAR chunk sizes, split on cap, `/signal` never sends an unchunked request), #48 (`/stats`, `/settlement/history` free and listed), #49 (newest window first, 2000-block Base windows, 8 s Base wait in `/verify`), #50 (Base logs read through a log-capable RPC, never `BASE_RPC_URL`).
+- `src/smoke.ts`: accepts both the original and the snake_case MCP tool names, calls a free tool, and accepts Base next to Celo in paid 402s (same price and payTo; Celo must be offered). Passes against the live service before and after this branch.
+
+---
+
 # CHANGES: free usage stats + daily settlement archive (branch `free-usage-stats`)
 
 ## `GET /stats` (`src/usage.ts`)

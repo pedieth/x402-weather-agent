@@ -1,0 +1,87 @@
+{
+ "version": 1,
+ "model": "station-blend-gauss-v4",
+ "generatedAt": "2026-12-19T10:01:12.476Z",
+ "asOf": "2026-12-19",
+ "method": "residual = v2 forecast centre - observed station max (C), clipped to +-6, over resolved scoreboard markets dated before asOf; station bias = (sum + 5 x global) / (n + 5), global = sum / (n + 5); sigma scale = sqrt((sum z^2 + 10) / (n + 10)), between 1 and 2.",
+ "k": 5,
+ "k0": 5,
+ "global": {
+  "biasC": -0.112,
+  "n": 58
+ },
+ "sigmaScale": 1,
+ "sigmaN": 58,
+ "stations": {
+  "CYYZ": {
+   "biasC": 0.0284,
+   "meanC": 0.204,
+   "n": 4
+  },
+  "EGLC": {
+   "biasC": -0.2615,
+   "meanC": -0.411,
+   "n": 5
+  },
+  "KATL": {
+   "biasC": 0.0137,
+   "meanC": 0.1708,
+   "n": 4
+  },
+  "KDEN": {
+   "biasC": -0.4461,
+   "meanC": -0.8637,
+   "n": 4
+  },
+  "KHOU": {
+   "biasC": -0.3068,
+   "meanC": -0.5502,
+   "n": 4
+  },
+  "KLAX": {
+   "biasC": -0.7787,
+   "meanC": -1.6121,
+   "n": 4
+  },
+  "KLGA": {
+   "biasC": 0.5581,
+   "meanC": 1.3957,
+   "n": 4
+  },
+  "KMIA": {
+   "biasC": 0.2551,
+   "meanC": 0.7141,
+   "n": 4
+  },
+  "KORD": {
+   "biasC": 0.0922,
+   "meanC": 0.3476,
+   "n": 4
+  },
+  "KSEA": {
+   "biasC": 0.0803,
+   "meanC": 0.3206,
+   "n": 4
+  },
+  "KSFO": {
+   "biasC": -0.0556,
+   "meanC": 0.0148,
+   "n": 4
+  },
+  "LFPB": {
+   "biasC": -0.474,
+   "meanC": -0.836,
+   "n": 5
+  },
+  "LTFM": {
+   "biasC": -0.043,
+   "meanC": 0.026,
+   "n": 5
+  },
+  "RJTT": {
+   "biasC": -0.2598,
+   "meanC": -0.506,
+   "n": 3
+  }
+ }
+}

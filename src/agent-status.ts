@@ -9,6 +9,10 @@ import { sessionInfo, type SessionInfo } from "./agent-session.js";
 import { lastJob, type JobReport } from "./agent-job.js";
 import { deliveryCounts } from "./delivery.js";
 import { baseBalances } from "./base-ledger.js";
+import { commitJobStatus } from "./commit.js";
+import { RAW_BASE } from "./scoreboard.js";
+
+export const JOB_HISTORY_URL = `${RAW_BASE}/stats/daily-jobs.json`;
 
 export const AGENT_ID = IS_MAINNET ? 10170n : 1212n;
 
@@ -39,6 +43,12 @@ export interface AgentStatus {
   lastJob: JobReport | null;
   // Buyer-side delivery checks on the agent's own purchases since the last restart.
   deliveries: ReturnType<typeof deliveryCounts>;
+  // The daily snapshot-hash commit job's latest result per chain (status,
+  // day, a URL-free error when it failed); null when the job is off.
+  commits?: ReturnType<typeof commitJobStatus>;
+  // Where earlier days' job and commit results are kept (written by the
+  // scheduled scoreboard workflow from this route; src/job-history.ts).
+  history?: string;
   // The Base wallet x402 payments on Base settle to (null when unreadable).
   base?: { network: "eip155:8453"; wallet: Address; balances: { ETH: string; USDC: string } } | null;
 }
@@ -84,7 +94,7 @@ export async function getAgentStatus(): Promise<AgentStatus> {
   // the one-minute chain cache never shows a session as active after it lapsed.
   const expiryNow = Number(process.env.AGENT_SESSION_EXPIRY);
   const sessionNow = () => (Number.isFinite(expiryNow) && expiryNow > 0 ? sessionInfo(expiryNow) : null);
-  if (cached && Date.now() - cached.at < TTL_MS) return { ...cached.value, session: sessionNow(), lastJob: lastJob(), deliveries: deliveryCounts() };
+  if (cached && Date.now() - cached.at < TTL_MS) return { ...cached.value, session: sessionNow(), lastJob: lastJob(), deliveries: deliveryCounts(), commits: commitJobStatus(), history: JOB_HISTORY_URL };
   const wallet = SELLER_PAY_TO;
   const [balances, identity, reputation, base] = await Promise.all([
     readBalances(wallet).catch(() => null),
@@ -101,6 +111,8 @@ export async function getAgentStatus(): Promise<AgentStatus> {
     session: sessionNow(),
     lastJob: lastJob(),
     deliveries: deliveryCounts(),
+    commits: commitJobStatus(),
+    history: JOB_HISTORY_URL,
     base,
   };
   cached = { at: Date.now(), value };

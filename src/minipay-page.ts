@@ -8,6 +8,7 @@
 // never shown, USDT first, "network fee" wording, pre-flight balance check
 // against amount plus network fee, and three clear transaction states.
 import { PAGE_CSS } from "./landing.js";
+import { THEME_HEAD_SCRIPT, THEME_TOGGLE } from "./theme.js";
 import { USDC, USDT, USDC_FEE_ADAPTER, USDT_FEE_ADAPTER, BRIEFING_PRICE, CHAIN_ID } from "./config.js";
 
 const REPO = "https://github.com/pedieth/x402-weather-agent";
@@ -31,15 +32,16 @@ export function miniPayHtml(opts: { payTo: string; cities: string[] }) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Weather briefing for MiniPay - x402 Weather Agent</title>
 <meta name="description" content="Buy a two-day weather briefing for $0.01 from MiniPay, paid in USDT or USDC on Celo.">
+${THEME_HEAD_SCRIPT}
 <style>
 ${PAGE_CSS}
 main{max-width:520px;padding:28px 18px 40px}
 h1{font-size:26px}
 select,button{width:100%;font:inherit;padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--text);margin:0 0 12px}
-button{background:var(--accent);border-color:var(--accent);color:#0b0d10;font-weight:700}
+button{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:700}
 button:disabled{opacity:.55}
 .state{min-height:24px;margin:4px 0 14px}
-.state.err{color:#ff8a80}
+.state.err{color:var(--err)}
 .wx{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin:0 0 14px}
 .wx .big{font-size:40px;font-weight:700;color:var(--text)}
 .wx p{margin:4px 0}
@@ -47,6 +49,7 @@ button:disabled{opacity:.55}
 </style>
 </head>
 <body>
+${THEME_TOGGLE}
 <main>
 <h1>Weather briefing</h1>
 <p>A two-day forecast for one city, sold by an autonomous agent on Celo. Price: $0.01 in USDT or USDC, plus a small network fee.</p>

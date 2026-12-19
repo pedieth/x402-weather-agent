@@ -52,6 +52,39 @@ const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const MAX_KEYS = 200;
 
 export const RATE_LIMITED_PREFIX = "429:";
+// MCP tools/call with a name the server does not know: "unknown_tool:<name>",
+// the name sanitized (lowercase, [a-z0-9_.-], at most 40 characters) and
+// capped at MAX_UNKNOWN_TOOL_NAMES distinct names (the rest are counted as
+// "unknown_tool:_other"), so clients cannot grow the counters without bound
+// or push the saved file past MAX_KEYS. Shown in /stats as unknownTools, not
+// as requests (each such call is already counted once as mcp:unknown_tool).
+export const UNKNOWN_TOOL_PREFIX = "unknown_tool:";
+export const MAX_UNKNOWN_TOOL_NAMES = 25;
+export const UNKNOWN_TOOL_OTHER = `${UNKNOWN_TOOL_PREFIX}_other`;
+export function sanitizeToolName(name: unknown): string {
+  const s = String(name ?? "")
+    .toLowerCase()
+    .replace(/[^a-z0-9_.-]+/g, "_")
+    .replace(/_+/g, "_")
+    .replace(/^[^a-z0-9]+/, "")
+    .slice(0, 40);
+  return s || "_empty";
+}
+export const unknownToolKey = (name: unknown) => `${UNKNOWN_TOOL_PREFIX}${sanitizeToolName(name)}`;
+
+// Folds unknown-tool names beyond the cap (smallest counts first) into
+// "unknown_tool:_other". Other keys are untouched.
+export function capUnknownTools(c: Counts, max = MAX_UNKNOWN_TOOL_NAMES): Counts {
+  const named = Object.entries(c).filter(([k]) => k.startsWith(UNKNOWN_TOOL_PREFIX) && k !== UNKNOWN_TOOL_OTHER);
+  if (named.length <= max) return c;
+  const keep = new Set(named.sort(([ka, a], [kb, b]) => b - a || ka.localeCompare(kb)).slice(0, max).map(([k]) => k));
+  const out: Counts = {};
+  for (const [k, v] of Object.entries(c)) {
+    if (k.startsWith(UNKNOWN_TOOL_PREFIX) && k !== UNKNOWN_TOOL_OTHER && !keep.has(k)) out[UNKNOWN_TOOL_OTHER] = (out[UNKNOWN_TOOL_OTHER] ?? 0) + v;
+    else out[k] = (out[k] ?? 0) + v;
+  }
+  return out;
+}
 
 export const emptyBlock = (): UsageBlock => ({ totals: {}, days: {} });
 
@@ -83,7 +116,8 @@ export function addBlocks(a: UsageBlock, b: UsageBlock): UsageBlock {
       days[d] = { requests: addCounts(cur.requests, u.requests), uniqueClients: cur.uniqueClients + u.uniqueClients };
     }
   }
-  return { totals: sortKeys(addCounts(a.totals, b.totals)), days: trimDays(days) };
+  for (const d of Object.keys(days)) days[d] = { requests: capUnknownTools(days[d].requests), uniqueClients: days[d].uniqueClients };
+  return { totals: sortKeys(capUnknownTools(addCounts(a.totals, b.totals))), days: trimDays(days) };
 }
 
 // Same boot seen twice: counters only grow, so take the larger of each.
@@ -185,6 +219,7 @@ export class UsageCounter {
   // client address, hashed on the spot and never kept in the clear.
   record(key: string, client?: string): void {
     if (!KEY_RE.test(key)) return;
+    if (key.startsWith(UNKNOWN_TOOL_PREFIX) && !(key in this.totals) && Object.keys(this.totals).filter((k) => k.startsWith(UNKNOWN_TOOL_PREFIX) && k !== UNKNOWN_TOOL_OTHER).length >= MAX_UNKNOWN_TOOL_NAMES) key = UNKNOWN_TOOL_OTHER;
     const t = this.now();
     const day = utcDay(t);
     if (day !== this.uniqDay) {
@@ -217,19 +252,23 @@ export interface UsageSummary {
   requests: number;
   byRoute: Counts;
   rateLimited: Counts;
+  // Unknown MCP tool names clients called (sanitized), with counts.
+  unknownTools: Counts;
 }
 export function summarize(c: Counts): UsageSummary {
   const byRoute: Counts = {};
   const rateLimited: Counts = {};
+  const unknownTools: Counts = {};
   let requests = 0;
   for (const [k, n] of Object.entries(c)) {
     if (k.startsWith(RATE_LIMITED_PREFIX)) rateLimited[k.slice(RATE_LIMITED_PREFIX.length)] = n;
+    else if (k.startsWith(UNKNOWN_TOOL_PREFIX)) unknownTools[k.slice(UNKNOWN_TOOL_PREFIX.length)] = n;
     else {
       byRoute[k] = n;
       requests += n;
     }
   }
-  return { requests, byRoute: sortKeys(byRoute), rateLimited: sortKeys(rateLimited) };
+  return { requests, byRoute: sortKeys(byRoute), rateLimited: sortKeys(rateLimited), unknownTools: sortKeys(unknownTools) };
 }
 
 export type UsageLoader = () => Promise<UsageFile | null>; // null = no file yet
@@ -311,7 +350,7 @@ export class UsageStats {
             : "The saved counts could not be read yet, so totals cover only this process since it booted; retried every 5 minutes."
           : "In-memory counts since the process booted; they reset on every deploy or restart.",
       },
-      counted: "Free routes: /settlement, /settlement/today, /settlement/cities, /settlement/history, /weather, /sample; MCP calls by tool name (mcp:<tool>, plus mcp:initialize, mcp:tools/list, mcp:other); rateLimited = 429 answers per route. /health, /stats, pages and paid routes are not counted. Days are UTC.",
+      counted: "Free routes: /settlement, /settlement/today, /settlement/cities, /settlement/history, /weather, /sample; MCP calls by tool name (mcp:<tool>, plus mcp:initialize, mcp:tools/list, mcp:other); rateLimited = 429 answers per route; unknownTools = tool names clients called that this server does not have (sanitized, at most 40 characters and 25 names, the rest under _other; not added to requests). /health, /stats, pages and paid routes are not counted. Days are UTC.",
       privacy: "No IP addresses are stored or logged. uniqueClients counts distinct clients per UTC day using salted hashes held in memory for that day only (fresh random salt each day, never written); only the count is kept. A client seen before and after a restart on the same day is counted twice, so it is approximate.",
       // Raw counters of this process, read by the snapshot job.
       live,

@@ -21,6 +21,7 @@ on:
       - "src/signal.ts"
       - "src/scoreboard.ts"
       - "src/scoreboard-job.ts"
+      - "data/calibration.json"
   workflow_dispatch:
 
 permissions:
@@ -46,20 +47,24 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # Not "data": that is the repo's own data/ directory (calibration.json,
+      # intraday-calibration.json, station-bias.json, geonames), and checking
+      # the data branch out there replaced it, so every snapshot until
+      # 2026-12-19 ran the model without its calibration.
       - name: Check out the data branch
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: scoreboard-data
-          path: data
+          path: scoreboard-data-branch
       - name: Snapshot, resolve, score
         # A failed snapshot still lets the resolutions and scoreboard be
         # committed; the run is marked failed at the end.
         run: |
           set +e
-          npx tsx src/scoreboard-job.ts data
+          npx tsx src/scoreboard-job.ts scoreboard-data-branch
           echo "JOB_RC=$?" >> "$GITHUB_ENV"
       - name: Commit changes to scoreboard-data
-        working-directory: data
+        working-directory: scoreboard-data-branch
         run: |
           git add -A scoreboard
           if git diff --cached --quiet; then echo "nothing new"; exit 0; fi
