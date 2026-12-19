@@ -185,7 +185,8 @@ export function mergeBase(celo: Ledger | null, base: { entries: LedgerEntry[]; s
   if (!celo && !base) return null;
   const celoAll = celo ? (celoEntriesAll.get(celo) ?? celo.entries) : [];
   const celoTagged = celoAll.map((e) => ({ ...e, network: e.network ?? ("celo" as const) }));
-  const baseEntries = base?.entries ?? [];
+  // Base purchases from the data seller carry the same label as on Celo.
+  const baseEntries = (base?.entries ?? []).map((e) => (!e.label && KNOWN[e.counterparty.toLowerCase()] ? { ...e, label: KNOWN[e.counterparty.toLowerCase()] } : e));
   const all = [...celoTagged, ...baseEntries].sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0));
   const byNetwork: NonNullable<Ledger["byNetwork"]> = {};
   if (celo) byNetwork.celo = { ...celo.totals, source: celo.source, stale: celo.stale };

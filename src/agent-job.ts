@@ -10,7 +10,7 @@
 // Safety: one purchase per UTC day. Before paying it checks the chain for a
 // payment already made today (so a restart never pays twice), and the session's
 // onchain spend cap ($0.10 a day) bounds the worst case regardless.
-import { createPublicClient, http, parseAbiItem, type Address } from "viem";
+import { createPublicClient, http, parseAbiItem, erc20Abi, type Address, type LocalAccount } from "viem";
 import { celo } from "viem/chains";
 import {
   selectX402Requirement,
@@ -28,6 +28,8 @@ import { REGISTRATION_PATH } from "./registration.js";
 import { loadAgentSession } from "./agent-session.js";
 import { buildBriefing, CITIES } from "./briefing.js";
 import { checkBlockNumberResponse, recordDelivery, type DeliveryCheck } from "./delivery.js";
+import { BuyError, loadBaseBuyer, paidTodayBase, buyBlockNumberBase } from "./base-buy.js";
+import { chooseBuyNetworks, type BuyNetwork } from "./buy-network.js";
 
 export const DATA_SELLER_URL = "https://gateway.usebuy.ai/chainstack/celo";
 export const DATA_SELLER_PAY_TO: Address = "0x20faAca5F980E29639A0FCC6dcA6988E18ed333B";
@@ -56,7 +58,15 @@ export interface JobReport {
   delivery?: DeliveryCheck;
   // When a failed job will be retried (30 minutes after the failure).
   nextRetryAt?: string;
+  // Which network the purchase was paid on (paid / already-paid). Reports
+  // from before Base buying have none and were all on Celo.
+  network?: BuyNetwork;
 }
+
+// Labels for the report, per network. The product is the same on both: the
+// seller's Base-only alias sells the Celo RPC call for Base USDC.
+const SELLER_LABEL: Record<BuyNetwork, string> = { celo: "Chainstack Celo RPC via buy", base: "Chainstack Celo RPC via buy (paid on Base)" };
+const AMOUNT_LABEL: Record<BuyNetwork, string> = { celo: "0.01 USDT", base: "0.01 USDC" };
 
 export const RETRY_MS = 30 * 60_000;
 let last: JobReport | null = null;
@@ -147,27 +157,38 @@ async function buyBlockNumber(session: Session) {
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ jsonrpc: "2.0", method: "eth_blockNumber", params: [], id: 1 }),
   };
-  const challenge = await fetch(DATA_SELLER_URL, { ...init, signal: AbortSignal.timeout(30_000) });
-  if (challenge.status !== 402) throw new Error(`data seller answered ${challenge.status}, expected 402`);
-  const body: any = await challenge.json();
-  const resource = normalizeResource(body?.resource, DATA_SELLER_URL);
-  const options = (body.accepts ?? [])
-    .filter((o: any) => String(o.asset).toLowerCase() === USDT.toLowerCase())
-    .map((o: any) => ({
-      x402Version: o.x402Version ?? body?.x402Version,
-      ...(resource ? { resource } : {}),
-      ...(typeof body?.mimeType === "string" ? { mimeType: body.mimeType } : {}),
-      ...o,
-    }));
-  const req = selectX402Requirement(options, { preferRail: "eip3009" });
-  if (!req) throw new Error("data seller offered no USDT option");
-  if (BigInt(req.maxAmountRequired ?? req.amount ?? 0) > 20000n) throw new Error("data seller price above $0.02, refusing");
-  const { header } = await signX402Payment(session, req);
+  let header: string;
+  try {
+    const challenge = await fetch(DATA_SELLER_URL, { ...init, signal: AbortSignal.timeout(30_000) });
+    if (challenge.status !== 402) throw new Error(`data seller answered ${challenge.status}, expected 402`);
+    const body: any = await challenge.json();
+    const resource = normalizeResource(body?.resource, DATA_SELLER_URL);
+    const options = (body.accepts ?? [])
+      .filter((o: any) => String(o.asset).toLowerCase() === USDT.toLowerCase())
+      .map((o: any) => ({
+        x402Version: o.x402Version ?? body?.x402Version,
+        ...(resource ? { resource } : {}),
+        ...(typeof body?.mimeType === "string" ? { mimeType: body.mimeType } : {}),
+        ...o,
+      }));
+    const req = selectX402Requirement(options, { preferRail: "eip3009" });
+    if (!req) throw new Error("data seller offered no USDT option");
+    if (BigInt(req.maxAmountRequired ?? req.amount ?? 0) > 20000n) throw new Error("data seller price above $0.02, refusing");
+    ({ header } = await signX402Payment(session, req));
+  } catch (e: any) {
+    // Nothing signed was sent: safe to try the other network in this run.
+    throw new BuyError(String(e?.message ?? e), true);
+  }
   const headers = new Headers(init.headers as Record<string, string>);
   headers.set("X-PAYMENT", header);
   headers.set("PAYMENT-SIGNATURE", header);
-  const paid = await fetch(DATA_SELLER_URL, { ...init, headers, signal: AbortSignal.timeout(60_000) });
-  if (paid.status !== 200) throw new Error(`paid request answered ${paid.status}`);
+  let paid: Response;
+  try {
+    paid = await fetch(DATA_SELLER_URL, { ...init, headers, signal: AbortSignal.timeout(60_000) });
+  } catch (e: any) {
+    throw new BuyError(String(e?.message ?? e), false);
+  }
+  if (paid.status !== 200) throw new BuyError(`paid request answered ${paid.status}`, false);
   const settlement = paid.headers.get("payment-response") ?? paid.headers.get("x-payment-response");
   let tx: string | undefined;
   try {
@@ -180,6 +201,15 @@ async function buyBlockNumber(session: Session) {
   try {
     result = JSON.parse(text);
   } catch {}
+  const delivery = await checkDelivery(result);
+  const block = typeof result?.result === "string" ? parseInt(result.result, 16) : NaN;
+  return { tx, block: Number.isFinite(block) ? block : undefined, delivery };
+}
+
+// Pay the data seller on Base with the wallet's own key (src/base-buy.ts) and
+// check the delivered Celo block exactly like the Celo purchase.
+async function buyBase(account: LocalAccount) {
+  const { tx, result } = await buyBlockNumberBase(account, DATA_SELLER_PAY_TO);
   const delivery = await checkDelivery(result);
   const block = typeof result?.result === "string" ? parseInt(result.result, 16) : NaN;
   return { tx, block: Number.isFinite(block) ? block : undefined, delivery };
@@ -280,7 +310,7 @@ export const SESSION_MARGIN_MS = 10 * 60_000;
 // payment was made (its block time), not when this check ran: a restart re-runs
 // the job, finds the day's payment and must not restamp it with the current
 // time. `checkedAt` records the check itself.
-export function alreadyPaidReport(date: string, existing: ExistingPayment, nowMs: number): JobReport {
+export function alreadyPaidReport(date: string, existing: ExistingPayment, nowMs: number, network: BuyNetwork = "celo"): JobReport {
   const checkedAt = new Date(nowMs).toISOString();
   return {
     date,
@@ -289,15 +319,52 @@ export function alreadyPaidReport(date: string, existing: ExistingPayment, nowMs
     checkedAt,
     tx: existing.tx,
     block: existing.block,
-    amount: "0.01 USDT",
-    seller: "Chainstack Celo RPC via buy",
+    amount: AMOUNT_LABEL[network],
+    seller: SELLER_LABEL[network],
+    network,
   };
+}
+
+// The agent wallet's own key for Base, read once (null: Base buying is off).
+let baseBuyerCache: { account: LocalAccount | null; reason?: string } | null = null;
+export const baseBuyer = () => (baseBuyerCache ??= loadBaseBuyer());
+
+// Networks whose purchase attempt failed today (in memory). The next attempt
+// tries the other network first; both chains are checked for a payment made
+// today before every attempt.
+const failedByDay = new Map<string, Set<BuyNetwork>>();
+export function failedNetworksToday(date: string): Set<BuyNetwork> {
+  for (const d of failedByDay.keys()) if (d !== date) failedByDay.delete(d);
+  let s = failedByDay.get(date);
+  if (!s) failedByDay.set(date, (s = new Set()));
+  return s;
+}
+
+// Is there enough Celo USDT for one purchase? Unknown (read failed) counts as
+// yes, which is how the job behaved before balances were checked.
+export const CELO_PRICE_UNITS = 10_000n;
+async function celoUsdtEnough(wallet: Address): Promise<boolean> {
+  try {
+    const bal = await retryChainRead(() => client.readContract({ address: USDT, abi: erc20Abi, functionName: "balanceOf", args: [wallet] }));
+    return bal >= CELO_PRICE_UNITS;
+  } catch {
+    return true;
+  }
 }
 
 export async function runDailyJob(
   session: Session,
   now: () => number = Date.now,
-  deps: { paidToday?: (wallet: Address) => Promise<ExistingPayment | null>; ensureAgentUri?: (session: Session) => Promise<string | null> } = {},
+  deps: {
+    paidToday?: (wallet: Address) => Promise<ExistingPayment | null>;
+    ensureAgentUri?: (session: Session) => Promise<string | null>;
+    // Base buying (tests inject these; production reads the env and chains).
+    baseBuyer?: LocalAccount | null;
+    paidTodayBase?: (wallet: Address) => Promise<ExistingPayment | null>;
+    celoFunded?: (wallet: Address) => Promise<boolean>;
+    buyCelo?: (session: Session) => Promise<{ tx?: string; block?: number; delivery: DeliveryCheck }>;
+    buyBase?: (account: LocalAccount) => Promise<{ tx?: string; block?: number; delivery: DeliveryCheck }>;
+  } = {},
 ): Promise<JobReport> {
   const date = utcDay(new Date(now()));
   // An expired session cannot pay or update the ERC-8004 record, so skip the
@@ -316,17 +383,52 @@ export async function runDailyJob(
     return last;
   }
   try {
+    const buyer = deps.baseBuyer !== undefined ? deps.baseBuyer : baseBuyer().account;
     const existing = await (deps.paidToday ?? paidToday)(session.walletAddress);
     if (existing) {
       last = alreadyPaidReport(date, existing, now());
       return last;
     }
-    const { tx, block, delivery } = await buyBlockNumber(session);
+    // One purchase per UTC day across both networks: with Base buying on,
+    // Base is checked too, and a failed read fails the run before any payment.
+    if (buyer) {
+      const existingBase = await (deps.paidTodayBase ?? ((w: Address) => paidTodayBase(w, DATA_SELLER_PAY_TO)))(session.walletAddress);
+      if (existingBase) {
+        last = alreadyPaidReport(date, existingBase, now(), "base");
+        return last;
+      }
+    }
+    // Without a Base buyer this is ["celo"], the job as it always was.
+    const celoOk = buyer ? await (deps.celoFunded ?? celoUsdtEnough)(session.walletAddress) : true;
+    const failed = failedNetworksToday(date);
+    const order = chooseBuyNetworks(date, { celo: celoOk, base: !!buyer }, failed);
+    if (!order.length) throw new Error("no network can pay today (Celo USDT below $0.01 and Base buying off)");
+    let bought: { tx?: string; block?: number; delivery: DeliveryCheck } | undefined;
+    let network: BuyNetwork = order[0];
+    for (let i = 0; i < order.length; i++) {
+      network = order[i];
+      try {
+        bought = network === "base"
+          ? await (deps.buyBase ?? buyBase)(buyer!)
+          : await (deps.buyCelo ?? buyBlockNumber)(session);
+        break;
+      } catch (e: any) {
+        failed.add(network);
+        // Fall back in this run only when nothing signed reached the seller.
+        if (e instanceof BuyError && e.beforePayment && i + 1 < order.length) {
+          console.log(`daily job ${date}: ${network} not used (${String(e.message).slice(0, 160)}); trying ${order[i + 1]}`);
+          continue;
+        }
+        throw e;
+      }
+    }
+    const { tx, block, delivery } = bought!;
+    failed.delete(network);
     if (tx) recordDelivery(tx, delivery);
     const briefings = await Promise.allSettled(Object.keys(CITIES).map((c) => buildBriefing(c)));
     const cities = briefings.filter((b) => b.status === "fulfilled").length;
-    last = { date, status: "paid", at: new Date().toISOString(), tx, block, amount: "0.01 USDT", seller: "Chainstack Celo RPC via buy", cities, delivery };
-    console.log(`daily job ${date}: paid ${tx ?? "(no tx in response)"} at block ${block}, ${cities} briefings built, delivery ${delivery.status}${delivery.reason ? ` (${delivery.reason})` : ""}`);
+    last = { date, status: "paid", at: new Date().toISOString(), tx, block, amount: AMOUNT_LABEL[network], seller: SELLER_LABEL[network], cities, delivery, network };
+    console.log(`daily job ${date}: paid ${tx ?? "(no tx in response)"} on ${network} at block ${block}, ${cities} briefings built, delivery ${delivery.status}${delivery.reason ? ` (${delivery.reason})` : ""}`);
   } catch (e: any) {
     const at = new Date();
     last = { date, status: "failed", at: at.toISOString(), error: String(e?.message ?? e).slice(0, 200), nextRetryAt: new Date(at.getTime() + RETRY_MS).toISOString() };
@@ -362,6 +464,8 @@ export function startDailyJob() {
     }
   };
   console.log(`daily job: on, runs once a day after ${hour}:00 UTC`);
+  const b = baseBuyer();
+  console.log(b.account ? "daily job: pays on Celo and Base, alternating by UTC day" : `daily job: pays on Celo; Base off (${b.reason})`);
   setTimeout(tick, 30_000);
   setInterval(tick, 5 * 60_000).unref?.();
 }

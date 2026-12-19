@@ -1,0 +1,217 @@
+// Base side of the agent's daily data purchase.
+//
+// The data seller (Chainstack Celo RPC on the buy gateway) sells the same
+// product on Base under a Base-only alias: /chainstack-base/celo answers 402
+// with one option, USDC on Base (eip155:8453), $0.01, paid to the same payTo as
+// the Celo route. The Celo route itself accepts Celo tokens only.
+//
+// Why a separate signer: on Celo the agent wallet is an Altana smart account
+// (EIP-7702 delegated), and the daily job pays with its scoped session key
+// through ERC-1271. On Base the wallet has no code and the Altana relay does
+// not serve Base mainnet, so a session-key signature cannot be valid there.
+// An EIP-3009 authorization from the wallet on Base must be a plain ECDSA
+// signature of the wallet's own key. That key is only used when
+// AGENT_BASE_BUYER_PRIVATE_KEY is set AND it derives to the agent wallet
+// address; otherwise Base buying stays off and the job is exactly the Celo
+// job it was before.
+//
+// Limits (code-enforced, there is no onchain session cap on Base):
+// - asset pinned to Base USDC, payTo pinned to the seller's known address;
+// - at most $0.01 per payment (stricter than the Celo path's $0.02 refusal);
+// - the daily job still makes at most one purchase per UTC day across BOTH
+//   networks, checked on both chains before paying.
+import { createPublicClient, http, parseAbiItem, erc20Abi, getAddress, toHex, type Address, type Hex, type LocalAccount } from "viem";
+import { privateKeyToAccount } from "viem/accounts";
+import { BASE_USDC, BASE_CHAIN_ID, SELLER_PAY_TO } from "./config.js";
+import { BASE_LEDGER_RPC_URL, LOG_WINDOW } from "./base-ledger.js";
+
+export const DATA_SELLER_BASE_URL = "https://gateway.usebuy.ai/chainstack-base/celo";
+// Never pay more than this on Base (6-decimal USDC units): $0.01.
+export const BASE_MAX_PRICE = 10_000n;
+const BASE_NETWORK_NAMES = new Set(["base", "eip155:8453"]);
+
+// The wallet's own key for Base, or null with the reason Base buying is off.
+// The key is never logged.
+export function loadBaseBuyer(env: NodeJS.ProcessEnv = process.env, wallet: Address = SELLER_PAY_TO): { account: LocalAccount | null; reason?: string } {
+  if (env.AGENT_JOB_BASE === "off") return { account: null, reason: "AGENT_JOB_BASE=off" };
+  const key = env.AGENT_BASE_BUYER_PRIVATE_KEY?.trim();
+  if (!key) return { account: null, reason: "AGENT_BASE_BUYER_PRIVATE_KEY not set" };
+  if (!/^0x[0-9a-fA-F]{64}$/.test(key)) return { account: null, reason: "AGENT_BASE_BUYER_PRIVATE_KEY is not a 32-byte hex key" };
+  const account = privateKeyToAccount(key as Hex);
+  if (account.address.toLowerCase() !== wallet.toLowerCase()) {
+    return { account: null, reason: `AGENT_BASE_BUYER_PRIVATE_KEY is not the agent wallet's key (it signs for ${account.address}, not ${wallet})` };
+  }
+  return { account };
+}
+
+// An error from a purchase attempt. beforePayment is true when nothing signed
+// was sent to the seller, so trying another network in the same run cannot
+// pay twice.
+export class BuyError extends Error {
+  beforePayment: boolean;
+  constructor(message: string, beforePayment: boolean) {
+    super(message);
+    this.beforePayment = beforePayment;
+  }
+}
+
+// The Base option to pay from a 402 body: Base USDC to the pinned payTo, at
+// most BASE_MAX_PRICE. Accepts the v1 body ("network":"base",
+// maxAmountRequired) and v2 entries ("eip155:8453", amount).
+export function selectBaseRequirement(body: any, payTo: Address): any | null {
+  for (const o of Array.isArray(body?.accepts) ? body.accepts : []) {
+    if (o?.scheme !== "exact" || !BASE_NETWORK_NAMES.has(String(o?.network))) continue;
+    if (String(o?.asset).toLowerCase() !== BASE_USDC.toLowerCase()) continue;
+    if (String(o?.payTo).toLowerCase() !== payTo.toLowerCase()) continue;
+    const amount = BigInt(o.maxAmountRequired ?? o.amount ?? -1);
+    if (amount <= 0n || amount > BASE_MAX_PRICE) continue;
+    if (!o?.extra?.name || !o?.extra?.version) continue;
+    return o;
+  }
+  return null;
+}
+
+// Signs the EIP-3009 authorization and returns the X-PAYMENT header, in the
+// same envelope the Altana SDK sends on Celo (x402Version, scheme, network,
+// accepted, resource, payload.{signature, authorization}).
+export async function signBasePayment(
+  account: LocalAccount,
+  req: any,
+  opts: { x402Version?: number; resource?: any; nowSec?: number; nonce?: Hex } = {},
+): Promise<string> {
+  const now = opts.nowSec ?? Math.floor(Date.now() / 1000);
+  const amount = BigInt(req.maxAmountRequired ?? req.amount);
+  const validBefore = BigInt(now + (Number(req.maxTimeoutSeconds) > 0 ? Number(req.maxTimeoutSeconds) : 60));
+  const nonce = opts.nonce ?? toHex(crypto.getRandomValues(new Uint8Array(32)));
+  const authorization = { from: account.address, to: getAddress(req.payTo), value: amount, validAfter: 0n, validBefore, nonce };
+  const signature = await account.signTypedData({
+    domain: { name: req.extra.name, version: req.extra.version, chainId: BASE_CHAIN_ID, verifyingContract: BASE_USDC },
+    types: {
+      TransferWithAuthorization: [
+        { name: "from", type: "address" },
+        { name: "to", type: "address" },
+        { name: "value", type: "uint256" },
+        { name: "validAfter", type: "uint256" },
+        { name: "validBefore", type: "uint256" },
+        { name: "nonce", type: "bytes32" },
+      ],
+    },
+    primaryType: "TransferWithAuthorization",
+    message: authorization,
+  });
+  const { x402Version: _v, resource: _r, mimeType: _m, ...accepted } = req;
+  const payload = {
+    x402Version: opts.x402Version ?? 1,
+    scheme: req.scheme,
+    network: req.network,
+    accepted,
+    ...(opts.resource ? { resource: opts.resource } : {}),
+    payload: {
+      signature,
+      authorization: { ...authorization, value: amount.toString(), validAfter: "0", validBefore: validBefore.toString() },
+    },
+  };
+  return Buffer.from(JSON.stringify(payload), "utf8").toString("base64");
+}
+
+export interface BaseChain {
+  head(): Promise<{ number: bigint; timestamp: bigint }>;
+  // USDC transfers from -> to in the range (any method: a conservative check).
+  transfers(from: Address, to: Address, fromBlock: bigint, toBlock: bigint): Promise<{ tx: Hex; block: bigint }[]>;
+  blockTime(block: bigint): Promise<number>;
+  usdcBalance(wallet: Address): Promise<bigint>;
+}
+
+export function rpcBaseChain(url = BASE_LEDGER_RPC_URL): BaseChain {
+  const client = createPublicClient({ transport: http(url, { timeout: 10_000, retryCount: 2 }) });
+  const TRANSFER = parseAbiItem("event Transfer(address indexed from, address indexed to, uint256 value)");
+  return {
+    async head() {
+      const b = await client.getBlock({ blockTag: "latest" });
+      return { number: b.number as bigint, timestamp: b.timestamp };
+    },
+    async transfers(from, to, fromBlock, toBlock) {
+      const logs = await client.getLogs({ address: BASE_USDC, event: TRANSFER, args: { from, to }, fromBlock, toBlock });
+      return logs.map((l) => ({ tx: l.transactionHash!, block: l.blockNumber! }));
+    },
+    async blockTime(block) {
+      return Number((await client.getBlock({ blockNumber: block })).timestamp);
+    },
+    usdcBalance: (wallet) => client.readContract({ address: BASE_USDC, abi: erc20Abi, functionName: "balanceOf", args: [wallet] }),
+  };
+}
+
+// Was the data seller already paid on Base today (UTC)? Base makes a block
+// every 2 seconds, so the day starts about secondsToday / 2 blocks back.
+// Throws when Base cannot be read: the caller then fails the run without
+// paying anywhere (never a blind payment).
+export async function paidTodayBase(wallet: Address, payTo: Address, chain: BaseChain = rpcBaseChain()): Promise<{ tx: string; block: number; at?: string } | null> {
+  const head = await chain.head();
+  const secondsToday = Number(head.timestamp) % 86400;
+  const from = head.number - BigInt(Math.ceil(secondsToday / 2) + 60);
+  for (let end = head.number; end > from; end -= LOG_WINDOW) {
+    const start = end - LOG_WINDOW + 1n > from ? end - LOG_WINDOW + 1n : from;
+    const found = await chain.transfers(wallet, payTo, start, end);
+    if (found.length) {
+      const l = found.reduce((a, b) => (b.block > a.block ? b : a));
+      let at: string | undefined;
+      try {
+        at = new Date((await chain.blockTime(l.block)) * 1000).toISOString();
+      } catch {}
+      return { tx: l.tx, block: Number(l.block), at };
+    }
+  }
+  return null;
+}
+
+// Buy the current Celo block number on Base. Every failure before the signed
+// request is sent throws BuyError(beforePayment = true).
+export async function buyBlockNumberBase(
+  account: LocalAccount,
+  payTo: Address,
+  deps: { fetch?: typeof fetch; chain?: BaseChain } = {},
+): Promise<{ tx?: string; result: any; text: string }> {
+  const doFetch = deps.fetch ?? fetch;
+  const chain = deps.chain ?? rpcBaseChain();
+  const init: RequestInit = {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ jsonrpc: "2.0", method: "eth_blockNumber", params: [], id: 1 }),
+  };
+  let header: string;
+  try {
+    const challenge = await doFetch(DATA_SELLER_BASE_URL, { ...init, signal: AbortSignal.timeout(30_000) });
+    if (challenge.status !== 402) throw new Error(`Base data seller answered ${challenge.status}, expected 402`);
+    const body: any = await challenge.json();
+    const req = selectBaseRequirement(body, payTo);
+    if (!req) throw new Error("Base data seller offered no Base USDC option at or under $0.01");
+    const amount = BigInt(req.maxAmountRequired ?? req.amount);
+    const balance = await chain.usdcBalance(account.address);
+    if (balance < amount) throw new Error(`Base USDC balance ${balance} below price ${amount}`);
+    const resource = typeof req.resource === "string" ? { url: req.resource, ...(req.description ? { description: req.description } : {}), ...(req.mimeType ? { mimeType: req.mimeType } : {}) } : body?.resource;
+    header = await signBasePayment(account, req, { x402Version: Number(body?.x402Version) || 1, resource });
+  } catch (e: any) {
+    throw new BuyError(String(e?.message ?? e), true);
+  }
+  const headers = new Headers(init.headers as Record<string, string>);
+  headers.set("X-PAYMENT", header);
+  headers.set("PAYMENT-SIGNATURE", header);
+  let paid: Response;
+  try {
+    paid = await doFetch(DATA_SELLER_BASE_URL, { ...init, headers, signal: AbortSignal.timeout(60_000) });
+  } catch (e: any) {
+    throw new BuyError(`paid request on Base failed: ${String(e?.message ?? e)}`, false);
+  }
+  if (paid.status !== 200) throw new BuyError(`paid request on Base answered ${paid.status}`, false);
+  const settlement = paid.headers.get("payment-response") ?? paid.headers.get("x-payment-response");
+  let tx: string | undefined;
+  try {
+    tx = JSON.parse(Buffer.from(settlement ?? "", "base64").toString("utf8")).transaction;
+  } catch {}
+  const text = await paid.text().catch(() => "");
+  let result: any = null;
+  try {
+    result = JSON.parse(text);
+  } catch {}
+  return { tx, result, text };
+}
