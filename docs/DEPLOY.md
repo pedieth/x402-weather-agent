@@ -31,6 +31,17 @@ API alternative (needs a Render API key, which is not stored in this repo or its
 
 Optional env vars added with the free Settlement Checker (none is needed; the defaults work): `BASE_LEDGER_RPC_URL` (default `https://base-rpc.publicnode.com`), `BASE_LEDGER_FROM_BLOCK` (default `70650000`), `MINIPAY_REDEEMED_FILE` (default `.data/minipay-redeemed.json` in the working directory, `off` for memory only).
 
+## Daily purchase on Base (optional)
+
+The daily job buys one Celo block number a day from Chainstack Celo RPC on the buy gateway. The gateway's Celo route (`/chainstack/celo`) accepts Celo tokens only; the same product on Base is its Base-only alias `/chainstack-base/celo` ($0.01 in Base USDC, same payTo `0x20faAca5F980E29639A0FCC6dcA6988E18ed333B`). With Base buying on, the job still makes **one purchase per UTC day across both networks**: it alternates by UTC day (odd days since 1970-01-01 prefer Base, so 2026-12-20 is a Base day), uses the other network when one lacks the $0.01 balance, falls back in the same run only when nothing signed was sent, and checks both chains for a payment made today before every attempt. A failed Base read fails the run before any payment (retry in 30 minutes). Base payments are capped at $0.01 each, Base USDC only, to the pinned payTo.
+
+Why it needs a key: on Celo the wallet is an Altana smart account and the job pays with the scoped session key (onchain $0.10/day caps). On Base the wallet has no code and the Altana relay does not serve Base mainnet, so a session-key signature is not valid there. An EIP-3009 authorization from `0x604052C4C5E1b179B24F470aC9eBdFcC2E8ADc51` on Base must be signed by that address's own key, which is also the wallet's admin key on Celo. So:
+
+- `AGENT_BASE_BUYER_PRIVATE_KEY` (secret): the wallet's own private key. It is used only if it derives to the agent wallet address; any other key leaves Base off and the boot log says why. Without it the job is Celo only, exactly as before.
+- `AGENT_JOB_BASE=off`: turns Base buying off without removing the key.
+
+This puts the wallet's root key on the host, which the Celo path deliberately avoids (the session key there has onchain caps; on Base the limits are only in code). Setting it is the owner's call. The boot log shows `daily job: pays on Celo and Base, alternating by UTC day` or `daily job: pays on Celo; Base off (<reason>)`.
+
 ## Keep-warm (free instance never sleeps)
 
 `src/keep-warm.ts` makes the running service GET its own public `/health` every 10 minutes. Render sets `RENDER_EXTERNAL_URL` on every web service, so it is on after a deploy with no env change; outside Render (local runs, tests, CI) nothing is pinged. The request leaves the instance and comes back through Render's edge as inbound traffic, which is what resets Render's 15-minute idle timer. Env: `KEEP_WARM=off` disables it, `KEEP_WARM_MINUTES` (1-14, default 10), `KEEP_WARM_URL` overrides the URL. The log shows `keep-warm: pinging https://…/health every 10 min` at boot and one line when pings start failing or recover.
