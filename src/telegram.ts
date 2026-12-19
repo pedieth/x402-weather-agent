@@ -6,17 +6,31 @@
 // Channel: every 5 minutes (in-process, unref'd timer, like keep-warm) the
 // events of GET /settlement/alerts are computed directly from the settlement
 // reports (src/settlement-alerts.ts, no HTTP call to this service) and new
-// ones are posted:
-//   favourite_ruled_out   one message each
-//   bracket_ruled_out     brackets of one market in one tick grouped together
-//   rounding_edge         one message each
-//   stale_observations / no_observations   only with more than 3 hours of the
-//                         market's local day left
-//   late_in_day           never posted
-// Dedupe: the events' stable ids, kept in memory for 48 hours. At boot, events
-// older than 15 minutes are marked seen without posting, so a restart does not
-// re-post. More than 5 posts in one tick go out as one digest message. At most
-// 20 messages an hour. Telegram 429 answers are respected (retry_after).
+// ones are posted. Important events go out on the tick they are found; minor
+// ones wait and go out together in one digest, at most every 30 minutes:
+//   important  favourite_ruled_out   one message each
+//              day_final             the market's local day is over: final
+//                                    observed max and its bracket (one message
+//                                    for all markets that ended in one tick)
+//   minor      bracket_ruled_out     (brackets of one market grouped together)
+//              rounding_edge
+//              stale_observations / no_observations   only with more than 3
+//                                    hours of the market's local day left
+//   never      late_in_day
+// A minor alert that no longer holds when its digest goes out (the station
+// reported again, the max moved off the rounding edge, the day ended) is
+// dropped, not posted. One pending minor alert goes out as a normal alert.
+// Dedupe: every alert has a stable key (a ruled-out bracket is one key per
+// market and bracket, whatever time it is reported with); a key is posted at
+// most once and kept for 48 hours. The sent keys, the pending digest and the
+// markets waiting for their day-over post are saved to a small JSON file
+// (TELEGRAM_STATE_FILE, default .data/telegram-state.json; "off" keeps them in
+// memory), the same way as the MiniPay redeemed list, so a process restart
+// does not re-post. Render's free tier keeps that file across a restart but not
+// a redeploy, so at boot events older than 15 minutes are still marked seen
+// without posting. More than 5 important posts in one tick go out as one
+// digest message (with any minor alerts due). At most 20 messages an hour.
+// Telegram 429 answers are respected (retry_after).
 //
 // Bot: long-polling getUpdates (one poller per process). Commands /start,
 // /help, /city <name>, /cities; 10 commands a minute per chat. In groups only
@@ -31,9 +45,13 @@
 //   TELEGRAM_PUBLIC_LINK  optional public link shown on the landing page,
 //                         llms.txt and the agent card (default: https://t.me/<name>
 //                         for an @name channel)
+//   TELEGRAM_STATE_FILE   optional: where sent alert keys are saved (read by
+//                         src/seller.ts; default .data/telegram-state.json, "off"
+//                         = memory only)
 //
 // Not financial advice. Not affiliated with Polymarket.
-import { alertsFrom, type SettlementAlert } from "./settlement-alerts.js";
+import { readFileSync, writeFileSync, renameSync } from "node:fs";
+import { alertsFrom, ALERT_TYPES, type SettlementAlert } from "./settlement-alerts.js";
 import { SettlementNotFound, type SettlementReport } from "./settlement.js";
 
 export const TELEGRAM_API = "https://api.telegram.org";
@@ -49,6 +67,15 @@ export const TELEGRAM_STALE_MIN_HOURS_LEFT = 3;
 export const TELEGRAM_CHAT_LIMIT_PER_MIN = 10;
 export const TELEGRAM_MAX_TEXT = 4000; // Telegram's limit is 4096
 export const TELEGRAM_POLL_TIMEOUT_S = 25;
+// Minor alerts go out in one digest at most this often.
+export const TELEGRAM_DIGEST_EVERY_MS = 30 * 60_000;
+// Day-over posts: looked up this long after the local day ends (the last
+// routine report is in), given up this long after it; at most this many
+// lookups per tick.
+export const TELEGRAM_FINAL_GRACE_MS = 15 * 60_000;
+export const TELEGRAM_FINAL_GIVE_UP_MS = 3 * 3600_000;
+export const TELEGRAM_FINALS_PER_TICK = 8;
+export const TELEGRAM_MAX_PENDING = 500;
 export const TELEGRAM_FOOTER_HOST = "x402-weather-agent.onrender.com";
 export const TELEGRAM_FOOTER = `Free data: ${TELEGRAM_FOOTER_HOST} · Not financial advice`;
 const SITE = `https://${TELEGRAM_FOOTER_HOST}`;
@@ -128,6 +155,40 @@ export function selectItems(events: SettlementAlert[], reports: SettlementReport
     items.push({ kind: e.type, marketId: e.marketId, events: [e], report });
   }
   return items;
+}
+
+// Important alerts are posted on the tick they are found; minor ones wait for
+// the next digest.
+export const IMPORTANT_KINDS: ReadonlySet<string> = new Set(["favourite_ruled_out", "day_final"]);
+export const isImportant = (kind: string) => IMPORTANT_KINDS.has(kind);
+
+// The dedupe key of an alert. A ruled-out bracket is one alert per market and
+// bracket (its time can shift when late reports arrive, and a bracket posted as
+// ruled out is never posted again as the favourite); other alerts keep their
+// event id, which already includes when they happened.
+export function alertKey(e: Pick<SettlementAlert, "id" | "type" | "marketId" | "bracket">): string {
+  if (e.type === "bracket_ruled_out" || e.type === "favourite_ruled_out") return `${e.marketId}:ruled_out:${e.bracket ?? ""}`;
+  return e.id;
+}
+export const finalKey = (marketId: string) => `${marketId}:day_final`;
+
+// Does a pending minor alert still hold when its digest goes out? Ruled-out
+// brackets always do. The others need the market still in today's list and the
+// condition still true.
+export function stillRelevant(e: SettlementAlert, report: SettlementReport | undefined): boolean {
+  switch (e.type) {
+    case "bracket_ruled_out":
+    case "favourite_ruled_out":
+      return true;
+    case "rounding_edge":
+      return !!report?.observed && report.risks.some((x) => x.code === "rounding_edge") && report.observed.maxAt === e.observed?.maxAt;
+    case "stale_observations":
+      return !!report && report.freshness.stale;
+    case "no_observations":
+      return !!report && !report.observed;
+    default:
+      return false;
+  }
 }
 
 const safeUrl = (u: string) => (/^https:\/\/[^\s"<>]+$/.test(u) ? u : null);
@@ -252,7 +313,8 @@ export function formatItem(item: AlertItem): string {
 export function formatDigest(items: AlertItem[]): { text: string; included: number } {
   const markets = new Map<string, AlertItem[]>();
   for (const i of items) markets.set(i.marketId, [...(markets.get(i.marketId) ?? []), i]);
-  const head = `<b>Settlement update · ${items.length} alerts in ${markets.size} ${markets.size === 1 ? "market" : "markets"}</b>`;
+  const alerts = items.reduce((n, i) => n + i.events.length, 0); // brackets grouped in one item count one each
+  const head = `<b>Settlement update · ${alerts} alerts in ${markets.size} ${markets.size === 1 ? "market" : "markets"}</b>`;
   const blocks: string[] = [];
   let len = head.length + FOOTER_HTML.length + 160;
   let included = 0;
@@ -274,6 +336,92 @@ export function formatDigest(items: AlertItem[]): { text: string; included: numb
   }
   const more = markets.size - marketsShown;
   return { text: [head, "", blocks.join("\n\n"), ...(more > 0 ? ["", `…and ${more} more ${more === 1 ? "market" : "markets"}: <a href="${SITE}/settlement/alerts">all alerts</a>`] : []), "", FOOTER_HTML].join("\n"), included };
+}
+
+// Day over: the final observed max of one market and the bracket holding it.
+export function formatFinal(r: SettlementReport): string {
+  const o = r.observed;
+  const unit = r.settlement.unit;
+  const at = o ? stationTime(o.maxAt, tzOf(r)) : null;
+  const max = o ? `${o.maxMarketValue}°${unit}${unit === "F" || o.maxCelsius !== o.maxMarketValue ? ` (${o.maxCelsius.toFixed(1)} °C)` : ""}${at ? ` at ${at}` : ""}` : null;
+  const fav = r.favourite ? `${r.favourite.label}${cents(r.favourite.yesPrice) ? `, ${cents(r.favourite.yesPrice)}` : ""}` : null;
+  return [
+    `<b>${escapeHtml(r.city)} · ${escapeHtml(prettyDate(r.date))}</b>`,
+    `🏁 ${escapeHtml(`Day over${o ? `: final max ${o.maxMarketValue}°${unit}` : ""}`)}`,
+    factsBlock([["Station", r.settlement.station?.id ?? null], ["Max", max], ["Bracket", r.observedBracket], ["Favourite", fav]]),
+    MARKET_LINK(safeUrl(r.url)),
+    FOOTER_HTML,
+  ]
+    .filter(Boolean)
+    .join("\n");
+}
+
+// Several markets whose day ended in the same tick: one message.
+export function formatFinals(reports: SettlementReport[]): string {
+  if (reports.length === 1) return formatFinal(reports[0]);
+  const head = `<b>🏁 Day over · ${reports.length} markets</b>`;
+  const blocks: string[] = [];
+  let len = head.length + FOOTER_HTML.length + 160;
+  let shown = 0;
+  for (const r of reports) {
+    const o = r.observed;
+    const facts = [o ? `Final max ${o.maxMarketValue}°${r.settlement.unit}` : "No qualifying report", r.observedBracket ? `bracket ${r.observedBracket}` : null].filter(Boolean).join(" · ");
+    const url = safeUrl(r.url);
+    const block = [`• <b>${escapeHtml(r.city)}</b> · ${escapeHtml(prettyDate(r.date))}`, `   ${escapeHtml(facts)}${url ? ` · ${MARKET_LINK(url)}` : ""}`].join("\n");
+    if (len + block.length + 2 > TELEGRAM_MAX_TEXT) break;
+    blocks.push(block);
+    len += block.length + 2;
+    shown++;
+  }
+  const more = reports.length - shown;
+  return [head, "", blocks.join("\n\n"), ...(more > 0 ? ["", `…and ${more} more`] : []), "", FOOTER_HTML].join("\n");
+}
+
+// ---------- saved state ----------
+
+// What is saved between restarts. Public alert data only (no token, no chat ids).
+export interface TelegramState {
+  seen: Record<string, number>; // alert key -> when posted or dropped (ms)
+  pending: SettlementAlert[]; // minor alerts waiting for the next digest
+  lastDigestAt: number; // ms, 0 = never
+  tracked: Record<string, { end: number; city: string }>; // markets awaiting their day-over post
+}
+
+const ALERT_TYPE_SET = new Set<string>(ALERT_TYPES);
+// Reads a saved state, dropping anything malformed or older than the TTLs.
+// Missing or unreadable file: an empty state (never fatal).
+export function loadTelegramState(file: string | undefined, now: number): TelegramState {
+  const empty: TelegramState = { seen: {}, pending: [], lastDigestAt: 0, tracked: {} };
+  if (!file) return empty;
+  let j: any;
+  try {
+    j = JSON.parse(readFileSync(file, "utf8"));
+  } catch {
+    return empty;
+  }
+  const out = empty;
+  for (const [k, t] of Object.entries(j?.seen ?? {})) if (typeof t === "number" && k.length <= 400 && t >= now - TELEGRAM_SEEN_TTL_MS && t <= now + 60_000) out.seen[k] = t;
+  for (const e of Array.isArray(j?.pending) ? j.pending.slice(0, TELEGRAM_MAX_PENDING) : []) {
+    if (e && typeof e.id === "string" && typeof e.marketId === "string" && ALERT_TYPE_SET.has(e.type) && Number.isFinite(Date.parse(e.at)) && Date.parse(e.at) >= now - TELEGRAM_MAX_EVENT_AGE_MS) out.pending.push(e);
+  }
+  if (typeof j?.lastDigestAt === "number" && j.lastDigestAt <= now + 60_000) out.lastDigestAt = j.lastDigestAt;
+  for (const [id, v] of Object.entries(j?.tracked ?? {}) as [string, any][]) {
+    if (v && typeof v.end === "number" && v.end + TELEGRAM_FINAL_GIVE_UP_MS > now) out.tracked[id] = { end: v.end, city: String(v.city ?? "").slice(0, 80) };
+  }
+  return out;
+}
+
+// Atomic write (temp file + rename); a disk error keeps the state in memory.
+export function saveTelegramState(file: string | undefined, state: TelegramState): boolean {
+  if (!file) return false;
+  try {
+    const tmp = `${file}.${process.pid}.tmp`;
+    writeFileSync(tmp, JSON.stringify(state), { mode: 0o600 });
+    renameSync(tmp, file);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 // ---------- commands ----------
@@ -445,6 +593,9 @@ export interface TelegramStats {
   commandsRateLimited: number;
   lastPostAt: string | null;
   startedAt: string;
+  digests: number; // digest messages of minor alerts
+  finals: number; // day-over posts (markets)
+  pendingMinor: number; // minor alerts waiting for the next digest
 }
 
 export interface TelegramDeps {
@@ -458,6 +609,13 @@ export interface TelegramDeps {
   today?: () => Promise<{ markets: SettlementReport[] }>;
   // One city's report when it is not in today's list (aliases, station ids).
   one?: (city: string) => Promise<{ report: SettlementReport }>;
+  // A market's report after its local day ended (default: settlementFor by
+  // market id), for the day-over post.
+  final?: (marketId: string) => Promise<SettlementReport>;
+  // Where sent keys, the pending digest and tracked markets are saved
+  // (undefined = memory only).
+  stateFile?: string;
+  digestEveryMs?: number; // default TELEGRAM_DIGEST_EVERY_MS
   poll?: boolean; // default true; tests turn the long-poller off
   tick?: boolean; // default true; tests drive ticks by hand
 }
@@ -496,8 +654,29 @@ export function startTelegram(config: TelegramConfig | undefined = telegramConfi
       const { settlementFor } = await import("./settlement.js");
       return settlementFor({ city });
     });
+  const finalReport =
+    deps.final ??
+    (async (marketId: string) => {
+      const { settlementFor } = await import("./settlement.js");
+      return (await settlementFor({ market: marketId })).report;
+    });
+  const digestEvery = deps.digestEveryMs ?? TELEGRAM_DIGEST_EVERY_MS;
+  const stateFile = deps.stateFile;
 
-  const seen = new Map<string, number>(); // event id -> when first seen
+  const saved = loadTelegramState(stateFile, now());
+  const seen = new Map<string, number>(Object.entries(saved.seen)); // alert key -> when posted or dropped
+  const pending = new Map<string, SettlementAlert>(saved.pending.map((e) => [alertKey(e), e])); // minor alerts for the next digest
+  let lastDigestAt = saved.lastDigestAt;
+  const tracked = new Map<string, { end: number; city: string }>(Object.entries(saved.tracked)); // markets awaiting the day-over post
+  let dirty = false;
+  let saveFailed = false;
+  const persist = () => {
+    if (!stateFile || !dirty) return;
+    dirty = false;
+    const ok = saveTelegramState(stateFile, { seen: Object.fromEntries(seen), pending: [...pending.values()], lastDigestAt, tracked: Object.fromEntries(tracked) });
+    if (!ok && !saveFailed) log("telegram: could not save alert state; keeping it in memory");
+    saveFailed = !ok;
+  };
   const sent: number[] = []; // send times, last hour
   const chatHits = new Map<number | string, number[]>();
   let booted = false;
@@ -508,7 +687,7 @@ export function startTelegram(config: TelegramConfig | undefined = telegramConfi
   let botUsername: string | null = null;
   let failing = false;
   let conflict = false; // getUpdates answered 409 (another poller)
-  const st: TelegramStats = { channel: config.channel, posts: 0, postedEvents: 0, postFailures: 0, rateLimited: 0, commands: 0, commandsRateLimited: 0, lastPostAt: null, startedAt: new Date(now()).toISOString() };
+  const st: TelegramStats = { channel: config.channel, posts: 0, postedEvents: 0, postFailures: 0, rateLimited: 0, commands: 0, commandsRateLimited: 0, lastPostAt: null, startedAt: new Date(now()).toISOString(), digests: 0, finals: 0, pendingMinor: 0 };
 
   const logErr = (what: string, e: any) => {
     // Never log the token: messages from fetch can carry the request URL.
@@ -573,8 +752,51 @@ export function startTelegram(config: TelegramConfig | undefined = telegramConfi
 
   const prune = () => {
     const t = now();
-    for (const [id, at] of seen) if (at < t - TELEGRAM_SEEN_TTL_MS) seen.delete(id);
+    for (const [id, at] of seen) if (at < t - TELEGRAM_SEEN_TTL_MS) {
+      seen.delete(id);
+      dirty = true;
+    }
     for (const [chat, hits] of chatHits) if (!hits.length || hits[hits.length - 1] < t - 60_000) chatHits.delete(chat);
+  };
+
+  const markSeen = (key: string, at: number) => {
+    seen.set(key, at);
+    dirty = true;
+  };
+
+  // Markets whose local day ended: their final report (lookups bounded per tick).
+  const collectFinals = async (t: number): Promise<SettlementReport[]> => {
+    const out: SettlementReport[] = [];
+    let lookups = 0;
+    for (const [id, tr] of [...tracked]) {
+      if (seen.has(finalKey(id))) {
+        tracked.delete(id);
+        dirty = true;
+        continue;
+      }
+      if (t < tr.end + TELEGRAM_FINAL_GRACE_MS) continue;
+      if (t > tr.end + TELEGRAM_FINAL_GIVE_UP_MS) {
+        tracked.delete(id);
+        dirty = true;
+        continue;
+      }
+      if (lookups++ >= TELEGRAM_FINALS_PER_TICK) break;
+      try {
+        const r = await finalReport(id);
+        if (r.phase !== "day_over") continue; // not over by its own clock yet: next tick
+        if (r.observed) out.push(r);
+        else {
+          markSeen(finalKey(id), t); // nothing to report for this day
+          tracked.delete(id);
+        }
+      } catch (e: any) {
+        if (e instanceof SettlementNotFound) {
+          tracked.delete(id);
+          dirty = true;
+        } else logErr("day-over lookup", e);
+      }
+    }
+    return out;
   };
 
   const tick = async (): Promise<number> => {
@@ -585,24 +807,63 @@ export function startTelegram(config: TelegramConfig | undefined = telegramConfi
       prune();
       const t = now();
       const { markets } = await today();
-      const events = alertsFrom(markets, t - TELEGRAM_MAX_EVENT_AGE_MS, t).filter((e) => !seen.has(e.id));
+      const byMarket = new Map(markets.map((r) => [r.marketId, r]));
+      // Remember today's markets for their day-over post.
+      for (const r of markets) {
+        const end = Date.parse(r.localDay.end);
+        if (!Number.isFinite(end) || seen.has(finalKey(r.marketId))) continue;
+        const prev = tracked.get(r.marketId);
+        if (!prev || prev.end !== end) {
+          tracked.set(r.marketId, { end, city: r.city });
+          dirty = true;
+        }
+      }
+      const events = alertsFrom(markets, t - TELEGRAM_MAX_EVENT_AGE_MS, t).filter((e) => !seen.has(alertKey(e)) && !pending.has(alertKey(e)));
       if (!booted) {
         booted = true;
-        for (const e of events) if (Date.parse(e.at) < t - TELEGRAM_BOOT_SKIP_MS) seen.set(e.id, t);
+        for (const e of events) if (Date.parse(e.at) < t - TELEGRAM_BOOT_SKIP_MS) markSeen(alertKey(e), t);
       }
-      const fresh = events.filter((e) => !seen.has(e.id));
+      const fresh = events.filter((e) => !seen.has(alertKey(e)));
       // Events never posted (late_in_day, stale with little day left) are marked seen.
       const items = selectItems(fresh, markets);
-      const posted = new Set(items.flatMap((i) => i.events.map((e) => e.id)));
-      for (const e of fresh) if (!posted.has(e.id)) seen.set(e.id, t);
-      if (!items.length) return 0;
-      const batches: { text: string; items: AlertItem[] }[] =
-        items.length > TELEGRAM_GROUP_OVER
-          ? (() => {
-              const d = formatDigest(items);
-              return [{ text: d.text, items }]; // the "…and N more" tail links to the full list
-            })()
-          : items.map((i) => ({ text: formatItem(i), items: [i] }));
+      const posted = new Set(items.flatMap((i) => i.events.map((e) => alertKey(e))));
+      for (const e of fresh) if (!posted.has(alertKey(e))) markSeen(alertKey(e), t);
+      const important = items.filter((i) => isImportant(i.kind));
+      // Minor alerts join the pending digest.
+      for (const i of items) if (!isImportant(i.kind)) for (const e of i.events) {
+        if (pending.size >= TELEGRAM_MAX_PENDING) break;
+        pending.set(alertKey(e), e);
+        dirty = true;
+      }
+      const finals = await collectFinals(t);
+      // The digest is due when the window since the last one has passed.
+      let minor: AlertItem[] = [];
+      if (pending.size && t - lastDigestAt >= digestEvery) {
+        const keep: SettlementAlert[] = [];
+        for (const [k, e] of pending) {
+          if (Date.parse(e.at) >= t - TELEGRAM_MAX_EVENT_AGE_MS && stillRelevant(e, byMarket.get(e.marketId))) keep.push(e);
+          else {
+            pending.delete(k);
+            markSeen(k, t); // no longer true: dropped, never posted
+          }
+        }
+        minor = selectItems(keep, markets);
+        // Pending alerts selectItems leaves out (stale with too little day left) are dropped.
+        const inDigest = new Set(minor.flatMap((i) => i.events.map((e) => alertKey(e))));
+        for (const e of keep) if (!inDigest.has(alertKey(e))) {
+          pending.delete(alertKey(e));
+          markSeen(alertKey(e), t);
+        }
+      }
+      type Batch = { text: string; items: AlertItem[]; digest: boolean; finals?: SettlementReport[] };
+      const batches: Batch[] = [];
+      if (important.length > TELEGRAM_GROUP_OVER) {
+        // Many important alerts in one tick: one digest, with the minor ones due.
+        const all = [...important, ...minor];
+        batches.push({ text: formatDigest(all).text, items: all, digest: minor.length > 0 }); // the "…and N more" tail links to the full list
+      } else for (const i of important) batches.push({ text: formatItem(i), items: [i], digest: false });
+      if (finals.length) batches.push({ text: formatFinals(finals), items: [], digest: false, finals });
+      if (minor.length && important.length <= TELEGRAM_GROUP_OVER) batches.push({ text: minor.length === 1 ? formatItem(minor[0]) : formatDigest(minor).text, items: minor, digest: true });
       for (const b of batches) {
         if (!underCap()) {
           log(`telegram: hourly cap of ${TELEGRAM_MAX_PER_HOUR} messages reached; holding the rest`);
@@ -618,13 +879,25 @@ export function startTelegram(config: TelegramConfig | undefined = telegramConfi
         st.posts++;
         st.lastPostAt = new Date(now()).toISOString();
         for (const i of b.items) for (const e of i.events) {
-          seen.set(e.id, now());
+          markSeen(alertKey(e), now());
+          pending.delete(alertKey(e));
           st.postedEvents++;
+        }
+        for (const r of b.finals ?? []) {
+          markSeen(finalKey(r.marketId), now());
+          tracked.delete(r.marketId);
+          st.finals++;
+        }
+        if (b.digest) {
+          lastDigestAt = now();
+          st.digests++;
+          dirty = true;
         }
       }
     } catch (e: any) {
       logErr("alerts tick", e);
     } finally {
+      persist();
       ticking = false;
     }
     return posts;
@@ -765,7 +1038,7 @@ export function startTelegram(config: TelegramConfig | undefined = telegramConfi
     tick,
     handleUpdate,
     pollOnce,
-    stats: () => ({ ...st }),
+    stats: () => ({ ...st, pendingMinor: pending.size }),
     stop: () => {
       stopped = true;
       if (timer) clearI(timer);

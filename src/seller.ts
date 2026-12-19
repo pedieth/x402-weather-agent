@@ -39,7 +39,17 @@ usage.loadPersisted();
 
 // Telegram alerts channel + bot (src/telegram.ts). Off unless TELEGRAM_BOT_TOKEN
 // and TELEGRAM_CHANNEL are set; logs "telegram: on (channel X)" or "telegram: off".
-const tg = startTelegram();
+// Sent alert keys, the pending digest and markets awaiting their day-over post
+// are saved next to the MiniPay list (.data/, same pattern) so a process
+// restart does not re-post. TELEGRAM_STATE_FILE=off keeps them in memory only.
+const telegramStateFile = process.env.TELEGRAM_STATE_FILE ?? (() => {
+  const dir = join(process.cwd(), ".data");
+  try {
+    mkdirSync(dir, { recursive: true, mode: 0o700 });
+  } catch {}
+  return join(dir, "telegram-state.json");
+})();
+const tg = startTelegram(undefined, { stateFile: telegramStateFile === "off" ? undefined : telegramStateFile });
 const telegram = tg ? { public: telegramPublic(), stats: () => tg.stats() } : undefined;
 
 const app = createApp({ facilitator, status: getAgentStatus, ledger: () => getLedger(), redeemed, usage, telegram });

@@ -326,7 +326,7 @@ export function alreadyPaidReport(date: string, existing: ExistingPayment, nowMs
 }
 
 // The agent wallet's own key for Base, read once (null: Base buying is off).
-let baseBuyerCache: { account: LocalAccount | null; reason?: string } | null = null;
+let baseBuyerCache: { account: LocalAccount | null; reason?: string; source?: string } | null = null;
 export const baseBuyer = () => (baseBuyerCache ??= loadBaseBuyer());
 
 // Networks whose purchase attempt failed today (in memory). The next attempt
@@ -465,7 +465,7 @@ export function startDailyJob() {
   };
   console.log(`daily job: on, runs once a day after ${hour}:00 UTC`);
   const b = baseBuyer();
-  console.log(b.account ? "daily job: pays on Celo and Base, alternating by UTC day" : `daily job: pays on Celo; Base off (${b.reason})`);
+  console.log(b.account ? `daily job: pays on Celo and Base, alternating by UTC day${b.source ? ` (Base signs with ${b.source})` : ""}` : `daily job: pays on Celo; Base off (${b.reason})`);
   setTimeout(tick, 30_000);
   setInterval(tick, 5 * 60_000).unref?.();
 }
