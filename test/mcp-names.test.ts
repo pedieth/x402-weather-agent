@@ -27,7 +27,7 @@ function setup(usage = new U.UsageStats()) {
     settlementCityList: async () => ({ cities: [] }) as any,
     settlementHistory: async () => ({ dates: [] }),
   });
-  const mcp = (body: any) => app.request("https://example.com/mcp", { method: "POST", headers: { "content-type": "application/json", "x-forwarded-for": "203.0.113.9" }, body: JSON.stringify(body) }).then((r) => r.json() as Promise<any>);
+  const mcp = async (body: any): Promise<any> => (await app.request("https://example.com/mcp", { method: "POST", headers: { "content-type": "application/json", "x-forwarded-for": "203.0.113.9" }, body: JSON.stringify(body) })).json();
   return { app, usage, mcp };
 }
 
