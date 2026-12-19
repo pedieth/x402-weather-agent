@@ -329,7 +329,9 @@ export function createApp({ facilitator, basePayments = basePaymentsEnabled(), b
   // Free routes are registered before the payment middleware and never touch
   // the facilitator, so they answer instantly (Render health checks, judges, agents).
   app.get("/terms", (c) => c.html(termsHtml()));
-  app.get("/health", (c) => c.json({ ok: true, service: "x402-weather-agent", network: NETWORK }));
+  // Same network fields as GET /: `network` is the primary payment network
+  // (Base when Base payments are on), `networks` lists every one accepted.
+  app.get("/health", (c) => c.json({ ok: true, service: "x402-weather-agent", network: baseOn ? BASE_NETWORK : NETWORK, networks: baseOn ? [BASE_NETWORK, NETWORK] : [NETWORK] }));
   const image = (body: Buffer | null, type: string) => (c: any) =>
     body ? c.body(body, 200, { "content-type": type, "cache-control": "public, max-age=86400" }) : c.json({ error: "not found" }, 404);
   app.get("/logo.png", image(LOGO_PNG, "image/png"));
