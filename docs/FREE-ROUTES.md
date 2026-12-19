@@ -118,6 +118,21 @@ Hong Kong: the rules give the value to 0.1 °C and do not say how it maps to who
 - Every upstream call has the service-wide 8 s timeout (`WEATHER_UPSTREAM_TIMEOUT_MS`). Concurrent identical requests share one upstream fetch, failed fetches are not cached, and `/settlement/today` is cached whole for 2 minutes. The seller warms the market list at start-up.
 - No Open-Meteo anywhere in the service (CI guard).
 
+## Settlement alerts
+
+`GET /settlement/alerts?since=<ISO time>` (MCP `get_settlement_alerts`) lists what changed in today's markets (station-local today) since a time: the default is one hour ago, and older values are clamped to 36 hours. Stateless: the events are derived from the same cached reports as `/settlement/today`, each with the time it happened, and nothing is stored. Poll with `since` = the previous answer's `until`; ids are stable, so a repeated event can be dropped.
+
+| type | at | meaning |
+|---|---|---|
+| `bracket_ruled_out` | first reading above the bracket | the observed max has passed the bracket |
+| `favourite_ruled_out` | same | as above, for the market's current favourite |
+| `rounding_edge` | when the max was observed | the max so far is 0.1 °C from a rounding boundary |
+| `stale_observations` | last routine report + 75 min | no routine report for 75 minutes while the day is in progress |
+| `no_observations` | local day start + 75 min | no qualifying reading yet |
+| `late_in_day` | local day end - 1 h | less than an hour of the local day left |
+
+Each dead bracket in `/settlement` and `/settlement/today` also carries `deadAt`, the time the observations first ruled it out. Free, 30 requests a minute per client, counted in `/stats` as `settlement/alerts`. Not financial advice.
+
 ## Settlement archive
 
 `GET /settlement/history` is a public record of every resolved Polymarket highest-temperature market, written once per market after it resolves: the bracket Polymarket resolved (the official result), the station's max for that market's local day as read by this service (the same reading as `/settlement`: routine METARs at the resolution station, SPECI excluded, T-group tenths, the market's rounding), the bracket that max falls in, and whether the two agree.

@@ -244,6 +244,9 @@ export interface BracketStatus {
   impliedProbability: number | null;
   status: "dead" | "alive" | "contains_observed_max";
   deadReason?: string;
+  // When the observations first ruled the bracket out (the first reading
+  // above it, or the end of the local day), ISO. Present on dead brackets.
+  deadAt?: string;
 }
 
 export interface SettlementReport {
@@ -373,13 +376,20 @@ export function settlementReport(desc: MarketDescriptor, station: StationInfo | 
   const brackets: BracketStatus[] = desc.brackets.map((b) => {
     let status: BracketStatus["status"] = "alive";
     let deadReason: string | undefined;
+    let deadAt: string | undefined;
     if (floorValue !== null && b.high !== null && b.high < floorValue) {
       status = "dead";
       deadReason = `observed max so far already ${desc.rules.type === "hko" ? "at least " + floorValue : floorValue}°${unit}`;
+      // The first reading that put the max above this bracket, read the same
+      // way as floorValue.
+      const isHko = desc.rules.type === "hko";
+      const first = readings.find((r) => (isHko ? Math.floor(r.tenthsC / 10) : marketDegrees(r.tenthsC, unit)) > b.high!);
+      if (first) deadAt = iso(first.at);
     } else if (observed && desc.rules.type !== "hko" && inBracket(b, observed.maxMarketValue)) status = "contains_observed_max";
     else if (final) {
       status = "dead";
       deadReason = `local day over; observed max ${observed!.maxMarketValue}°${unit}`;
+      deadAt = iso(end);
     }
     return {
       label: b.label,
@@ -391,6 +401,7 @@ export function settlementReport(desc: MarketDescriptor, station: StationInfo | 
       impliedProbability: sum && b.yesPrice !== null ? Math.round((b.yesPrice / sum) * 1e4) / 1e4 : null,
       status,
       ...(deadReason ? { deadReason } : {}),
+      ...(deadAt ? { deadAt } : {}),
     };
   });
   const dead = brackets.filter((b) => b.status === "dead");
