@@ -82,6 +82,34 @@ test("Base buyer: off unless the key is set and is the agent wallet's own key", 
   assert.equal(loadBaseBuyer({ AGENT_BASE_BUYER_PRIVATE_KEY: key }).account, null);
 });
 
+test("Base buyer: falls back to the Celo buyer key (AGENT_SESSION_PRIVATE_KEY) only when it is the agent wallet's key; the explicit key wins", () => {
+  const key = generatePrivateKey();
+  const wallet = privateKeyToAccount(key).address;
+  // Unset + the Celo key derives to the wallet: Base on with that key.
+  const fb = loadBaseBuyer({ AGENT_SESSION_PRIVATE_KEY: key }, wallet);
+  assert.equal(fb.account?.address, wallet);
+  assert.equal(fb.source, "AGENT_SESSION_PRIVATE_KEY");
+  // Unset + the Celo key is some other key (a scoped session key): Base stays off, reason logged, no key echoed.
+  const otherKey = generatePrivateKey();
+  const mismatch = loadBaseBuyer({ AGENT_SESSION_PRIVATE_KEY: otherKey }, wallet);
+  assert.equal(mismatch.account, null);
+  assert.match(mismatch.reason!, /AGENT_BASE_BUYER_PRIVATE_KEY not set; the Celo buyer key AGENT_SESSION_PRIVATE_KEY signs for 0x[0-9a-fA-F]{40}, not the agent wallet/);
+  assert.ok(!mismatch.reason!.includes(otherKey.slice(2)), "never echoes a key");
+  assert.equal(loadBaseBuyer({ AGENT_SESSION_PRIVATE_KEY: "0x1234" }, wallet).account, null);
+  assert.match(loadBaseBuyer({ AGENT_SESSION_PRIVATE_KEY: "0x1234" }, wallet).reason!, /not a 32-byte hex key/);
+  // The explicit variable still wins over the fallback, both ways.
+  const explicit = loadBaseBuyer({ AGENT_BASE_BUYER_PRIVATE_KEY: key, AGENT_SESSION_PRIVATE_KEY: otherKey }, wallet);
+  assert.equal(explicit.account?.address, wallet);
+  assert.equal(explicit.source, "AGENT_BASE_BUYER_PRIVATE_KEY");
+  const explicitWrong = loadBaseBuyer({ AGENT_BASE_BUYER_PRIVATE_KEY: otherKey, AGENT_SESSION_PRIVATE_KEY: key }, wallet);
+  assert.equal(explicitWrong.account, null, "a wrong explicit key is not silently replaced by the fallback");
+  assert.match(explicitWrong.reason!, /not the agent wallet's key/);
+  // AGENT_JOB_BASE=off still turns Base off with the fallback.
+  assert.equal(loadBaseBuyer({ AGENT_SESSION_PRIVATE_KEY: key, AGENT_JOB_BASE: "off" }, wallet).account, null);
+  // Production default wallet: a random Celo key never matches it.
+  assert.equal(loadBaseBuyer({ AGENT_SESSION_PRIVATE_KEY: key }).account, null);
+});
+
 // ---- Base requirement and signature ----
 
 test("Base requirement: Base USDC, pinned payTo, at most $0.01; Celo options never match", () => {

@@ -61,7 +61,7 @@ function fakeApi(answers: Array<{ status: number; body: any }> = []) {
   return { fetch: f, sent, calls };
 }
 
-function start(opts: { now: () => number; reports: () => any[]; api: ReturnType<typeof fakeApi>; logs?: string[]; sleeps?: number[]; one?: any }) {
+function start(opts: { now: () => number; reports: () => any[]; api: ReturnType<typeof fakeApi>; logs?: string[]; sleeps?: number[]; one?: any; final?: any; stateFile?: string; digestEveryMs?: number }) {
   return TG.startTelegram(CFG, {
     fetch: opts.api.fetch,
     now: opts.now,
@@ -71,6 +71,9 @@ function start(opts: { now: () => number; reports: () => any[]; api: ReturnType<
     one: opts.one ?? (async () => {
       throw new S.SettlementNotFound("no");
     }),
+    ...(opts.final ? { final: opts.final } : {}),
+    ...(opts.stateFile ? { stateFile: opts.stateFile } : {}),
+    ...(opts.digestEveryMs !== undefined ? { digestEveryMs: opts.digestEveryMs } : {}),
     poll: false,
     tick: false,
   })!;
@@ -116,12 +119,13 @@ test("boot skip + dedupe: old events marked seen at boot, new ones posted once",
   assert.ok(logs.includes("telegram: on (channel @WeatherMarketAlerts)"));
   assert.ok(!logs.join("\n").includes(TOKEN));
   // 12:10: "9°C or below" ruled out at 10:00 (130 min ago) is skipped; at 12:00:
-  // 10°C, favourite 11°C, rounding edge are posted.
-  assert.equal(await h.tick(), 3);
+  // favourite 11°C is posted on its own (important); 10°C and the rounding edge
+  // (minor) go out together in one digest (no digest sent yet, so it is due).
+  assert.equal(await h.tick(), 2);
   const texts = api.sent.map((b) => b.text);
-  assert.ok(texts.some((t) => t.includes("🔴 Ruled out: 10°C")));
-  assert.ok(texts.some((t) => t.includes("🔴 Favourite ruled out: 11°C")));
-  assert.ok(texts.some((t) => t.includes("⚠️ Max is 0.1 °C from a rounding boundary")));
+  assert.ok(texts[0].includes("🔴 Favourite ruled out: 11°C"), texts[0]);
+  assert.ok(texts[1].startsWith("<b>Settlement update · 2 alerts in 1 market</b>"), texts[1]);
+  assert.ok(texts[1].includes("Ruled out: 10°C; max is 0.1 °C from a rounding boundary"), texts[1]);
   assert.ok(!texts.some((t) => t.includes("9°C or below")));
   for (const b of api.sent) {
     assert.equal(b.chat_id, "@WeatherMarketAlerts");
@@ -130,8 +134,10 @@ test("boot skip + dedupe: old events marked seen at boot, new ones posted once",
   }
   now = T("12:15");
   assert.equal(await h.tick(), 0, "same events are not posted twice");
-  assert.equal(h.stats().posts, 3);
+  assert.equal(h.stats().posts, 2);
   assert.equal(h.stats().postedEvents, 3);
+  assert.equal(h.stats().digests, 1);
+  assert.equal(h.stats().pendingMinor, 0);
 });
 
 test("selectItems: brackets of one market grouped; late_in_day skipped; stale only with > 3 h left", () => {
@@ -167,7 +173,7 @@ test("429: a short retry_after is waited out and retried; a long one pauses post
   const sleeps: number[] = [];
   const api = fakeApi([{ status: 429, body: { ok: false, error_code: 429, description: "Too Many Requests: retry after 2", parameters: { retry_after: 2 } } }]);
   const h = start({ now: () => now, reports: () => [reportAt(now)], api, sleeps });
-  assert.equal(await h.tick(), 3);
+  assert.equal(await h.tick(), 2); // the favourite + one digest of the minor alerts
   assert.ok(sleeps.some((ms) => ms === 2000 || ms === 0), String(sleeps));
   assert.equal(h.stats().rateLimited, 1);
 
@@ -180,7 +186,7 @@ test("429: a short retry_after is waited out and retried; a long one pauses post
   assert.equal(await h2.tick(), 0);
   assert.equal(api2.calls.length, before);
   now = T("12:13"); // pause over: the held events go out
-  assert.equal(await h2.tick(), 3);
+  assert.equal(await h2.tick(), 2);
 });
 
 test("hourly cap: at most 20 messages an hour", async () => {
@@ -195,6 +201,7 @@ test("hourly cap: at most 20 messages an hour", async () => {
       return [{ ...r, brackets: [], favourite: null, observed: { ...r.observed!, maxAt: new Date(now - 60_000).toISOString() } }];
     },
     api,
+    digestEveryMs: 0, // a digest every tick, so the cap is what limits
   });
   for (let i = 0; i < 30; i++) {
     now += 60_000;
@@ -305,4 +312,205 @@ test("pollOnce: offset advances, Telegram errors never throw, token never logged
   assert.deepEqual(offsets, [0, 43]);
   assert.ok(logs.some((l) => l.startsWith("telegram: getUpdates failed")));
   assert.ok(!logs.join("\n").includes(TOKEN));
+});
+
+// ---- important vs minor, digest window, dedupe across restarts, day over ----
+
+test("classification: favourite and day-over are important; brackets, rounding edge, missing reports are minor; stable dedupe keys", () => {
+  assert.equal(TG.isImportant("favourite_ruled_out"), true);
+  assert.equal(TG.isImportant("day_final"), true);
+  for (const k of ["bracket_ruled_out", "rounding_edge", "stale_observations", "no_observations", "late_in_day"]) assert.equal(TG.isImportant(k), false, k);
+  const base = { marketId: "m1", bracket: "10°C" };
+  // A ruled-out bracket is one key whatever time it is reported with, and whether it is called the favourite or not.
+  assert.equal(TG.alertKey({ ...base, id: "m1:bracket_ruled_out:10°C:t1", type: "bracket_ruled_out" }), TG.alertKey({ ...base, id: "m1:favourite_ruled_out:10°C:t2", type: "favourite_ruled_out" }));
+  assert.notEqual(TG.alertKey({ ...base, id: "a", type: "bracket_ruled_out" }), TG.alertKey({ ...base, bracket: "11°C", id: "a", type: "bracket_ruled_out" }));
+  assert.equal(TG.alertKey({ marketId: "m1", id: "m1:rounding_edge::t1", type: "rounding_edge" }), "m1:rounding_edge::t1");
+  assert.equal(TG.finalKey("m1"), "m1:day_final");
+  // stillRelevant: a pending minor alert is dropped once it no longer holds.
+  const r = reportAt(T("12:30"));
+  const ev = (type: any, extra: any = {}) => ({ id: type, at: "2026-12-19T12:00:00.000Z", type, marketId: r.marketId, city: "London", date: "2026-12-19", url: r.url, unit: "C" as const, observed: r.observed, hoursLeft: 11, note: "", ...extra });
+  assert.equal(TG.stillRelevant(ev("bracket_ruled_out", { bracket: "10°C" }), undefined), true);
+  assert.equal(TG.stillRelevant(ev("rounding_edge"), r), true);
+  assert.equal(TG.stillRelevant(ev("rounding_edge", { observed: { ...r.observed!, maxAt: "2026-12-19T10:00:00.000Z" } }), r), false, "max moved on");
+  assert.equal(TG.stillRelevant(ev("stale_observations"), { ...r, freshness: { ...r.freshness, stale: false } }), false, "station reported again");
+  assert.equal(TG.stillRelevant(ev("stale_observations"), { ...r, freshness: { ...r.freshness, stale: true } }), true);
+  assert.equal(TG.stillRelevant(ev("no_observations"), r), false, "a report arrived");
+  assert.equal(TG.stillRelevant(ev("no_observations"), { ...r, observed: null }), true);
+  assert.equal(TG.stillRelevant(ev("stale_observations"), undefined), false, "market's day is over");
+});
+
+test("digest window: important alerts post at once, minor ones wait and go out together at most every 30 minutes", async () => {
+  let now = T("12:10");
+  let paris = false;
+  const api = fakeApi();
+  const h = start({ now: () => now, reports: () => [reportAt(now), ...(paris ? [reportAt(now, event("Paris", "paris"))] : [])], api });
+  assert.equal(await h.tick(), 2); // London favourite + first digest (none sent yet)
+  now = T("12:20");
+  paris = true; // Paris: 9°C or below (10:00); favourite, 10°C and the rounding edge (12:00)
+  assert.equal(await h.tick(), 1, "the favourite goes out at once");
+  assert.ok(api.sent.at(-1).text.startsWith("<b>Paris · Sat 19 Dec</b>\n🔴 Favourite ruled out: 11°C"), api.sent.at(-1).text);
+  assert.equal(h.stats().pendingMinor, 3, "9°C or below, 10°C and the rounding edge wait");
+  now = T("12:35");
+  assert.equal(await h.tick(), 0, "25 minutes after the last digest: still waiting");
+  now = T("12:40");
+  assert.equal(await h.tick(), 1, "30 minutes after the last digest: one digest");
+  const d = api.sent.at(-1).text as string;
+  assert.ok(d.startsWith("<b>Settlement update · 3 alerts in 1 market</b>"), d);
+  assert.ok(d.includes("<b>Paris</b>") && d.includes("2 brackets ruled out: 9°C or below, 10°C; max is 0.1 °C from a rounding boundary"), d);
+  assert.equal(h.stats().pendingMinor, 0);
+  assert.equal(h.stats().digests, 2);
+  now = T("13:15");
+  assert.equal(await h.tick(), 0, "nothing new: no empty digest");
+  assert.equal(api.sent.length, 4);
+});
+
+test("digest: a pending alert that no longer holds is dropped; a single pending alert posts as a normal alert", async () => {
+  let now = T("12:10");
+  let maxAt = T("12:09");
+  const api = fakeApi();
+  const h = start({
+    now: () => now,
+    reports: () => {
+      const r = reportAt(now);
+      return [{ ...r, brackets: [], favourite: null, observed: { ...r.observed!, maxAt: new Date(maxAt).toISOString() } }];
+    },
+    api,
+  });
+  assert.equal(await h.tick(), 1); // first digest: one rounding edge -> a normal alert
+  assert.ok(api.sent[0].text.includes("⚠️ Max is 0.1 °C from a rounding boundary"));
+  for (const hm of ["12:15", "12:20", "12:25"]) {
+    now = T(hm);
+    maxAt = now - 60_000; // a new max each time: a new rounding-edge alert
+    assert.equal(await h.tick(), 0);
+  }
+  assert.equal(h.stats().pendingMinor, 3);
+  now = T("12:40");
+  assert.equal(await h.tick(), 1);
+  // Only the latest max still sits on the edge; the two superseded ones are dropped.
+  assert.ok(api.sent[1].text.includes("⚠️ Max is 0.1 °C from a rounding boundary"), api.sent[1].text);
+  assert.ok(!api.sent[1].text.includes("Settlement update"));
+  assert.equal(h.stats().pendingMinor, 0);
+  assert.equal(h.stats().postedEvents, 2);
+});
+
+test("dedupe across a restart: sent keys and the pending digest are saved to the state file", async () => {
+  const fs = await import("node:fs");
+  const os = await import("node:os");
+  const path = await import("node:path");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "tg-state-"));
+  const file = path.join(dir, "telegram-state.json");
+  try {
+    let now = T("12:05");
+    let paris = false;
+    const reports = () => [reportAt(now), ...(paris ? [reportAt(now, event("Paris", "paris"))] : [])];
+    const api = fakeApi();
+    const h1 = start({ now: () => now, reports, api, stateFile: file });
+    assert.equal(await h1.tick(), 2);
+    now = T("12:08");
+    paris = true;
+    assert.equal(await h1.tick(), 1); // Paris favourite; Paris minor alerts pending
+    h1.stop();
+    const saved = JSON.parse(fs.readFileSync(file, "utf8"));
+    assert.equal(saved.pending.length, 3);
+    assert.ok(!JSON.stringify(saved).includes(TOKEN), "no token in the state file");
+    // Restart 2 minutes later: the events are 10 minutes old, so the boot skip
+    // alone would post them again; the saved keys stop that.
+    now = T("12:10");
+    const api2 = fakeApi();
+    const h2 = start({ now: () => now, reports, api: api2, stateFile: file });
+    assert.equal(await h2.tick(), 0, "nothing posted twice after a restart");
+    assert.equal(h2.stats().pendingMinor, 3, "the pending digest survived");
+    now = T("12:36");
+    assert.equal(await h2.tick(), 1, "the digest goes out on time after the restart");
+    assert.ok(api2.sent[0].text.includes("<b>Paris</b>"));
+    // 13:30: both stations silent since 12:00 (a new, real alert): one digest.
+    now = T("13:30");
+    assert.equal(await h2.tick(), 1);
+    assert.ok(api2.sent[1].text.startsWith("<b>Settlement update · 2 alerts in 2 markets</b>") && api2.sent[1].text.includes("Station reports are running late"));
+    now = T("13:35");
+    assert.equal(await h2.tick(), 0, "never posted twice");
+    h2.stop();
+    // Without a state file a restart relies on the boot skip only (unchanged).
+    const api3 = fakeApi();
+    now = T("12:10");
+    assert.equal(await start({ now: () => now, reports: () => [reportAt(now)], api: api3 }).tick(), 2);
+    // A corrupt file is ignored, never fatal.
+    fs.writeFileSync(file, "{not json");
+    now = T("12:10");
+    assert.equal(await start({ now: () => now, reports: () => [reportAt(now)], api: fakeApi(), stateFile: file }).tick(), 2);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("day over: posted once per market (important, at once) with the final max and bracket; markets ending together share one message", async () => {
+  let now = T("23:00");
+  const ended = (ev = event()) => {
+    const d = S.describeEvent(ev)!;
+    const t = Date.parse("2026-12-20T00:20:00Z");
+    return S.settlementReport(d, S.stationInfo(d)!, { source: "aviationweather.gov METAR for EGLC", readings, fetchedAt: t }, t);
+  };
+  const lookups: string[] = [];
+  let listed = true;
+  const api = fakeApi();
+  const h = start({
+    now: () => now,
+    reports: () => (listed ? [reportAt(now), reportAt(now, event("Paris", "paris"))] : []),
+    api,
+    final: async (id: string) => {
+      lookups.push(id);
+      return ended(id.includes("paris") ? event("Paris", "paris") : event());
+    },
+  });
+  await h.tick(); // tracks both markets (their alerts are old: boot skip)
+  assert.equal(lookups.length, 0);
+  now = Date.parse("2026-12-20T00:05:00Z");
+  listed = false;
+  assert.equal(await h.tick(), 0, "within the grace after the day ends: no lookup yet");
+  assert.equal(lookups.length, 0);
+  now = Date.parse("2026-12-20T00:20:00Z");
+  assert.equal(await h.tick(), 1, "both markets in one message");
+  const t = api.sent.at(-1).text as string;
+  assert.ok(t.startsWith("<b>🏁 Day over · 2 markets</b>"), t);
+  assert.ok(t.includes("<b>London</b>") && t.includes("Final max 12°C · bracket 12°C"), t);
+  assert.equal(h.stats().finals, 2);
+  now = Date.parse("2026-12-20T00:30:00Z");
+  assert.equal(await h.tick(), 0, "never posted twice");
+  assert.equal(lookups.length, 2);
+  // One market alone: a full card.
+  const one = TG.formatFinal(ended());
+  assert.ok(one.startsWith("<b>London · Sat 19 Dec</b>\n🏁 Day over: final max 12°C"), one);
+  assert.ok(one.includes("Bracket     12°C") && one.includes("Station     EGLC"));
+  assert.ok(one.endsWith("<i>Free data: x402-weather-agent.onrender.com · Not financial advice</i>"));
+  // A failed lookup is retried on the next tick, not lost.
+  let fail = true;
+  now = T("23:00");
+  listed = true;
+  const api2 = fakeApi();
+  const h2 = start({ now: () => now, reports: () => (listed ? [reportAt(now)] : []), api: api2, final: async () => {
+    if (fail) throw new Error("upstream down");
+    return ended();
+  } });
+  await h2.tick();
+  listed = false;
+  now = Date.parse("2026-12-20T00:20:00Z");
+  assert.equal(await h2.tick(), 0);
+  fail = false;
+  now = Date.parse("2026-12-20T00:25:00Z");
+  assert.equal(await h2.tick(), 1);
+  assert.ok(api2.sent.at(-1).text.startsWith("<b>London · Sat 19 Dec</b>\n🏁 Day over"));
+});
+
+test("bot commands unchanged by the alert batching: /help, /cities, /city answer at once", async () => {
+  const now = T("12:30");
+  const api = fakeApi();
+  const h = start({ now: () => now, reports: () => [reportAt(now)], api });
+  const msg = (text: string) => ({ update_id: 1, message: { text, chat: { id: 7, type: "private" }, from: { id: 9, is_bot: false } } });
+  await h.handleUpdate(msg("/help"));
+  assert.equal(api.sent.at(-1).text, TG.helpText(CFG));
+  await h.handleUpdate(msg("/cities"));
+  assert.ok(api.sent.at(-1).text.includes("Cities with a market today (1)"));
+  await h.handleUpdate(msg("/city London"));
+  assert.ok(api.sent.at(-1).text.startsWith("<b>London · Sat 19 Dec</b>"));
+  assert.equal(h.stats().digests, 0);
 });
