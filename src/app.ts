@@ -345,6 +345,10 @@ export function createApp({ facilitator, basePayments = basePaymentsEnabled(), b
     body ? c.body(body, 200, { "content-type": type, "cache-control": "public, max-age=86400" }) : c.json({ error: "not found" }, 404);
   app.get("/logo.png", image(LOGO_PNG, "image/png"));
   app.get("/logo.svg", image(LOGO_SVG, "image/svg+xml"));
+  // Root favicon for browsers and x402 indexers (x402scan): the agent logo.
+  // The bytes are PNG, so the content type says so (browsers accept a PNG
+  // favicon at /favicon.ico).
+  app.get("/favicon.ico", image(LOGO_PNG, "image/png"));
   const info = () => ({
     service: "x402-weather-agent",
     network: baseOn ? BASE_NETWORK : NETWORK,

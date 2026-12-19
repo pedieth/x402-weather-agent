@@ -414,7 +414,22 @@ export const SETTLEMENT_ALERTS_SCHEMA = {
   },
 };
 
+// The x402-paid paths in the OpenAPI document. Every other path is free and
+// is marked "security": [] so indexers and probes (x402scan) skip it.
+export const OPENAPI_PAID_PATHS = ["/briefing", "/market-brief", "/signal/weather-markets", "/signal/{marketId}"];
+export const OPENAPI_CONTACT = { name: "pedieth", url: "https://github.com/pedieth/x402-weather-agent", email: "pedi.eth.dao@gmail.com" };
+
 export function openApi(origin: string, basePayments = false) {
+  const spec: any = openApiSpec(origin, basePayments);
+  spec.info.contact = { ...OPENAPI_CONTACT };
+  for (const [path, item] of Object.entries<any>(spec.paths)) {
+    if (OPENAPI_PAID_PATHS.includes(path)) continue;
+    for (const op of Object.values<any>(item)) if (op && typeof op === "object") op.security = [];
+  }
+  return spec;
+}
+
+function openApiSpec(origin: string, basePayments = false) {
   const free429 = { description: "Rate limited (30 requests a minute per client on free routes)" };
   return {
     openapi: "3.1.0",
