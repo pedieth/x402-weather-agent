@@ -88,3 +88,25 @@ test("client renderer escapes every value and drops unsafe links", () => {
   assert.ok(ok.includes("12°C") && ok.includes("11.5 °C") && ok.includes("12:00 GMT"));
   assert.equal(R.cents(0.004), "<1¢");
 });
+
+test("GET /app: Paid data links scroll to #paid in JS (Telegram webview ignores the hash), developer footer opens externally", async () => {
+  const html = await (await app().request("/app")).text();
+  assert.ok(html.includes('<section class="paid" id="paid">'));
+  assert.ok(html.includes(`closest('a[href="#paid"]')`) && html.includes('getElementById("paid")') && html.includes("scrollIntoView("));
+  const dev = 'Developer: <a class="ext" href="https://github.com/pedieth" target="_blank" rel="noopener">pedieth</a>';
+  assert.ok(html.includes(dev));
+  assert.ok(html.indexOf(dev) > html.indexOf("Not financial advice. Not affiliated with Polymarket."));
+});
+
+test("/ and /minipay link the Telegram alerts channel and bot in a new tab", async () => {
+  const { landingHtml } = await import("../src/landing.js");
+  const { miniPayHtml } = await import("../src/minipay-page.js");
+  const pages = [
+    landingHtml({ network: "eip155:42220", payTo: "0x0000000000000000000000000000000000000001", cities: ["NYC"], mainnet: true, baseUrl: "https://example.org" }),
+    miniPayHtml({ payTo: "0x0000000000000000000000000000000000000001", cities: ["NYC"] }),
+  ];
+  for (const h of pages) {
+    assert.ok(h.includes('<a href="https://t.me/WeatherMarketAlerts" target="_blank" rel="noopener">Alerts channel</a>'));
+    assert.ok(h.includes('<a href="https://t.me/WeatherMarketAlertsBot" target="_blank" rel="noopener">Bot (/city, /cities)</a>'));
+  }
+});
