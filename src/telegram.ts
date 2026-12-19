@@ -507,6 +507,7 @@ export function startTelegram(config: TelegramConfig | undefined = telegramConfi
   let offset = 0;
   let botUsername: string | null = null;
   let failing = false;
+  let conflict = false; // getUpdates answered 409 (another poller)
   const st: TelegramStats = { channel: config.channel, posts: 0, postedEvents: 0, postFailures: 0, rateLimited: 0, commands: 0, commandsRateLimited: 0, lastPostAt: null, startedAt: new Date(now()).toISOString() };
 
   const logErr = (what: string, e: any) => {
@@ -714,14 +715,24 @@ export function startTelegram(config: TelegramConfig | undefined = telegramConfi
     }
     try {
       const updates: any[] = await api("getUpdates", { offset, timeout: TELEGRAM_POLL_TIMEOUT_S, allowed_updates: ["message"] }, (TELEGRAM_POLL_TIMEOUT_S + 15) * 1000);
+      conflict = false;
       for (const u of Array.isArray(updates) ? updates : []) {
         if (Number.isInteger(u?.update_id) && u.update_id >= offset) offset = u.update_id + 1;
         await handleUpdate(u);
       }
     } catch (e: any) {
       if (!(e instanceof RateLimited)) {
-        logErr("getUpdates", e);
-        await sleep(/409/.test(String(e?.message)) ? 60_000 : 5_000);
+        if (/answered 409/.test(String(e?.message))) {
+          // Telegram allows one getUpdates poller per bot. During a deploy the
+          // old and new instance overlap for a few seconds and the old one gets
+          // 409; that is not a failure, so it is said plainly, once per streak.
+          if (!conflict) log("telegram: another instance is polling the bot (normal for a moment during a deploy); waiting 60 s");
+          conflict = true;
+          await sleep(60_000);
+        } else {
+          logErr("getUpdates", e);
+          await sleep(5_000);
+        }
       }
     }
   };
