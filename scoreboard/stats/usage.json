@@ -1,7 +1,7 @@
 {
  "version": 1,
  "since": "2026-12-15T11:52:36.151Z",
- "updatedAt": "2026-12-18T21:50:24.919Z",
+ "updatedAt": "2026-12-19T04:54:15.912Z",
  "closed": {
   "totals": {
    "mcp:initialize": 40,
@@ -37,24 +37,24 @@
   "bootId": "7343d397f586092a5599b80b",
   "bootedAt": "2026-12-15T15:01:27.084Z",
   "totals": {
-   "mcp:get_market_brief": 28,
+   "mcp:get_market_brief": 29,
    "mcp:get_settlement_history": 2,
    "mcp:get_settlement_status": 4,
    "mcp:get_weather": 7,
    "mcp:get_weather_briefing": 9,
-   "mcp:initialize": 1532,
+   "mcp:initialize": 1653,
    "mcp:list_temperature_markets": 3,
    "mcp:list-cities": 6,
-   "mcp:other": 251,
+   "mcp:other": 272,
    "mcp:sample-briefing": 1,
-   "mcp:tools/list": 1001,
-   "mcp:unknown_tool": 7,
+   "mcp:tools/list": 1075,
+   "mcp:unknown_tool": 8,
    "sample": 8,
    "settlement": 12,
    "settlement/cities": 12,
    "settlement/history": 8,
    "settlement/other": 64,
-   "settlement/today": 24,
+   "settlement/today": 25,
    "weather": 24
   },
   "days": {
@@ -122,11 +122,11 @@
      "mcp:get_market_brief": 7,
      "mcp:get_weather": 2,
      "mcp:get_weather_briefing": 2,
-     "mcp:initialize": 418,
+     "mcp:initialize": 450,
      "mcp:list_temperature_markets": 1,
      "mcp:list-cities": 1,
-     "mcp:other": 76,
-     "mcp:tools/list": 276,
+     "mcp:other": 79,
+     "mcp:tools/list": 297,
      "mcp:unknown_tool": 2,
      "sample": 2,
      "settlement": 4,
@@ -137,6 +137,17 @@
      "weather": 7
     },
     "uniqueClients": 7
+   },
+   "2026-12-19": {
+    "requests": {
+     "mcp:get_market_brief": 1,
+     "mcp:initialize": 89,
+     "mcp:other": 18,
+     "mcp:tools/list": 53,
+     "mcp:unknown_tool": 1,
+     "settlement/today": 1
+    },
+    "uniqueClients": 3
    }
   }
  }
