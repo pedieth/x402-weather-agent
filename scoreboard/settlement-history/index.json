@@ -1,6 +1,13 @@
 {
- "updatedAt": "2026-12-19T10:26:34.414Z",
+ "updatedAt": "2026-12-19T11:50:41.341Z",
  "dates": [
+  {
+   "date": "2026-12-19",
+   "count": 1,
+   "agree": 1,
+   "disagree": 0,
+   "noObservation": 0
+  },
   {
    "date": "2026-12-18",
    "count": 48,
@@ -406,8 +413,8 @@
    "city": "Wellington",
    "slug": "wellington",
    "station": "NZWN",
-   "count": 9,
-   "latest": "2026-12-18"
+   "count": 10,
+   "latest": "2026-12-19"
   },
   {
    "city": "Wuhan",
