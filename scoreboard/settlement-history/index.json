@@ -1,10 +1,10 @@
 {
- "updatedAt": "2026-12-19T16:54:20.575Z",
+ "updatedAt": "2026-12-19T21:09:01.421Z",
  "dates": [
   {
    "date": "2026-12-19",
-   "count": 16,
-   "agree": 16,
+   "count": 18,
+   "agree": 18,
    "disagree": 0,
    "noObservation": 0
   },
@@ -217,8 +217,8 @@
    "city": "Karachi",
    "slug": "karachi",
    "station": "OPKC",
-   "count": 9,
-   "latest": "2026-12-18"
+   "count": 10,
+   "latest": "2026-12-19"
   },
   {
    "city": "Kuala Lumpur",
@@ -245,8 +245,8 @@
    "city": "Lucknow",
    "slug": "lucknow",
    "station": "VILK",
-   "count": 9,
-   "latest": "2026-12-18"
+   "count": 10,
+   "latest": "2026-12-19"
   },
   {
    "city": "Madrid",

@@ -1,7 +1,7 @@
 {
  "version": 1,
  "since": "2026-12-15T11:52:36.151Z",
- "updatedAt": "2026-12-19T17:51:17.754Z",
+ "updatedAt": "2026-12-19T21:09:01.421Z",
  "closed": {
   "totals": {
    "mcp:get_market_brief": 34,
@@ -10,13 +10,13 @@
    "mcp:get_settlement_status": 6,
    "mcp:get_weather": 9,
    "mcp:get_weather_briefing": 10,
-   "mcp:initialize": 1823,
+   "mcp:initialize": 1837,
    "mcp:list_temperature_markets": 5,
    "mcp:list-cities": 11,
-   "mcp:other": 306,
+   "mcp:other": 310,
    "mcp:payment-info": 1,
    "mcp:sample-briefing": 2,
-   "mcp:tools/list": 1186,
+   "mcp:tools/list": 1196,
    "mcp:unknown_tool": 10,
    "sample": 11,
    "settlement": 18,
@@ -119,13 +119,13 @@
      "mcp:get_settlement_status": 2,
      "mcp:get_weather": 2,
      "mcp:get_weather_briefing": 1,
-     "mcp:initialize": 219,
+     "mcp:initialize": 233,
      "mcp:list_temperature_markets": 1,
      "mcp:list-cities": 5,
-     "mcp:other": 43,
+     "mcp:other": 47,
      "mcp:payment-info": 1,
      "mcp:sample-briefing": 1,
-     "mcp:tools/list": 142,
+     "mcp:tools/list": 152,
      "mcp:unknown_tool": 2,
      "sample": 2,
      "settlement": 5,
@@ -136,26 +136,38 @@
      "settlement/today": 5,
      "weather": 8
     },
-    "uniqueClients": 6
+    "uniqueClients": 9
    }
   }
  },
  "current": {
-  "bootId": "db46ca39d6c8f470d863ecfb",
-  "bootedAt": "2026-12-19T16:54:14.103Z",
+  "bootId": "75fc9e0012d18869c9e0ef45",
+  "bootedAt": "2026-12-19T20:56:20.393Z",
   "totals": {
-   "mcp:initialize": 14,
-   "mcp:other": 4,
-   "mcp:tools/list": 10
+   "mcp:get_market_brief": 1,
+   "mcp:initialize": 1,
+   "mcp:list-cities": 1,
+   "mcp:tools/list": 2,
+   "sample": 1,
+   "settlement": 1,
+   "settlement/cities": 2,
+   "settlement/today": 1,
+   "weather": 1
   },
   "days": {
    "2026-12-19": {
     "requests": {
-     "mcp:initialize": 14,
-     "mcp:other": 4,
-     "mcp:tools/list": 10
+     "mcp:get_market_brief": 1,
+     "mcp:initialize": 1,
+     "mcp:list-cities": 1,
+     "mcp:tools/list": 2,
+     "sample": 1,
+     "settlement": 1,
+     "settlement/cities": 2,
+     "settlement/today": 1,
+     "weather": 1
     },
-    "uniqueClients": 3
+    "uniqueClients": 2
    }
   }
  }
