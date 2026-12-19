@@ -1,11 +1,12 @@
 // Human-readable landing page served at GET / to browsers (Accept: text/html).
 // Agents and curl keep getting the JSON service info from the same route.
 // Self-contained: inline CSS, no external fonts, scripts or images.
+import { THEME_CSS, THEME_HEAD_SCRIPT, THEME_TOGGLE } from "./theme.js";
 
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
-export const PAGE_CSS = `:root{--bg:#0f1115;--card:#171a21;--line:#262b35;--text:#e8eaed;--muted:#9aa3b2;--accent:#35d07f;--accent2:#fcff52}
+export const PAGE_CSS = `:root{--bg:#0f1115;--card:#171a21;--line:#262b35;--text:#e8eaed;--muted:#9aa3b2;--accent:#35d07f;--accent2:#fcff52;--on-accent:#0b0d10;--pre-bg:#0b0d10;--pre-text:#cfd6e0;--warn-line:#5a4a12;--warn-bg:#1f1a0b;--warn-text:#f3dc8a;--err:#ff8a80;--toggle-bg:#171a21;--toggle-line:#262b35;--toggle-icon:#e8eaed}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
 main{max-width:880px;margin:0 auto;padding:56px 20px 56px}
@@ -19,7 +20,7 @@ a:hover{text-decoration:underline}
 .badge b{color:var(--accent)}
 .cta{display:flex;flex-wrap:wrap;gap:10px}
 .btn{display:inline-block;padding:10px 16px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--text);font-weight:600}
-.btn.primary{background:var(--accent);border-color:var(--accent);color:#0b0d10}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
 .proof{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:28px 0 8px}
 .proof .card{padding:16px}
@@ -34,10 +35,10 @@ th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vert
 th{color:var(--muted);font-weight:600}
 tr:last-child td{border-bottom:0}
 code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px}
-pre{background:#0b0d10;border:1px solid var(--line);border-radius:10px;padding:14px;overflow-x:auto;margin:0 0 12px;color:#cfd6e0}
+pre{background:var(--pre-bg);border:1px solid var(--line);border-radius:10px;padding:14px;overflow-x:auto;margin:0 0 12px;color:var(--pre-text)}
 .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;word-break:break-all}
 footer{margin-top:48px;color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:18px}
-`;
+${THEME_CSS}`;
 
 const CELOSCAN = "https://celoscan.io";
 const PROOF = [
@@ -60,10 +61,12 @@ export function landingHtml(opts: { network: string; payTo: string; cities: stri
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>x402 Weather Agent</title>
 <meta name="description" content="Free Polymarket temperature settlement checker and any-city weather for agents, plus paid briefings over x402 on Base and Celo.">
+${THEME_HEAD_SCRIPT}
 <style>
 ${PAGE_CSS}</style>
 </head>
 <body>
+${THEME_TOGGLE}
 <main>
 <h1>x402 Weather Agent</h1>
 <p>Weather and Polymarket temperature-market data for agents. Settlement facts for every market and weather for any city are free; briefings, market briefs and agent vs market probabilities are paid per request over x402, no account and no API key.</p>

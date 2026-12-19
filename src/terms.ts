@@ -1,6 +1,7 @@
 // Terms of service and support page served at GET /terms (free).
 // Keep the wording in sync with docs/TERMS.md.
 import { PAGE_CSS } from "./landing.js";
+import { THEME_HEAD_SCRIPT, THEME_TOGGLE } from "./theme.js";
 import { CITIES } from "./briefing.js";
 
 // Cities served from MET Norway (the Celsius ones), named from the city list so
@@ -19,6 +20,7 @@ export function termsHtml() {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Terms and support - x402 Weather Agent</title>
 <meta name="description" content="Terms of service, support and refunds for the x402 Weather Agent on Celo.">
+${THEME_HEAD_SCRIPT}
 <style>
 ${PAGE_CSS}
 ul{color:var(--muted);margin:0 0 12px;padding-left:22px}
@@ -26,6 +28,7 @@ li{margin:0 0 6px}
 </style>
 </head>
 <body>
+${THEME_TOGGLE}
 <main>
 <p><a href="/">x402 Weather Agent</a></p>
 <h1>Terms of service and support</h1>

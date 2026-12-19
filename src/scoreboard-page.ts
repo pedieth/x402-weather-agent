@@ -1,6 +1,7 @@
 // Public /scoreboard page: Weather Agent vs Market. Self-contained HTML, no
 // scripts, every value escaped.
 import { PAGE_CSS } from "./landing.js";
+import { THEME_HEAD_SCRIPT, THEME_TOGGLE } from "./theme.js";
 import type { ScoreboardRead } from "./scoreboard.js";
 import { yesterdayResult } from "./scoreboard.js";
 import { SIGNAL_DISCLAIMER } from "./signal.js";
@@ -42,9 +43,11 @@ export function scoreboardHtml(read: ScoreboardRead, now: number, prices: { all:
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Weather Agent vs Market: scoreboard</title>
 <meta name="description" content="The x402 Weather Agent's probabilities for Polymarket temperature markets against the market's, scored with the Brier score. Not financial advice. Not affiliated with Polymarket.">
-<style>${PAGE_CSS}.warn{border:1px solid #5a4a12;background:#1f1a0b;color:#f3dc8a;border-radius:10px;padding:12px 14px;font-size:14px;margin:0 0 18px}</style>
+${THEME_HEAD_SCRIPT}
+<style>${PAGE_CSS}.warn{border:1px solid var(--warn-line);background:var(--warn-bg);color:var(--warn-text);border-radius:10px;padding:12px 14px;font-size:14px;margin:0 0 18px}</style>
 </head>
 <body>
+${THEME_TOGGLE}
 <main>
 <p><a href="/">← x402 Weather Agent</a></p>
 <h1>Weather Agent vs Market</h1>
