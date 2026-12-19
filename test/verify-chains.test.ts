@@ -116,8 +116,8 @@ test("/status commit view: per-chain result with a URL-free error; null when the
   assert.equal(s.base!.status, "committed");
   assert.equal(s.celo!.status, "failed");
   assert.ok(!/SECRETKEY123/.test(JSON.stringify(s)), "no URL path or key");
-  assert.match(s.celo!.error!, /celo-mainnet\.example\.com/);
-  assert.match(s.celo!.error!, /fee exceeds session limit/);
+  // Exact string (not a substring or regex on a URL): the host is kept, its path and query cut.
+  assert.equal(s.celo!.error, "HTTP request failed. URL: https://celo-mainnet.example.com/… Details: fee exceeds session limit");
   assert.equal(s.celo!.at, "2026-12-18T13:00:00.000Z");
   C.setCommitJobStateForTest(null);
 });
