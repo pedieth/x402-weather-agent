@@ -42,7 +42,7 @@
 //
 // Not financial advice. Not affiliated with Polymarket.
 import { CITIES, localDate, UPSTREAM_TIMEOUT_MS, USER_AGENT, type Unit } from "./briefing.js";
-import { GAMMA_API, METAR_API, fetchMetarChunk, mapLimit, metarChunks, bracketsFromEvent, marketDegrees, routineReadings, type MarketBracket } from "./market.js";
+import { GAMMA_API, METAR_API, fetchMetarChunk, mapLimit, metarChunks, bracketsFromEvent, marketDegrees, routineReadings, unreadableOutcomes, type MarketBracket } from "./market.js";
 import { MARKET_CITIES, SETTLEMENT_STATIONS, stationFromRules, polymarketEventSlug } from "./stations.js";
 import { MODEL_V2_ID, loadCalibration, localHourOf, v2Probabilities, type Calibration, type HourlyPoint, type SourceInput } from "./model-v2.js";
 import { loadStationBias, stationBiasFor, type StationBiasTable } from "./station-bias.js";
@@ -569,6 +569,10 @@ export function signalForMarket(args: {
   if (now >= closesAt) return { skip: "local day already over (awaiting resolution)" };
   const brackets: MarketBracket[] = bracketsFromEvent(event);
   if (brackets.length < 2) return { skip: "market outcomes could not be read" };
+  // A ladder with outcomes this code cannot read would put the missing
+  // outcomes' probability on the ones it can (December 2026: "34°F to 35°F").
+  const unread = unreadableOutcomes(event);
+  if (unread.length) return { skip: `market outcomes could not all be read (${unread.slice(0, 3).join(", ").slice(0, 120)})` };
   const unit = brackets[0].unit;
   if (brackets.some((b) => b.unit !== unit)) return { skip: "mixed units in market outcomes" };
   const members = forecastMembers(sources, date, unit);

@@ -18,7 +18,7 @@
 // Not financial advice. Not affiliated with Polymarket.
 import { createHash } from "node:crypto";
 import { brierScore, round4, SIGNAL_DISCLAIMER, MODEL_ID, type MarketSignal } from "./signal.js";
-import { parseBracket } from "./market.js";
+import { parseBracket, unreadableOutcomes } from "./market.js";
 
 export const DATA_BRANCH = "scoreboard-data";
 export const RAW_BASE = `https://raw.githubusercontent.com/pedieth/x402-weather-agent/${DATA_BRANCH}/scoreboard`;
@@ -137,6 +137,9 @@ export function resolutionFromEvent(event: any, now: number): Resolution | undef
     const p = Number(prices[i >= 0 ? i : 0]);
     return Number.isFinite(p) ? p : null;
   };
+  // An outcome title this code cannot read: wait (never record a false
+  // "void" because the real winner was among the unread outcomes).
+  if (unreadableOutcomes(event).length) return undefined;
   const priced = markets.filter((m) => parseBracket(m?.groupItemTitle ?? "")).map((m) => ({ label: String(m.groupItemTitle), p: yes(m), closed: m?.closed === true }));
   if (!priced.length || priced.some((m) => m.p === null || !m.closed)) return undefined;
   const winners = priced.filter((m) => m.p! >= 0.99);

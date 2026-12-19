@@ -19,7 +19,7 @@
 // Caching: market list 3 min, METAR 5 min, HKO 5 min, whole reports 2 min.
 // Informational only, not financial advice. Not affiliated with Polymarket.
 import { localDate, UPSTREAM_TIMEOUT_MS, USER_AGENT, type Unit } from "./briefing.js";
-import { GAMMA_API, METAR_API, fetchMetarChunk, mapLimit, metarChunks, bracketsFromEvent, inBracket, marketDegrees, routineReadings, type MarketBracket, type RoutineReading } from "./market.js";
+import { GAMMA_API, METAR_API, fetchMetarChunk, mapLimit, metarChunks, bracketsFromEvent, unreadableOutcomes, inBracket, marketDegrees, routineReadings, type MarketBracket, type RoutineReading } from "./market.js";
 import { RESOLUTION_STATIONS, HKO_STATION, type ResolutionStation } from "./settlement-stations.js";
 import { SETTLEMENT_STATIONS } from "./stations.js";
 import { normalizeName, timezoneFor } from "./geo.js";
@@ -66,6 +66,8 @@ export interface MarketDescriptor {
   stationId: string | null; // ICAO, or "HKO"
   rules: SettlementRules;
   brackets: MarketBracket[];
+  // Outcome titles that could not be read as brackets (absent when none).
+  unreadableOutcomes?: string[];
 }
 
 export const MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
@@ -177,6 +179,7 @@ export function describeEvent(event: any): MarketDescriptor | undefined {
     stationId,
     rules,
     brackets,
+    ...(unreadableOutcomes(event).length ? { unreadableOutcomes: unreadableOutcomes(event).slice(0, 20) } : {}),
   };
 }
 
@@ -346,6 +349,7 @@ export function settlementReport(desc: MarketDescriptor, station: StationInfo | 
   if (obs?.fallback) risks.push({ code: "fallback_source", note: `Observations came from ${obs.source} because aviationweather.gov did not answer for this station; the market resolves on its own source.` });
   if (desc.rules.type === "wunderground") risks.push({ code: "wunderground_source", note: "This market resolves on Weather Underground's daily history (whole degrees), not on raw METAR. The METAR max here is a proxy and can differ by a degree." });
   if (desc.rules.conflictingStations?.length) risks.push({ code: "station_conflict", note: `The rules text names ${desc.rules.conflictingStations.join(", ")} but the resolution source reads ${desc.stationId}; observations here follow the resolution source.` });
+  if (desc.unreadableOutcomes?.length) risks.push({ code: "unreadable_outcomes", note: `Some outcome titles could not be read as brackets (${desc.unreadableOutcomes.slice(0, 3).join(", ")}); the bracket list is incomplete.` });
   if (desc.rules.type === "unknown") risks.push({ code: "unknown_rules", note: "The settlement rules could not be read; check the market page." });
   if (desc.closed === true) risks.push({ code: "market_closed", note: "The market is closed." });
   if (phase === "day_over" && desc.closed !== true) {

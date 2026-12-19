@@ -307,7 +307,7 @@ export const SETTLEMENT_REPORT_SCHEMA = {
     freshness: { type: "object", properties: { generatedAt: { type: "string" }, observationsFetchedAt: { type: ["string", "null"] }, lastObservationAgeMinutes: { type: ["integer", "null"] }, stale: { type: "boolean" } } },
     risks: {
       type: "array",
-      items: { type: "object", properties: { code: { type: "string", enum: ["rounding_edge", "whole_degree_reading", "observation_gap", "stale_observations", "no_observations", "hko_provisional", "rounding_unstated", "fallback_source", "wunderground_source", "station_conflict", "unknown_rules", "market_closed", "awaiting_resolution", "late_in_day", "station_changed", "favourite_ruled_out", "dead_bracket_priced"] }, note: { type: "string" } } },
+      items: { type: "object", properties: { code: { type: "string", enum: ["rounding_edge", "whole_degree_reading", "observation_gap", "stale_observations", "no_observations", "hko_provisional", "rounding_unstated", "fallback_source", "wunderground_source", "station_conflict", "unknown_rules", "market_closed", "awaiting_resolution", "late_in_day", "station_changed", "favourite_ruled_out", "dead_bracket_priced", "unreadable_outcomes"] }, note: { type: "string" } } },
     },
     market: { type: "object", properties: { active: { type: ["boolean", "null"] }, closed: { type: ["boolean", "null"] }, volume: { type: ["number", "null"] }, liquidity: { type: ["number", "null"] } } },
   },
