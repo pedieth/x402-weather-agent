@@ -1,10 +1,10 @@
 {
- "updatedAt": "2026-12-20T17:08:44.928Z",
+ "updatedAt": "2026-12-20T21:24:59.481Z",
  "dates": [
   {
    "date": "2026-12-20",
-   "count": 16,
-   "agree": 16,
+   "count": 17,
+   "agree": 17,
    "disagree": 0,
    "noObservation": 0
   },
@@ -217,8 +217,8 @@
    "city": "Jeddah",
    "slug": "jeddah",
    "station": "OEJN",
-   "count": 11,
-   "latest": "2026-12-19"
+   "count": 12,
+   "latest": "2026-12-20"
   },
   {
    "city": "Karachi",

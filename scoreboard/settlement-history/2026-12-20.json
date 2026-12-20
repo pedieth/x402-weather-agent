@@ -1,7 +1,7 @@
 {
  "date": "2026-12-20",
- "updatedAt": "2026-12-20T17:08:44.928Z",
- "count": 16,
+ "updatedAt": "2026-12-20T21:24:59.481Z",
+ "count": 17,
  "markets": [
   {
    "marketId": "highest-temperature-in-beijing-on-december-20-2026",
@@ -132,6 +132,34 @@
    "observedBracket": "10°C",
    "agreesWithWinner": true,
    "risks": []
+  },
+  {
+   "marketId": "highest-temperature-in-jeddah-on-december-20-2026",
+   "city": "Jeddah",
+   "citySlug": "jeddah",
+   "date": "2026-12-20",
+   "url": "https://polymarket.com/event/highest-temperature-in-jeddah-on-december-20-2026",
+   "settlementType": "metar",
+   "station": "OEJN",
+   "unit": "C",
+   "resolutionSource": "https://aviationweather.gov/api/data/metar?ids=OEJN&format=raw&date=2026-12-21T00:00:00Z&hours=30",
+   "winner": "33°C",
+   "resolution": "resolved",
+   "archivedAt": "2026-12-20T21:24:59.481Z",
+   "observed": {
+    "maxCelsius": 33,
+    "maxMarketValue": 33,
+    "maxAt": "2026-12-20T10:00:00.000Z",
+    "maxAtLocal": "2026-12-20T13:00",
+    "precision": "whole °C (body)",
+    "reportsCounted": 24,
+    "source": "Iowa Environmental Mesonet METAR archive (routine reports)"
+   },
+   "observedBracket": "33°C",
+   "agreesWithWinner": true,
+   "risks": [
+    "fallback_source"
+   ]
   },
   {
    "marketId": "highest-temperature-in-kuala-lumpur-on-december-20-2026",
