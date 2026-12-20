@@ -10,6 +10,8 @@
 //   GET /sample          -> free sample briefing for London (rate limited)
 //   GET /.well-known/x402 -> free, x402 discovery manifest for crawlers and indexes
 //   GET /.well-known/agent-card.json -> free, A2A-style agent card
+//   GET /.well-known/agent.json -> free, Open 402 agent.json v1.4 manifest (src/agent-json.ts)
+//   GET /api/manifest -> free, Entangle x402market manifest (src/agent-json.ts)
 //   GET /llms.txt        -> free, agent-readable service summary
 //   GET /openapi.json    -> free, OpenAPI schema
 //   GET /weather?city=   -> free, two-day weather for any city or lat/lon worldwide (rate limited)
@@ -25,6 +27,7 @@
 //   GET /minipay         -> free, Mini App page for the MiniPay wallet
 //   POST /minipay/briefing -> one briefing per verified $0.01 USDT/USDC transfer
 //   GET /buy             -> free, buy page for any browser wallet (pays the paid routes over x402)
+import { openAgentJson, entangleManifest, AGENT_JSON_PATH, ENTANGLE_MANIFEST_PATH } from "./agent-json.js";
 import { Hono } from "hono";
 import { paymentMiddleware, x402ResourceServer } from "@x402/hono";
 import { ExactEvmScheme } from "@x402/evm/exact/server";
@@ -389,6 +392,8 @@ export function createApp({ facilitator, basePayments = basePaymentsEnabled(), b
       "GET /sample": "free - sample London briefing, same shape as the paid briefing",
       "GET /.well-known/x402": "free - x402 discovery manifest (resources and payment requirements)",
       "GET /.well-known/agent-card.json": "free - A2A agent card",
+      "GET /.well-known/agent.json": "free - Open 402 agent.json capability manifest (spec v1.4: intents, prices, x402 networks)",
+      "GET /api/manifest": "free - x402market manifest (tools, paths, prices)",
       "GET /.well-known/agent-registration.json": "free - ERC-8004 registration file for agent 10170",
       "GET /llms.txt": "free - agent-readable service summary",
       "GET /openapi.json": "free - OpenAPI schema",
@@ -634,6 +639,10 @@ export function createApp({ facilitator, basePayments = basePaymentsEnabled(), b
   // it merges the discovery manifest with the exact accepts from the live 402.
   app.get("/.well-known/agent-card.json", (c) => c.json(agentCard(originOf(c), payTo, baseOn, telegram?.public)));
   app.get("/.well-known/agent-registration.json", (c) => c.json(registrationFile(CANONICAL_ORIGIN)));
+  // Open 402 agent.json: origin is always the canonical host (the spec wants the
+  // crawled domain), whatever host the request came in on.
+  app.get(AGENT_JSON_PATH, (c) => c.json(openAgentJson(payTo, baseOn), 200, { "cache-control": "public, max-age=3600", "access-control-allow-origin": "*" }));
+  app.get(ENTANGLE_MANIFEST_PATH, (c) => c.json(entangleManifest(baseOn), 200, { "cache-control": "public, max-age=3600", "access-control-allow-origin": "*" }));
   app.get("/.well-known/wever-router.json", (c) => {
     const proof = readWeverProof();
     if (!proof) return c.text("not found", 404);
