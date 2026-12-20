@@ -2,9 +2,35 @@
  "city": "Istanbul",
  "slug": "istanbul",
  "station": "LTFM",
- "updatedAt": "2026-12-18T21:50:24.919Z",
- "count": 10,
+ "updatedAt": "2026-12-20T04:43:18.164Z",
+ "count": 11,
  "markets": [
+  {
+   "marketId": "highest-temperature-in-istanbul-on-december-19-2026",
+   "city": "Istanbul",
+   "citySlug": "istanbul",
+   "date": "2026-12-19",
+   "url": "https://polymarket.com/event/highest-temperature-in-istanbul-on-december-19-2026",
+   "settlementType": "metar",
+   "station": "LTFM",
+   "unit": "C",
+   "resolutionSource": "https://aviationweather.gov/api/data/metar?ids=LTFM&format=raw&date=2026-12-20T00:00:00Z&hours=30",
+   "winner": "15°C",
+   "resolution": "resolved",
+   "archivedAt": "2026-12-20T04:43:18.164Z",
+   "observed": {
+    "maxCelsius": 15,
+    "maxMarketValue": 15,
+    "maxAt": "2026-12-19T11:50:00.000Z",
+    "maxAtLocal": "2026-12-19T14:50",
+    "precision": "whole °C (body)",
+    "reportsCounted": 48,
+    "source": "aviationweather.gov METAR for LTFM (routine reports, SPECI excluded)"
+   },
+   "observedBracket": "15°C",
+   "agreesWithWinner": true,
+   "risks": []
+  },
   {
    "marketId": "highest-temperature-in-istanbul-on-december-18-2026",
    "city": "Istanbul",

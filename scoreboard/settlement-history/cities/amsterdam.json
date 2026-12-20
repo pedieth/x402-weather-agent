@@ -2,9 +2,35 @@
  "city": "Amsterdam",
  "slug": "amsterdam",
  "station": "EHAM",
- "updatedAt": "2026-12-19T04:54:15.912Z",
- "count": 10,
+ "updatedAt": "2026-12-20T04:43:18.164Z",
+ "count": 11,
  "markets": [
+  {
+   "marketId": "highest-temperature-in-amsterdam-on-december-19-2026",
+   "city": "Amsterdam",
+   "citySlug": "amsterdam",
+   "date": "2026-12-19",
+   "url": "https://polymarket.com/event/highest-temperature-in-amsterdam-on-december-19-2026",
+   "settlementType": "metar",
+   "station": "EHAM",
+   "unit": "C",
+   "resolutionSource": "https://aviationweather.gov/api/data/metar?ids=EHAM&format=raw&date=2026-12-20T02:00:00Z&hours=30",
+   "winner": "10°C",
+   "resolution": "resolved",
+   "archivedAt": "2026-12-20T04:43:18.164Z",
+   "observed": {
+    "maxCelsius": 10,
+    "maxMarketValue": 10,
+    "maxAt": "2026-12-19T16:55:00.000Z",
+    "maxAtLocal": "2026-12-19T17:55",
+    "precision": "whole °C (body)",
+    "reportsCounted": 48,
+    "source": "aviationweather.gov METAR for EHAM (routine reports, SPECI excluded)"
+   },
+   "observedBracket": "10°C",
+   "agreesWithWinner": true,
+   "risks": []
+  },
   {
    "marketId": "highest-temperature-in-amsterdam-on-december-18-2026",
    "city": "Amsterdam",

@@ -1,10 +1,10 @@
 {
- "updatedAt": "2026-12-19T21:09:01.421Z",
+ "updatedAt": "2026-12-20T04:43:18.164Z",
  "dates": [
   {
    "date": "2026-12-19",
-   "count": 18,
-   "agree": 18,
+   "count": 34,
+   "agree": 34,
    "disagree": 0,
    "noObservation": 0
   },
@@ -84,15 +84,15 @@
    "city": "Amsterdam",
    "slug": "amsterdam",
    "station": "EHAM",
-   "count": 10,
-   "latest": "2026-12-18"
+   "count": 11,
+   "latest": "2026-12-19"
   },
   {
    "city": "Ankara",
    "slug": "ankara",
    "station": "LTAC",
-   "count": 10,
-   "latest": "2026-12-18"
+   "count": 11,
+   "latest": "2026-12-19"
   },
   {
    "city": "Atlanta",
@@ -119,8 +119,8 @@
    "city": "Buenos Aires",
    "slug": "buenos-aires",
    "station": "SAEZ",
-   "count": 10,
-   "latest": "2026-12-18"
+   "count": 11,
+   "latest": "2026-12-19"
   },
   {
    "city": "Busan",
@@ -133,8 +133,8 @@
    "city": "Cape Town",
    "slug": "cape-town",
    "station": "FACT",
-   "count": 10,
-   "latest": "2026-12-18"
+   "count": 11,
+   "latest": "2026-12-19"
   },
   {
    "city": "Chengdu",
@@ -182,8 +182,8 @@
    "city": "Helsinki",
    "slug": "helsinki",
    "station": "EFHK",
-   "count": 10,
-   "latest": "2026-12-18"
+   "count": 11,
+   "latest": "2026-12-19"
   },
   {
    "city": "Hong Kong",
@@ -203,15 +203,15 @@
    "city": "Istanbul",
    "slug": "istanbul",
    "station": "LTFM",
-   "count": 10,
-   "latest": "2026-12-18"
+   "count": 11,
+   "latest": "2026-12-19"
   },
   {
    "city": "Jeddah",
    "slug": "jeddah",
    "station": "OEJN",
-   "count": 10,
-   "latest": "2026-12-18"
+   "count": 11,
+   "latest": "2026-12-19"
   },
   {
    "city": "Karachi",
@@ -231,8 +231,8 @@
    "city": "London",
    "slug": "london",
    "station": "EGLC",
-   "count": 10,
-   "latest": "2026-12-18"
+   "count": 11,
+   "latest": "2026-12-19"
   },
   {
    "city": "Los Angeles",
@@ -252,8 +252,8 @@
    "city": "Madrid",
    "slug": "madrid",
    "station": "LEMD",
-   "count": 10,
-   "latest": "2026-12-18"
+   "count": 11,
+   "latest": "2026-12-19"
   },
   {
    "city": "Manila",
@@ -280,22 +280,22 @@
    "city": "Milan",
    "slug": "milan",
    "station": "LIMC",
-   "count": 10,
-   "latest": "2026-12-18"
+   "count": 11,
+   "latest": "2026-12-19"
   },
   {
    "city": "Moscow",
    "slug": "moscow",
    "station": "UUWW",
-   "count": 9,
-   "latest": "2026-12-18"
+   "count": 10,
+   "latest": "2026-12-19"
   },
   {
    "city": "Munich",
    "slug": "munich",
    "station": "EDDM",
-   "count": 10,
-   "latest": "2026-12-18"
+   "count": 11,
+   "latest": "2026-12-19"
   },
   {
    "city": "NYC",
@@ -315,8 +315,8 @@
    "city": "Paris",
    "slug": "paris",
    "station": "LFPB",
-   "count": 10,
-   "latest": "2026-12-18"
+   "count": 11,
+   "latest": "2026-12-19"
   },
   {
    "city": "Qingdao",
@@ -336,8 +336,8 @@
    "city": "Sao Paulo",
    "slug": "sao-paulo",
    "station": "SBGR",
-   "count": 10,
-   "latest": "2026-12-18"
+   "count": 11,
+   "latest": "2026-12-19"
   },
   {
    "city": "Seattle",
@@ -385,8 +385,8 @@
    "city": "Tel Aviv",
    "slug": "tel-aviv",
    "station": "LLBG",
-   "count": 10,
-   "latest": "2026-12-18"
+   "count": 11,
+   "latest": "2026-12-19"
   },
   {
    "city": "Tokyo",
@@ -406,8 +406,8 @@
    "city": "Warsaw",
    "slug": "warsaw",
    "station": "EPWA",
-   "count": 10,
-   "latest": "2026-12-18"
+   "count": 11,
+   "latest": "2026-12-19"
   },
   {
    "city": "Wellington",

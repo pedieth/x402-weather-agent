@@ -2,9 +2,35 @@
  "city": "Milan",
  "slug": "milan",
  "station": "LIMC",
- "updatedAt": "2026-12-19T04:54:15.912Z",
- "count": 10,
+ "updatedAt": "2026-12-20T04:43:18.164Z",
+ "count": 11,
  "markets": [
+  {
+   "marketId": "highest-temperature-in-milan-on-december-19-2026",
+   "city": "Milan",
+   "citySlug": "milan",
+   "date": "2026-12-19",
+   "url": "https://polymarket.com/event/highest-temperature-in-milan-on-december-19-2026",
+   "settlementType": "metar",
+   "station": "LIMC",
+   "unit": "C",
+   "resolutionSource": "https://aviationweather.gov/api/data/metar?ids=LIMC&format=raw&date=2026-12-20T02:00:00Z&hours=30",
+   "winner": "8°C",
+   "resolution": "resolved",
+   "archivedAt": "2026-12-20T04:43:18.164Z",
+   "observed": {
+    "maxCelsius": 8,
+    "maxMarketValue": 8,
+    "maxAt": "2026-12-19T12:20:00.000Z",
+    "maxAtLocal": "2026-12-19T13:20",
+    "precision": "whole °C (body)",
+    "reportsCounted": 48,
+    "source": "aviationweather.gov METAR for LIMC (routine reports, SPECI excluded)"
+   },
+   "observedBracket": "8°C",
+   "agreesWithWinner": true,
+   "risks": []
+  },
   {
    "marketId": "highest-temperature-in-milan-on-december-18-2026",
    "city": "Milan",
