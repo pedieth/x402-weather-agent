@@ -211,7 +211,7 @@ export function llmsTxt(origin: string, basePayments = false, telegram?: Telegra
     `- MCP endpoint: POST ${origin}/mcp (JSON-RPC). Free tools: get_settlement_status, get_settlement_alerts, get_settlement_history, list_temperature_markets, get_weather, list_cities, sample_briefing, payment_info (also under their original names list-cities, sample-briefing, payment-info). Paid tools: get_weather_briefing $0.01, get_market_brief $0.03.`,
     `- [ERC-8004 registration](${origin}${REGISTRATION_PATH}): agent 10170 on Celo.`,
     `- [Agent status](${origin}/status): wallet balances${basePayments ? " on Celo and Base" : ""}, ERC-8004 identity, session limits, daily job.`,
-    `- [x402 discovery manifest](${origin}/.well-known/x402), [agent card](${origin}/.well-known/agent-card.json), [OpenAPI](${origin}/openapi.json).`,
+    `- [x402 discovery manifest](${origin}/.well-known/x402), [agent card](${origin}/.well-known/agent-card.json), [agent.json](${origin}/.well-known/agent.json), [OpenAPI](${origin}/openapi.json).`,
     "- Data: Polymarket gamma API, aviationweather.gov METAR, Iowa Environmental Mesonet (fallback), Hong Kong Observatory open data, MET Norway (CC BY 4.0), US National Weather Service, GeoNames (CC BY 4.0).",
     "",
     "## Source",
