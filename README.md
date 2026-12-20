@@ -17,7 +17,7 @@ An agent that pays per request for weather data over [x402](https://x402.org) - 
 
 **Paid over x402** (USDC on Base first, or USDC or USDT on Celo): weather briefings for any city ($0.01), market briefs ($0.03) and agent vs market probabilities ($0.05 / $0.02). The agent's probabilities are experimental; a public [scoreboard](#weather-agent-vs-market) compares them with the market. Not financial advice.
 
-Built for Celo's Agents Open for Business hackathon (Nov 20 - Dec 7, 2026), Altana Smart Agentic Wallets track. Live on Celo mainnet.
+Live on Celo mainnet.
 
 Demo video: https://youtu.be/CAu6qM8U3js  
 Live demo: https://x402-weather-agent.onrender.com
