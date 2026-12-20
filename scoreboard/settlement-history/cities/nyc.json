@@ -2,9 +2,35 @@
  "city": "NYC",
  "slug": "nyc",
  "station": "KLGA",
- "updatedAt": "2026-12-19T10:26:34.414Z",
- "count": 10,
+ "updatedAt": "2026-12-20T11:56:44.063Z",
+ "count": 11,
  "markets": [
+  {
+   "marketId": "highest-temperature-in-nyc-on-december-19-2026",
+   "city": "NYC",
+   "citySlug": "nyc",
+   "date": "2026-12-19",
+   "url": "https://polymarket.com/event/highest-temperature-in-nyc-on-december-19-2026",
+   "settlementType": "metar",
+   "station": "KLGA",
+   "unit": "F",
+   "resolutionSource": "https://aviationweather.gov/api/data/metar?ids=KLGA&format=raw&date=2026-12-20T08:00:00Z&hours=30",
+   "winner": "40°F to 41°F",
+   "resolution": "resolved",
+   "archivedAt": "2026-12-20T11:56:44.063Z",
+   "observed": {
+    "maxCelsius": 5,
+    "maxMarketValue": 41,
+    "maxAt": "2026-12-19T05:51:00.000Z",
+    "maxAtLocal": "2026-12-19T00:51",
+    "precision": "tenths (T-group)",
+    "reportsCounted": 24,
+    "source": "aviationweather.gov METAR for KLGA (routine reports, SPECI excluded)"
+   },
+   "observedBracket": "40°F to 41°F",
+   "agreesWithWinner": true,
+   "risks": []
+  },
   {
    "marketId": "highest-temperature-in-nyc-on-december-18-2026",
    "city": "NYC",

@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updatedAt": "2026-12-20T04:43:18.164Z",
+ "updatedAt": "2026-12-20T11:56:44.063Z",
  "days": {
   "2026-12-18": {
    "commits": {
@@ -51,13 +51,49 @@
     "base": {
      "status": "already-committed",
      "tx": "0xc8233b9714387c8c69b55eff581bf4c532c7450a4d8219a1785ba81a611d8a45",
-     "at": "2026-12-20T04:12:04.257Z"
+     "at": "2026-12-20T05:40:14.881Z"
     },
     "celo": {
      "status": "already-committed",
-     "tx": "0xa8c00f50da6c1f5619edc2a5b019769a3b39872bf336020a535cfc8914b30471",
-     "at": "2026-12-20T04:12:04.257Z"
+     "at": "2026-12-20T05:40:14.881Z"
     }
+   }
+  },
+  "2026-12-20": {
+   "job": {
+    "status": "paid",
+    "at": "2026-12-20T06:04:38.796Z",
+    "tx": "0x9aa11f5ddfe5c1588ae45ebf9fbb4603e4d26876f251ca776dfba527dfbd5d47",
+    "block": 85845918,
+    "cities": 16,
+    "delivery": {
+     "status": "ok",
+     "checkedAt": "2026-12-20T06:04:36.746Z"
+    },
+    "purchases": [
+     {
+      "network": "celo",
+      "status": "paid",
+      "at": "2026-12-20T06:04:35.025Z",
+      "tx": "0xf9dd8e0b457d23f81077e7c68aca18f85651ae95dc75ab1fe1c4a3b69e2247b0",
+      "block": 85845914,
+      "delivery": {
+       "status": "ok",
+       "checkedAt": "2026-12-20T06:04:32.951Z"
+      }
+     },
+     {
+      "network": "base",
+      "status": "paid",
+      "at": "2026-12-20T06:04:38.796Z",
+      "tx": "0x9aa11f5ddfe5c1588ae45ebf9fbb4603e4d26876f251ca776dfba527dfbd5d47",
+      "block": 85845918,
+      "delivery": {
+       "status": "ok",
+       "checkedAt": "2026-12-20T06:04:36.746Z"
+      }
+     }
+    ]
    }
   }
  }
