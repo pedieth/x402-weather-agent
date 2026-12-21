@@ -2,9 +2,35 @@
  "city": "Guangzhou",
  "slug": "guangzhou",
  "station": "ZGGG",
- "updatedAt": "2026-12-20T17:08:44.928Z",
- "count": 11,
+ "updatedAt": "2026-12-21T21:49:35.937Z",
+ "count": 12,
  "markets": [
+  {
+   "marketId": "highest-temperature-in-guangzhou-on-december-21-2026",
+   "city": "Guangzhou",
+   "citySlug": "guangzhou",
+   "date": "2026-12-21",
+   "url": "https://polymarket.com/event/highest-temperature-in-guangzhou-on-december-21-2026",
+   "settlementType": "metar",
+   "station": "ZGGG",
+   "unit": "C",
+   "resolutionSource": "https://aviationweather.gov/api/data/metar?ids=ZGGG&format=raw&date=2026-12-21T19:00:00Z&hours=30",
+   "winner": "11°C",
+   "resolution": "resolved",
+   "archivedAt": "2026-12-21T21:49:35.937Z",
+   "observed": {
+    "maxCelsius": 11,
+    "maxMarketValue": 11,
+    "maxAt": "2026-12-21T06:30:00.000Z",
+    "maxAtLocal": "2026-12-21T14:30",
+    "precision": "whole °C (body)",
+    "reportsCounted": 48,
+    "source": "aviationweather.gov METAR for ZGGG (routine reports, SPECI excluded)"
+   },
+   "observedBracket": "11°C",
+   "agreesWithWinner": true,
+   "risks": []
+  },
   {
    "marketId": "highest-temperature-in-guangzhou-on-december-20-2026",
    "city": "Guangzhou",

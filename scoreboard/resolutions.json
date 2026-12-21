@@ -553,5 +553,15 @@
   "winner": "60°F to 61°F",
   "resolvedAt": "2026-12-21T14:53:48.561Z",
   "status": "resolved"
+ },
+ "highest-temperature-in-tokyo-on-december-21-2026": {
+  "winner": "6°C",
+  "resolvedAt": "2026-12-21T21:49:35.937Z",
+  "status": "resolved"
+ },
+ "highest-temperature-in-istanbul-on-december-21-2026": {
+  "winner": "17°C",
+  "resolvedAt": "2026-12-21T21:49:35.937Z",
+  "status": "resolved"
  }
 }
