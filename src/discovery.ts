@@ -614,7 +614,7 @@ export const MCP_TOOLS = [
   },
   {
     name: "get_weather",
-    description: "Free. Two-day weather for any city name or lat/lon worldwide: current temperature, today's and tomorrow's high and low, rain chance or expected rain. MET Norway, with the US National Weather Service first for US places.",
+    description: "Free. Two-day weather for any city name or lat/lon worldwide: current temperature, today's and tomorrow's high and low, rain chance or expected rain. MET Norway, with the US National Weather Service first for US places. Free and rate limited per client; use this by default. get_weather_briefing is the paid version of the same data for agents that pay per call.",
     inputSchema: {
       type: "object",
       properties: {
@@ -628,37 +628,58 @@ export const MCP_TOOLS = [
   },
   {
     name: "list_cities",
-    description: "Free. List the fixed example cities (briefings accept any city name) and the cities with a Polymarket temperature market brief.",
+    description: "Free. Returns the example city names for the weather tools (they accept any city name worldwide) and the cities get_market_brief covers. For cities with an active Polymarket temperature market and their settlement stations, use list_temperature_markets.",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
   },
   {
     name: "sample_briefing",
-    description: "Free. Get the sample London weather briefing, same shape as the paid briefing.",
+    description: "Free. Returns a sample weather briefing for London in exactly the JSON shape get_weather_briefing returns, so an agent can check the fields before paying. No wallet needed.",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
   },
   {
     name: "payment_info",
-    description: "Free. How to buy a briefing for a city over x402: endpoint, price, network and where payment goes.",
-    inputSchema: { type: "object", properties: { city: { type: "string", description: "City name, optional" } }, additionalProperties: false },
+    description: "Free, read-only. Returns how to buy a weather briefing for one city over plain HTTP x402 (outside MCP): the /briefing endpoint URL, price, network, accepted tokens and the payTo address, plus the free rate-limited /weather URL for the same data. It pays nothing; to pay inside MCP, call get_weather_briefing.",
+    inputSchema: { type: "object", properties: { city: { type: "string", description: "City name for the endpoint URL, optional (default NYC)" } }, additionalProperties: false },
   },
   // Original hyphenated names, kept so existing clients keep working. Same
   // tools as the snake_case names above.
   {
     name: "list-cities",
-    description: "List the fixed example cities (briefings now accept any city name) and the cities with a Polymarket temperature market brief. Same as list_cities.",
+    description: "Deprecated alias of list_cities, kept so older clients keep working; returns exactly the same result. New clients should call list_cities.",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
   },
   {
     name: "sample-briefing",
-    description: "Get the free sample London weather briefing, same shape as the paid briefing. Same as sample_briefing.",
+    description: "Deprecated alias of sample_briefing, kept so older clients keep working; returns exactly the same result. New clients should call sample_briefing.",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
   },
   {
     name: "payment-info",
-    description: "How to buy a briefing for a city over x402: endpoint, price, network and where payment goes. Same as payment_info.",
+    description: "Deprecated alias of payment_info, kept so older clients keep working; returns exactly the same result. New clients should call payment_info.",
     inputSchema: { type: "object", properties: { city: { type: "string", description: "City name, optional" } }, additionalProperties: false },
   },
 ];
+
+// MCP tool annotations (spec 2025-03-26+): every free tool only reads public
+// data, never changes anything, and can be called again safely. Additive: clients
+// that do not know annotations ignore them.
+const TOOL_TITLES: Record<string, string> = {
+  get_settlement_status: "Polymarket temperature settlement status",
+  get_settlement_alerts: "Settlement alerts since a time",
+  get_settlement_history: "Resolved temperature markets archive",
+  list_temperature_markets: "Active Polymarket temperature markets",
+  get_weather: "Two-day weather for any city (free)",
+  list_cities: "Example cities and market brief cities",
+  sample_briefing: "Sample weather briefing (London)",
+  payment_info: "How to pay for a briefing over HTTP x402",
+  "list-cities": "list_cities (deprecated alias)",
+  "sample-briefing": "sample_briefing (deprecated alias)",
+  "payment-info": "payment_info (deprecated alias)",
+};
+for (const t of MCP_TOOLS as any[]) {
+  t.title = TOOL_TITLES[t.name];
+  t.annotations = { title: TOOL_TITLES[t.name], readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true };
+}
 
 // snake_case name -> the original hyphenated tool it answers as.
 export const MCP_TOOL_ALIASES: Readonly<Record<string, string>> = { list_cities: "list-cities", sample_briefing: "sample-briefing", payment_info: "payment-info" };

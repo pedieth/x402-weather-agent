@@ -2,6 +2,13 @@
 
 Additive only: every existing route, field, MCP tool name, price and payTo is unchanged. No wallet actions; nothing here signs or sends a transaction.
 
+## MCP directories: attribution, Glama, tool metadata
+
+- **Per-directory attribution** (`src/attribution.ts`, `GET /stats/sources`, an `attribution` block in every `/stats` summary): each directory gets its own link, `/mcp?ref=<tag>` for MCP clients and `/?ref=<tag>` for people. Counted per UTC day: MCP `initialize` and `tools/call` by ref (`direct` without one, `_other` for unknown tags), landing visits by ref, User-Agent family and MCP `clientInfo.name` on initialize (at most 15 names, the rest `_other`), and the Referer host mapped to a directory. Only bucket names are kept; no IP, full User-Agent, Referer URL or path is stored or logged. These keys are not added to `requests` or `byRoute`, so every existing `/stats` number is unchanged. Persisted with the other counters by the scoreboard job. One log line per tagged MCP initialize (`mcp initialize ref:mcp:glama ua:claude ...`). Tests: `test/attribution.test.ts`.
+- **Glama**: `GET /.well-known/glama.json` serves the connector claim token from `GLAMA_CLAIM_TOKEN` (404 until it is set); a `Dockerfile` runs the stdio MCP server (`src/mcp.ts`) for directories that build from source; `glama.json` already names maintainer `pedieth`.
+- **MCP tool metadata**: free tools carry `title` and read-only `annotations`; paid tools too (not idempotent, since each call pays). Descriptions say when to use which (`get_weather` free by default, `get_weather_briefing` paid), and the hyphenated names say they are deprecated aliases. All tool names, inputs and results are unchanged; the aliases are still listed and answer the same.
+- **README**: install snippets for the hosted endpoint (Claude Code, Cursor, VS Code, Claude Desktop via `mcp-remote`) and the per-directory link table.
+
 ## x402scan polish
 
 - **`GET /favicon.ico`** at the root serves the agent logo (`assets/logo.png`, `content-type: image/png`), free. **`/openapi.json`** adds `info.contact` (`pedieth`, the GitHub repo, `pedi.eth.dao@gmail.com`) and marks every free path `"security": []` so indexers and probes skip them; the paid paths (`/briefing`, `/market-brief`, `/signal/weather-markets`, `/signal/{marketId}`) are unchanged. Tests: `test/x402scan-polish.test.ts`.
