@@ -674,6 +674,13 @@ export function createApp({ facilitator, basePayments = basePaymentsEnabled(), b
   // it merges the discovery manifest with the exact accepts from the live 402.
   app.get("/.well-known/agent-card.json", (c) => c.json(agentCard(originOf(c), payTo, baseOn, telegram?.public)));
   app.get("/.well-known/agent-registration.json", (c) => c.json(registrationFile(CANONICAL_ORIGIN)));
+  // Agent Tools (agent-tools.cloud) whole-host claim: the token from its claim
+  // flow, served as plain text once AGENT_TOOLS_VERIFY is set (404 until then).
+  app.get("/.well-known/agent-tools-verify.txt", (c) => {
+    const tok = String(process.env.AGENT_TOOLS_VERIFY ?? "").trim();
+    if (!/^[A-Za-z0-9._:-]{8,200}$/.test(tok)) return c.text("not found", 404);
+    return c.text(tok, 200, { "cache-control": "no-store" });
+  });
   // Glama connector ownership (https://glama.ai/mcp/schemas/connector.json).
   // Off until the owner copies the claim token from Glama's claim panel into
   // GLAMA_CLAIM_TOKEN on Render (comma-separated for several). The token is

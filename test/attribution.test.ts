@@ -150,3 +150,18 @@ test("free MCP tools carry read-only annotations; aliases say they are deprecate
     assert.match(t.description, /^Deprecated alias of [a-z_]+/);
   }
 });
+
+test("Agent Tools claim file: 404 until AGENT_TOOLS_VERIFY is set, then the token as text", async () => {
+  const { app } = setup();
+  const prev = process.env.AGENT_TOOLS_VERIFY;
+  delete process.env.AGENT_TOOLS_VERIFY;
+  assert.equal((await app.request("https://example.com/.well-known/agent-tools-verify.txt")).status, 404);
+  process.env.AGENT_TOOLS_VERIFY = "bad token with spaces";
+  assert.equal((await app.request("https://example.com/.well-known/agent-tools-verify.txt")).status, 404);
+  process.env.AGENT_TOOLS_VERIFY = "atc_abc123DEF456";
+  const res = await app.request("https://example.com/.well-known/agent-tools-verify.txt");
+  assert.equal(res.status, 200);
+  assert.equal(await res.text(), "atc_abc123DEF456");
+  if (prev === undefined) delete process.env.AGENT_TOOLS_VERIFY;
+  else process.env.AGENT_TOOLS_VERIFY = prev;
+});
