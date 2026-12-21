@@ -2,9 +2,35 @@
  "city": "Cape Town",
  "slug": "cape-town",
  "station": "FACT",
- "updatedAt": "2026-12-20T04:43:18.164Z",
- "count": 11,
+ "updatedAt": "2026-12-21T05:14:22.357Z",
+ "count": 12,
  "markets": [
+  {
+   "marketId": "highest-temperature-in-cape-town-on-december-20-2026",
+   "city": "Cape Town",
+   "citySlug": "cape-town",
+   "date": "2026-12-20",
+   "url": "https://polymarket.com/event/highest-temperature-in-cape-town-on-december-20-2026",
+   "settlementType": "metar",
+   "station": "FACT",
+   "unit": "C",
+   "resolutionSource": "https://aviationweather.gov/api/data/metar?ids=FACT&format=raw&date=2026-12-21T01:00:00Z&hours=30",
+   "winner": "26°C",
+   "resolution": "resolved",
+   "archivedAt": "2026-12-21T05:14:22.357Z",
+   "observed": {
+    "maxCelsius": 26,
+    "maxMarketValue": 26,
+    "maxAt": "2026-12-20T11:00:00.000Z",
+    "maxAtLocal": "2026-12-20T13:00",
+    "precision": "whole °C (body)",
+    "reportsCounted": 24,
+    "source": "aviationweather.gov METAR for FACT (routine reports, SPECI excluded)"
+   },
+   "observedBracket": "26°C",
+   "agreesWithWinner": true,
+   "risks": []
+  },
   {
    "marketId": "highest-temperature-in-cape-town-on-december-19-2026",
    "city": "Cape Town",

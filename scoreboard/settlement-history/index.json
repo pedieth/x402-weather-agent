@@ -1,26 +1,26 @@
 {
- "updatedAt": "2026-12-20T21:24:59.481Z",
+ "updatedAt": "2026-12-21T05:14:22.357Z",
  "dates": [
   {
    "date": "2026-12-20",
-   "count": 17,
-   "agree": 17,
+   "count": 35,
+   "agree": 34,
    "disagree": 0,
-   "noObservation": 0
+   "noObservation": 1
   },
   {
    "date": "2026-12-19",
-   "count": 48,
+   "count": 49,
    "agree": 48,
    "disagree": 0,
-   "noObservation": 0
+   "noObservation": 1
   },
   {
    "date": "2026-12-18",
-   "count": 48,
+   "count": 49,
    "agree": 48,
    "disagree": 0,
-   "noObservation": 0
+   "noObservation": 1
   },
   {
    "date": "2026-12-17",
@@ -91,15 +91,15 @@
    "city": "Amsterdam",
    "slug": "amsterdam",
    "station": "EHAM",
-   "count": 11,
-   "latest": "2026-12-19"
+   "count": 12,
+   "latest": "2026-12-20"
   },
   {
    "city": "Ankara",
    "slug": "ankara",
    "station": "LTAC",
-   "count": 11,
-   "latest": "2026-12-19"
+   "count": 12,
+   "latest": "2026-12-20"
   },
   {
    "city": "Atlanta",
@@ -126,8 +126,8 @@
    "city": "Buenos Aires",
    "slug": "buenos-aires",
    "station": "SAEZ",
-   "count": 11,
-   "latest": "2026-12-19"
+   "count": 12,
+   "latest": "2026-12-20"
   },
   {
    "city": "Busan",
@@ -140,8 +140,8 @@
    "city": "Cape Town",
    "slug": "cape-town",
    "station": "FACT",
-   "count": 11,
-   "latest": "2026-12-19"
+   "count": 12,
+   "latest": "2026-12-20"
   },
   {
    "city": "Chengdu",
@@ -189,15 +189,15 @@
    "city": "Helsinki",
    "slug": "helsinki",
    "station": "EFHK",
-   "count": 11,
-   "latest": "2026-12-19"
+   "count": 12,
+   "latest": "2026-12-20"
   },
   {
    "city": "Hong Kong",
    "slug": "hong-kong",
    "station": "HKO",
-   "count": 9,
-   "latest": "2026-12-17"
+   "count": 12,
+   "latest": "2026-12-20"
   },
   {
    "city": "Houston",
@@ -210,8 +210,8 @@
    "city": "Istanbul",
    "slug": "istanbul",
    "station": "LTFM",
-   "count": 11,
-   "latest": "2026-12-19"
+   "count": 12,
+   "latest": "2026-12-20"
   },
   {
    "city": "Jeddah",
@@ -224,8 +224,8 @@
    "city": "Karachi",
    "slug": "karachi",
    "station": "OPKC",
-   "count": 10,
-   "latest": "2026-12-19"
+   "count": 11,
+   "latest": "2026-12-20"
   },
   {
    "city": "Kuala Lumpur",
@@ -238,8 +238,8 @@
    "city": "London",
    "slug": "london",
    "station": "EGLC",
-   "count": 11,
-   "latest": "2026-12-19"
+   "count": 12,
+   "latest": "2026-12-20"
   },
   {
    "city": "Los Angeles",
@@ -252,15 +252,15 @@
    "city": "Lucknow",
    "slug": "lucknow",
    "station": "VILK",
-   "count": 10,
-   "latest": "2026-12-19"
+   "count": 11,
+   "latest": "2026-12-20"
   },
   {
    "city": "Madrid",
    "slug": "madrid",
    "station": "LEMD",
-   "count": 11,
-   "latest": "2026-12-19"
+   "count": 12,
+   "latest": "2026-12-20"
   },
   {
    "city": "Manila",
@@ -287,22 +287,22 @@
    "city": "Milan",
    "slug": "milan",
    "station": "LIMC",
-   "count": 11,
-   "latest": "2026-12-19"
+   "count": 12,
+   "latest": "2026-12-20"
   },
   {
    "city": "Moscow",
    "slug": "moscow",
    "station": "UUWW",
-   "count": 10,
-   "latest": "2026-12-19"
+   "count": 11,
+   "latest": "2026-12-20"
   },
   {
    "city": "Munich",
    "slug": "munich",
    "station": "EDDM",
-   "count": 11,
-   "latest": "2026-12-19"
+   "count": 12,
+   "latest": "2026-12-20"
   },
   {
    "city": "NYC",
@@ -322,8 +322,8 @@
    "city": "Paris",
    "slug": "paris",
    "station": "LFPB",
-   "count": 11,
-   "latest": "2026-12-19"
+   "count": 12,
+   "latest": "2026-12-20"
   },
   {
    "city": "Qingdao",
@@ -343,8 +343,8 @@
    "city": "Sao Paulo",
    "slug": "sao-paulo",
    "station": "SBGR",
-   "count": 11,
-   "latest": "2026-12-19"
+   "count": 12,
+   "latest": "2026-12-20"
   },
   {
    "city": "Seattle",
@@ -392,8 +392,8 @@
    "city": "Tel Aviv",
    "slug": "tel-aviv",
    "station": "LLBG",
-   "count": 11,
-   "latest": "2026-12-19"
+   "count": 12,
+   "latest": "2026-12-20"
   },
   {
    "city": "Tokyo",
@@ -413,8 +413,8 @@
    "city": "Warsaw",
    "slug": "warsaw",
    "station": "EPWA",
-   "count": 11,
-   "latest": "2026-12-19"
+   "count": 12,
+   "latest": "2026-12-20"
   },
   {
    "city": "Wellington",
