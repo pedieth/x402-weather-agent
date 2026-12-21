@@ -150,6 +150,70 @@ const paid = new x402MCPClient(mcp, payments, { autoPayment: true, onPaymentRequ
 const result = await paid.callTool("get_market_brief", { city: "NYC" });
 ```
 
+## Connect the hosted MCP server
+
+The hosted endpoint needs no install, no key and no wallet for its free tools: `https://x402-weather-agent.onrender.com/mcp` (Streamable HTTP). The free Render instance can take up to a minute to wake on the first call.
+
+Claude Code:
+
+```bash
+claude mcp add --transport http x402-weather https://x402-weather-agent.onrender.com/mcp?ref=readme
+```
+
+Cursor (`.cursor/mcp.json`), Windsurf and other clients that take a URL:
+
+```json
+{
+  "mcpServers": {
+    "x402-weather": { "url": "https://x402-weather-agent.onrender.com/mcp?ref=readme" }
+  }
+}
+```
+
+VS Code (`.vscode/mcp.json`):
+
+```json
+{
+  "servers": {
+    "x402-weather": { "type": "http", "url": "https://x402-weather-agent.onrender.com/mcp?ref=readme" }
+  }
+}
+```
+
+Claude Desktop (and any client that only runs local commands), through `mcp-remote`:
+
+```json
+{
+  "mcpServers": {
+    "x402-weather": { "command": "npx", "args": ["-y", "mcp-remote", "https://x402-weather-agent.onrender.com/mcp?ref=readme"] }
+  }
+}
+```
+
+Paid tools (`get_weather_briefing`, `get_market_brief`) need an x402 MCP client; see [Paid MCP tools](#paid-mcp-tools-on-the-hosted-endpoint).
+
+### Directory links and attribution
+
+Each MCP directory gets its own tagged link, so `GET /stats/sources` can show what each listing actually sends: MCP handshakes and tool calls by tag, landing visits by tag, the User-Agent family and MCP client name on each handshake, and the Referer site mapped to a directory. No IPs, full User-Agents or Referer URLs are kept ([src/attribution.ts](src/attribution.ts)).
+
+| Directory | MCP URL | Web link |
+|---|---|---|
+| Glama | `https://x402-weather-agent.onrender.com/mcp?ref=glama` | `https://x402-weather-agent.onrender.com/?ref=glama` |
+| The MCP Index | `.../mcp?ref=mcpindex` | `/?ref=mcpindex` |
+| Open 402 | `.../mcp?ref=open402` | `/?ref=open402` |
+| MCP.Directory | `.../mcp?ref=mcpdirectory` | `/?ref=mcpdirectory` |
+| Smithery | `.../mcp?ref=smithery` | `/?ref=smithery` |
+| mcp.so | `.../mcp?ref=mcpso` | `/?ref=mcpso` |
+| mcpservers.org | `.../mcp?ref=mcpservers` | `/?ref=mcpservers` |
+| PulseMCP | `.../mcp?ref=pulsemcp` | `/?ref=pulsemcp` |
+| awesome-mcp-servers | `.../mcp?ref=awesome` | `/?ref=awesome` |
+| x402scan | `.../mcp?ref=x402scan` | `/?ref=x402scan` |
+| PayAPI Market | `.../mcp?ref=payapi` | `/?ref=payapi` |
+
+The MCP Registry entry keeps the plain `/mcp` URL (directories that import it count as `direct`). Any other tag counts as `_other`.
+
+Glama connector ownership: set `GLAMA_CLAIM_TOKEN` on the service to the token from Glama's claim panel and `/.well-known/glama.json` serves it (off and 404 until set). The repository's [`glama.json`](glama.json) names the GitHub maintainer, and the [`Dockerfile`](Dockerfile) runs the stdio server below for directories that build from source.
+
 ## Use it from an MCP client
 
 `src/mcp.ts` is a small MCP server (stdio) for Claude Desktop, Cursor or any MCP client. It has two tools:
@@ -213,6 +277,7 @@ Base URL: https://x402-weather-agent.onrender.com (Celo mainnet, `eip155:42220`)
 | `GET /settlement/alerts?since=` | free, 30/min | Settlement alerts since a time: brackets newly ruled out, rounding edge, stale or missing reports, last hour of the local day; stateless ([docs](docs/FREE-ROUTES.md#settlement-alerts)) |
 | `GET /settlement/history` | free, 30/min | Settlement archive: `?date=`, `?city=`, both, or neither for the index ([docs](docs/FREE-ROUTES.md#settlement-archive)) |
 | `GET /stats` | free | Usage counts per free route and MCP tool, 429s, distinct clients per day; no IPs stored ([docs](docs/FREE-ROUTES.md#usage-stats)) |
+| `GET /stats/sources` | free | Per-directory attribution from `?ref=<tag>` links: MCP handshakes and tool calls by tag, landing visits, User-Agent family, MCP client name, Referer directory; no IPs stored ([links](#directory-links-and-attribution)) |
 | `GET /weather?city=Lagos` | free, 30/min | Two-day weather for any city name or `?lat=&lon=` worldwide, `?unit=C\|F` |
 | `GET /sample` | free | Sample London briefing, same JSON shape as the paid briefing |
 | `GET /terms` | free | Terms of service, support and refunds (HTML) |

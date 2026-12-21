@@ -18,6 +18,7 @@
 //   GET /settlement?city=&date= -> free, settlement facts for one Polymarket temperature market (rate limited)
 //   GET /settlement/today -> free, the same for every market whose local day is today
 //   GET /settlement/cities -> free, every city with an active temperature market
+//   GET /stats/sources   -> free, per-directory attribution (?ref=<tag> on /mcp and /), no IPs
 //   POST /mcp            -> free, MCP JSON-RPC endpoint: free tools plus x402-paid tools (rate limited)
 //   GET /briefing?city=  -> x402-paid, $0.01 USDC on Base (BASE_PAYMENTS), or USDC or USDT on Celo
 //   GET /market-brief?city= -> x402-paid, $0.03 USDC on Base (BASE_PAYMENTS), or USDC or USDT
@@ -60,6 +61,7 @@ import { readScoreboard, yesterdayResult, type ScoreboardRead } from "./scoreboa
 import { scoreboardHtml } from "./scoreboard-page.js";
 import { readOnchainCommit, verifyDay } from "./commit.js";
 import { unknownToolKey, UsageStats } from "./usage.js";
+import { directoryLinks, mcpAttributionKeys, REF_TAGS, webAttributionKeys } from "./attribution.js";
 import type { TelegramPublic, TelegramStats } from "./telegram.js";
 import { miniAppData, miniAppHtml } from "./mini-app.js";
 import { createHistoryReader, HistoryNotFound, type HistoryQuery } from "./settlement-archive.js";
@@ -324,6 +326,18 @@ export interface AppOptions {
   telegram?: { public?: TelegramPublic; stats?: () => TelegramStats };
 }
 
+// /.well-known/glama.json for the Glama connector claim, from GLAMA_CLAIM_TOKEN.
+// Only well-formed tokens are served; anything else means the route is off.
+export function glamaConnectorClaim(raw: string | undefined): { $schema: string; claim: string | string[] } | null {
+  const tokens = String(raw ?? "")
+    .split(",")
+    .map((t) => t.trim())
+    .filter((t) => /^glama_claim_[A-Za-z0-9_-]{32}$/.test(t))
+    .slice(0, 20);
+  if (!tokens.length) return null;
+  return { $schema: "https://glama.ai/mcp/schemas/connector.json", claim: tokens.length === 1 ? tokens[0] : [...new Set(tokens)] };
+}
+
 // MCP calls are counted per tool name; only names the server knows become keys.
 const KNOWN_MCP_TOOLS = new Set<string>([...ALL_MCP_TOOL_NAMES, ...PAID_MCP_TOOLS.map((t) => t.name)]);
 export function mcpUsageKey(body: any): string {
@@ -384,6 +398,7 @@ export function createApp({ facilitator, basePayments = basePaymentsEnabled(), b
       "GET /settlement/history?city=London&date=YYYY-MM-DD": "free - archive of resolved markets, recorded once a day: the bracket Polymarket resolved and the station's max for that local day, and whether they agree (?date for a whole day, ?city for one city, both for one market, neither for the index)",
       "GET /app": "free - mobile page (Telegram Mini App) with today's markets: station, observed max, hours left, favourite, live and ruled-out brackets, risks",
       "GET /stats": "free - request counts per free route and MCP tool, 429s and distinct clients per day (no IPs stored)",
+      "GET /stats/sources": "free - per-directory attribution: MCP initialize and tool calls by ?ref= tag, landing visits by ref, User-Agent family, MCP client name and Referer directory (no IPs stored)",
       "GET /weather?city=Lagos": "free - two-day weather for any city or ?lat=&lon= worldwide (rate limited, 30 a minute)",
       "GET /health": "free - liveness",
       "GET /terms": "free - terms of service, support and refunds",
@@ -516,6 +531,26 @@ export function createApp({ facilitator, basePayments = basePaymentsEnabled(), b
     const s: any = await usage.stats();
     return c.json((telegram?.stats ? { ...s, telegram: telegram.stats() } : s) as any, 200, { "cache-control": "public, max-age=60" });
   });
+  // Per-directory attribution only (src/attribution.ts): which listing sends
+  // MCP handshakes, tool calls and visitors. Read-only, no IPs.
+  app.use("/stats/sources", async (c, next) => (limited(c) ? c.json({ error: "rate limited, try again in a minute" }, 429) : next()));
+  app.get("/stats/sources", async (c) => {
+    const s: any = await usage.stats();
+    return c.json(
+      {
+        service: "x402-weather-agent",
+        generatedAt: s.generatedAt,
+        since: s.since,
+        totals: s.totals.attribution,
+        days: s.days.map((d: any) => ({ date: d.date, ...d.attribution })),
+        links: directoryLinks(CANONICAL_ORIGIN),
+        howTo: "Give each directory its own link: MCP clients use /mcp?ref=<tag>, people use /?ref=<tag>. Known tags: " + REF_TAGS.join(", ") + ". Anything else counts as _other; no ref counts as direct. Listings imported from the MCP Registry use the plain /mcp URL, so they show as direct; userAgents, clients and referers help tell them apart.",
+        privacy: s.privacy,
+      },
+      200,
+      { "cache-control": "public, max-age=60" },
+    );
+  });
 
   app.get("/sample", async (c) => {
     try {
@@ -639,6 +674,22 @@ export function createApp({ facilitator, basePayments = basePaymentsEnabled(), b
   // it merges the discovery manifest with the exact accepts from the live 402.
   app.get("/.well-known/agent-card.json", (c) => c.json(agentCard(originOf(c), payTo, baseOn, telegram?.public)));
   app.get("/.well-known/agent-registration.json", (c) => c.json(registrationFile(CANONICAL_ORIGIN)));
+  // Agent Tools (agent-tools.cloud) whole-host claim: the token from its claim
+  // flow, served as plain text once AGENT_TOOLS_VERIFY is set (404 until then).
+  app.get("/.well-known/agent-tools-verify.txt", (c) => {
+    const tok = String(process.env.AGENT_TOOLS_VERIFY ?? "").trim();
+    if (!/^[A-Za-z0-9._:-]{8,200}$/.test(tok)) return c.text("not found", 404);
+    return c.text(tok, 200, { "cache-control": "no-store" });
+  });
+  // Glama connector ownership (https://glama.ai/mcp/schemas/connector.json).
+  // Off until the owner copies the claim token from Glama's claim panel into
+  // GLAMA_CLAIM_TOKEN on Render (comma-separated for several). The token is
+  // public by design and holds no personal information.
+  app.get("/.well-known/glama.json", (c) => {
+    const body = glamaConnectorClaim(process.env.GLAMA_CLAIM_TOKEN);
+    if (!body) return c.json({ error: "not found" }, 404);
+    return c.json(body, 200, { "cache-control": "public, max-age=300", "access-control-allow-origin": "*" });
+  });
   // Open 402 agent.json: origin is always the canonical host (the spec wants the
   // crawled domain), whatever host the request came in on.
   app.get(AGENT_JSON_PATH, (c) => c.json(openAgentJson(payTo, baseOn), 200, { "cache-control": "public, max-age=3600", "access-control-allow-origin": "*" }));
@@ -666,6 +717,15 @@ export function createApp({ facilitator, basePayments = basePaymentsEnabled(), b
     if (body?.method === "notifications/initialized") return c.body(null, 202);
     const mcpKey = mcpUsageKey(body);
     usage.record(mcpKey, clientOf(c));
+    // Per-directory attribution: ref tag, User-Agent family, client name and
+    // Referer directory as bucket names only (src/attribution.ts).
+    try {
+      const attr = mcpAttributionKeys({ method: body?.method, ref: c.req.query("ref"), ua: c.req.header("user-agent"), referer: c.req.header("referer"), clientName: body?.method === "initialize" ? body?.params?.clientInfo?.name : undefined, selfHost: new URL(CANONICAL_ORIGIN).host });
+      for (const k of attr) usage.record(k);
+      if (body?.method === "initialize" && c.req.query("ref") !== undefined) console.log(`mcp initialize ${attr.join(" ")}`);
+    } catch {
+      // attribution never breaks an MCP call
+    }
     // Which tool names clients try that this server does not have (sanitized
     // and capped in src/usage.ts), so /stats shows what to add.
     if (mcpKey === "mcp:unknown_tool") usage.record(unknownToolKey(body?.params?.name));
@@ -727,6 +787,12 @@ export function createApp({ facilitator, basePayments = basePaymentsEnabled(), b
   app.get("/", async (c) => {
     const wantsHtml = (c.req.header("accept") ?? "").includes("text/html") && c.req.query("format") !== "json";
     if (!wantsHtml) return c.json(info());
+    // Landing visits by directory (?ref=<tag>) and Referer directory; bucket names only.
+    try {
+      for (const k of webAttributionKeys({ ref: c.req.query("ref"), referer: c.req.header("referer"), selfHost: new URL(CANONICAL_ORIGIN).host })) usage.record(k);
+    } catch {
+      // never breaks the page
+    }
     const origin = new URL(publicUrl(c.req.raw)).origin;
     const [st, led] = await Promise.all([readStatus(), readLedger()]);
     return c.html(landingHtml({ network: NETWORK, payTo, cities: Object.keys(CITIES), mainnet: IS_MAINNET, baseUrl: origin, status: st, ledger: led, basePayments: baseOn, telegram: telegram?.public }));

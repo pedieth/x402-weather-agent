@@ -22,6 +22,7 @@
 // /stats says when the last snapshot was taken.
 
 import { createHash, randomBytes } from "node:crypto";
+import { CLIENT_OTHER, CLIENT_PREFIX, MAX_CLIENT_NAMES, isAttributionKey, summarizeAttribution, type AttributionSummary } from "./attribution.js";
 
 export type Counts = Record<string, number>;
 export interface DayUsage {
@@ -74,17 +75,25 @@ export const unknownToolKey = (name: unknown) => `${UNKNOWN_TOOL_PREFIX}${saniti
 
 // Folds unknown-tool names beyond the cap (smallest counts first) into
 // "unknown_tool:_other". Other keys are untouched.
-export function capUnknownTools(c: Counts, max = MAX_UNKNOWN_TOOL_NAMES): Counts {
-  const named = Object.entries(c).filter(([k]) => k.startsWith(UNKNOWN_TOOL_PREFIX) && k !== UNKNOWN_TOOL_OTHER);
+function capPrefixed(c: Counts, prefix: string, otherKey: string, max: number): Counts {
+  const named = Object.entries(c).filter(([k]) => k.startsWith(prefix) && k !== otherKey);
   if (named.length <= max) return c;
   const keep = new Set(named.sort(([ka, a], [kb, b]) => b - a || ka.localeCompare(kb)).slice(0, max).map(([k]) => k));
   const out: Counts = {};
   for (const [k, v] of Object.entries(c)) {
-    if (k.startsWith(UNKNOWN_TOOL_PREFIX) && k !== UNKNOWN_TOOL_OTHER && !keep.has(k)) out[UNKNOWN_TOOL_OTHER] = (out[UNKNOWN_TOOL_OTHER] ?? 0) + v;
+    if (k.startsWith(prefix) && k !== otherKey && !keep.has(k)) out[otherKey] = (out[otherKey] ?? 0) + v;
     else out[k] = (out[k] ?? 0) + v;
   }
   return out;
 }
+export function capUnknownTools(c: Counts, max = MAX_UNKNOWN_TOOL_NAMES): Counts {
+  return capPrefixed(c, UNKNOWN_TOOL_PREFIX, UNKNOWN_TOOL_OTHER, max);
+}
+// Same cap for MCP client names (src/attribution.ts), so the saved file stays small.
+export function capClientNames(c: Counts, max = MAX_CLIENT_NAMES): Counts {
+  return capPrefixed(c, CLIENT_PREFIX, CLIENT_OTHER, max);
+}
+const capAll = (c: Counts) => capClientNames(capUnknownTools(c));
 
 export const emptyBlock = (): UsageBlock => ({ totals: {}, days: {} });
 
@@ -116,8 +125,8 @@ export function addBlocks(a: UsageBlock, b: UsageBlock): UsageBlock {
       days[d] = { requests: addCounts(cur.requests, u.requests), uniqueClients: cur.uniqueClients + u.uniqueClients };
     }
   }
-  for (const d of Object.keys(days)) days[d] = { requests: capUnknownTools(days[d].requests), uniqueClients: days[d].uniqueClients };
-  return { totals: sortKeys(capUnknownTools(addCounts(a.totals, b.totals))), days: trimDays(days) };
+  for (const d of Object.keys(days)) days[d] = { requests: capAll(days[d].requests), uniqueClients: days[d].uniqueClients };
+  return { totals: sortKeys(capAll(addCounts(a.totals, b.totals))), days: trimDays(days) };
 }
 
 // Same boot seen twice: counters only grow, so take the larger of each.
@@ -220,6 +229,7 @@ export class UsageCounter {
   record(key: string, client?: string): void {
     if (!KEY_RE.test(key)) return;
     if (key.startsWith(UNKNOWN_TOOL_PREFIX) && !(key in this.totals) && Object.keys(this.totals).filter((k) => k.startsWith(UNKNOWN_TOOL_PREFIX) && k !== UNKNOWN_TOOL_OTHER).length >= MAX_UNKNOWN_TOOL_NAMES) key = UNKNOWN_TOOL_OTHER;
+    if (key.startsWith(CLIENT_PREFIX) && !(key in this.totals) && Object.keys(this.totals).filter((k) => k.startsWith(CLIENT_PREFIX) && k !== CLIENT_OTHER).length >= MAX_CLIENT_NAMES) key = CLIENT_OTHER;
     const t = this.now();
     const day = utcDay(t);
     if (day !== this.uniqDay) {
@@ -254,6 +264,8 @@ export interface UsageSummary {
   rateLimited: Counts;
   // Unknown MCP tool names clients called (sanitized), with counts.
   unknownTools: Counts;
+  // Per-directory attribution (src/attribution.ts); not counted in requests.
+  attribution: AttributionSummary;
 }
 export function summarize(c: Counts): UsageSummary {
   const byRoute: Counts = {};
@@ -261,6 +273,7 @@ export function summarize(c: Counts): UsageSummary {
   const unknownTools: Counts = {};
   let requests = 0;
   for (const [k, n] of Object.entries(c)) {
+    if (isAttributionKey(k)) continue;
     if (k.startsWith(RATE_LIMITED_PREFIX)) rateLimited[k.slice(RATE_LIMITED_PREFIX.length)] = n;
     else if (k.startsWith(UNKNOWN_TOOL_PREFIX)) unknownTools[k.slice(UNKNOWN_TOOL_PREFIX.length)] = n;
     else {
@@ -268,7 +281,7 @@ export function summarize(c: Counts): UsageSummary {
       requests += n;
     }
   }
-  return { requests, byRoute: sortKeys(byRoute), rateLimited: sortKeys(rateLimited), unknownTools: sortKeys(unknownTools) };
+  return { requests, byRoute: sortKeys(byRoute), rateLimited: sortKeys(rateLimited), unknownTools: sortKeys(unknownTools), attribution: summarizeAttribution(c) };
 }
 
 export type UsageLoader = () => Promise<UsageFile | null>; // null = no file yet
@@ -350,8 +363,8 @@ export class UsageStats {
             : "The saved counts could not be read yet, so totals cover only this process since it booted; retried every 5 minutes."
           : "In-memory counts since the process booted; they reset on every deploy or restart.",
       },
-      counted: "Free routes: /settlement, /settlement/today, /settlement/cities, /settlement/history, /weather, /sample; MCP calls by tool name (mcp:<tool>, plus mcp:initialize, mcp:tools/list, mcp:other); rateLimited = 429 answers per route; unknownTools = tool names clients called that this server does not have (sanitized, at most 40 characters and 25 names, the rest under _other; not added to requests). /health, /stats, pages and paid routes are not counted. Days are UTC.",
-      privacy: "No IP addresses are stored or logged. uniqueClients counts distinct clients per UTC day using salted hashes held in memory for that day only (fresh random salt each day, never written); only the count is kept. A client seen before and after a restart on the same day is counted twice, so it is approximate.",
+      counted: "Free routes: /settlement, /settlement/today, /settlement/cities, /settlement/history, /weather, /sample; MCP calls by tool name (mcp:<tool>, plus mcp:initialize, mcp:tools/list, mcp:other); rateLimited = 429 answers per route; unknownTools = tool names clients called that this server does not have (sanitized, at most 40 characters and 25 names, the rest under _other; not added to requests). /health, /stats, pages and paid routes are not counted. attribution = per-directory counts from tagged links (?ref=<tag>): MCP initialize and tools/call by ref, landing visits by ref, User-Agent family and MCP client name on initialize, Referer host mapped to a directory; not added to requests (see GET /stats/sources). Days are UTC.",
+      privacy: "No IP addresses are stored or logged, and attribution keeps only bucket names (ref tag, User-Agent family, client name, Referer directory), never a full User-Agent, Referer URL or path. uniqueClients counts distinct clients per UTC day using salted hashes held in memory for that day only (fresh random salt each day, never written); only the count is kept. A client seen before and after a restart on the same day is counted twice, so it is approximate.",
       // Raw counters of this process, read by the snapshot job.
       live,
     };

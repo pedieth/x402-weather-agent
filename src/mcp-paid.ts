@@ -23,7 +23,9 @@ import { MARKET_CITIES, resolveMarketCity } from "./stations.js";
 export const PAID_MCP_TOOLS = [
   {
     name: "get_weather_briefing",
-    description: `Paid ($0.01 USDC or USDT on Celo via x402). Two-day weather briefing for any city worldwide: current temperature, today's and tomorrow's high and low, chance of rain or expected rain. The free get_weather tool returns the same data with a rate limit.`,
+    description: `Paid ($0.01 USDC or USDT on Celo via x402). Two-day weather briefing for any city worldwide: current temperature, today's and tomorrow's high and low, chance of rain or expected rain. The free get_weather tool returns the same data with a rate limit; use this one when you pay per call. Charged only if the briefing is delivered.`,
+    title: "Paid two-day weather briefing (x402, $0.01)",
+    annotations: { title: "Paid two-day weather briefing (x402, $0.01)", readOnlyHint: true, destructiveHint: false, idempotentHint: false, openWorldHint: true },
     inputSchema: {
       type: "object",
       properties: { city: { type: "string", description: "Any city name, case-insensitive; add a country or US state to narrow it (\"Paris, FR\"). Examples: " + Object.keys(CITIES).slice(0, 6).join(", ") } },
@@ -33,7 +35,9 @@ export const PAID_MCP_TOOLS = [
   },
   {
     name: "get_market_brief",
-    description: `Paid ($0.03 USDC or USDT on Celo via x402). Polymarket daily highest-temperature brief for one city, at the station the market settles on: observed high so far today from METAR, forecast high, the brackets with current prices, and which bracket each falls in. For settlement facts on every market for free, use get_settlement_status. Not financial advice. Cities: ${MARKET_CITIES.join(", ")}.`,
+    description: `Paid ($0.03 USDC or USDT on Celo via x402). Polymarket daily highest-temperature brief for one city, at the station the market settles on: observed high so far today from METAR, forecast high, the brackets with current prices, and which bracket each falls in. For settlement facts on every market for free, use get_settlement_status. Charged only if the brief is delivered. Not financial advice. Cities: ${MARKET_CITIES.join(", ")}.`,
+    title: "Paid Polymarket temperature market brief (x402, $0.03)",
+    annotations: { title: "Paid Polymarket temperature market brief (x402, $0.03)", readOnlyHint: true, destructiveHint: false, idempotentHint: false, openWorldHint: true },
     inputSchema: {
       type: "object",
       properties: { city: { type: "string", enum: MARKET_CITIES, description: "City name, case-insensitive" } },
