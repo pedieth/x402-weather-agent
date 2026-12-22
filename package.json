@@ -29,23 +29,23 @@
   "dependencies": {
     "@altananetwork/sdk": "^1.2.0",
     "@celo/attribution-tags": "^0.7.0",
-    "@hono/node-server": "^2.1.11",
+    "@hono/node-server": "^2.1.13",
     "@x402/core": "~2.34.0",
     "@x402/evm": "~2.34.0",
     "@x402/extensions": "~2.34.0",
     "@x402/fetch": "~2.34.0",
     "@x402/hono": "~2.34.0",
     "@x402/mcp": "~2.34.0",
-    "hono": "^4.13.23",
+    "hono": "^4.13.27",
     "ox": "^0.14.71",
-    "viem": "^2.58.13"
+    "viem": "^2.58.14"
   },
   "devDependencies": {
-    "@modelcontextprotocol/sdk": "~1.32.2",
+    "@modelcontextprotocol/sdk": "~1.32.3",
     "@types/node": "^26.6.12",
     "agent-json-validate": "1.4.0",
-    "tsx": "^4.23.15",
-    "typescript": "^7.0.2"
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2"
   },
   "type": "module",
   "engines": {
