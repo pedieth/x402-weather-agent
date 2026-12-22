@@ -2,9 +2,35 @@
  "city": "Jeddah",
  "slug": "jeddah",
  "station": "OEJN",
- "updatedAt": "2026-12-21T21:49:35.937Z",
- "count": 13,
+ "updatedAt": "2026-12-22T22:55:44.143Z",
+ "count": 14,
  "markets": [
+  {
+   "marketId": "highest-temperature-in-jeddah-on-december-22-2026",
+   "city": "Jeddah",
+   "citySlug": "jeddah",
+   "date": "2026-12-22",
+   "url": "https://polymarket.com/event/highest-temperature-in-jeddah-on-december-22-2026",
+   "settlementType": "metar",
+   "station": "OEJN",
+   "unit": "C",
+   "resolutionSource": "https://aviationweather.gov/api/data/metar?ids=OEJN&format=raw&date=2026-12-23T00:00:00Z&hours=30",
+   "winner": "34°C",
+   "resolution": "resolved",
+   "archivedAt": "2026-12-22T22:55:44.143Z",
+   "observed": {
+    "maxCelsius": 34,
+    "maxMarketValue": 34,
+    "maxAt": "2026-12-22T11:00:00.000Z",
+    "maxAtLocal": "2026-12-22T14:00",
+    "precision": "whole °C (body)",
+    "reportsCounted": 24,
+    "source": "aviationweather.gov METAR for OEJN (routine reports, SPECI excluded)"
+   },
+   "observedBracket": "34°C",
+   "agreesWithWinner": true,
+   "risks": []
+  },
   {
    "marketId": "highest-temperature-in-jeddah-on-december-21-2026",
    "city": "Jeddah",
