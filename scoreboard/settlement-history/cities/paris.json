@@ -2,9 +2,35 @@
  "city": "Paris",
  "slug": "paris",
  "station": "LFPB",
- "updatedAt": "2026-12-21T05:14:22.357Z",
- "count": 12,
+ "updatedAt": "2026-12-22T00:22:30.251Z",
+ "count": 13,
  "markets": [
+  {
+   "marketId": "highest-temperature-in-paris-on-december-21-2026",
+   "city": "Paris",
+   "citySlug": "paris",
+   "date": "2026-12-21",
+   "url": "https://polymarket.com/event/highest-temperature-in-paris-on-december-21-2026",
+   "settlementType": "metar",
+   "station": "LFPB",
+   "unit": "C",
+   "resolutionSource": "https://aviationweather.gov/api/data/metar?ids=LFPB&format=raw&date=2026-12-22T02:00:00Z&hours=30",
+   "winner": "9°C",
+   "resolution": "resolved",
+   "archivedAt": "2026-12-22T00:22:30.251Z",
+   "observed": {
+    "maxCelsius": 9,
+    "maxMarketValue": 9,
+    "maxAt": "2026-12-21T03:30:00.000Z",
+    "maxAtLocal": "2026-12-21T04:30",
+    "precision": "whole °C (body)",
+    "reportsCounted": 48,
+    "source": "aviationweather.gov METAR for LFPB (routine reports, SPECI excluded)"
+   },
+   "observedBracket": "9°C",
+   "agreesWithWinner": true,
+   "risks": []
+  },
   {
    "marketId": "highest-temperature-in-paris-on-december-20-2026",
    "city": "Paris",

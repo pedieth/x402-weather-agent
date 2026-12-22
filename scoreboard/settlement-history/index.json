@@ -1,10 +1,10 @@
 {
- "updatedAt": "2026-12-21T21:49:35.937Z",
+ "updatedAt": "2026-12-22T00:22:30.251Z",
  "dates": [
   {
    "date": "2026-12-21",
-   "count": 22,
-   "agree": 22,
+   "count": 31,
+   "agree": 31,
    "disagree": 0,
    "noObservation": 0
   },
@@ -98,8 +98,8 @@
    "city": "Amsterdam",
    "slug": "amsterdam",
    "station": "EHAM",
-   "count": 12,
-   "latest": "2026-12-20"
+   "count": 13,
+   "latest": "2026-12-21"
   },
   {
    "city": "Ankara",
@@ -147,8 +147,8 @@
    "city": "Cape Town",
    "slug": "cape-town",
    "station": "FACT",
-   "count": 12,
-   "latest": "2026-12-20"
+   "count": 13,
+   "latest": "2026-12-21"
   },
   {
    "city": "Chengdu",
@@ -196,8 +196,8 @@
    "city": "Helsinki",
    "slug": "helsinki",
    "station": "EFHK",
-   "count": 12,
-   "latest": "2026-12-20"
+   "count": 13,
+   "latest": "2026-12-21"
   },
   {
    "city": "Hong Kong",
@@ -266,8 +266,8 @@
    "city": "Madrid",
    "slug": "madrid",
    "station": "LEMD",
-   "count": 12,
-   "latest": "2026-12-20"
+   "count": 13,
+   "latest": "2026-12-21"
   },
   {
    "city": "Manila",
@@ -294,8 +294,8 @@
    "city": "Milan",
    "slug": "milan",
    "station": "LIMC",
-   "count": 12,
-   "latest": "2026-12-20"
+   "count": 13,
+   "latest": "2026-12-21"
   },
   {
    "city": "Moscow",
@@ -308,8 +308,8 @@
    "city": "Munich",
    "slug": "munich",
    "station": "EDDM",
-   "count": 12,
-   "latest": "2026-12-20"
+   "count": 13,
+   "latest": "2026-12-21"
   },
   {
    "city": "NYC",
@@ -329,8 +329,8 @@
    "city": "Paris",
    "slug": "paris",
    "station": "LFPB",
-   "count": 12,
-   "latest": "2026-12-20"
+   "count": 13,
+   "latest": "2026-12-21"
   },
   {
    "city": "Qingdao",
@@ -399,8 +399,8 @@
    "city": "Tel Aviv",
    "slug": "tel-aviv",
    "station": "LLBG",
-   "count": 12,
-   "latest": "2026-12-20"
+   "count": 13,
+   "latest": "2026-12-21"
   },
   {
    "city": "Tokyo",
@@ -420,8 +420,8 @@
    "city": "Warsaw",
    "slug": "warsaw",
    "station": "EPWA",
-   "count": 12,
-   "latest": "2026-12-20"
+   "count": 13,
+   "latest": "2026-12-21"
   },
   {
    "city": "Wellington",
