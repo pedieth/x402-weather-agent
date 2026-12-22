@@ -1,10 +1,10 @@
 {
- "updatedAt": "2026-12-22T00:22:30.251Z",
+ "updatedAt": "2026-12-22T01:51:39.631Z",
  "dates": [
   {
    "date": "2026-12-21",
-   "count": 31,
-   "agree": 31,
+   "count": 32,
+   "agree": 32,
    "disagree": 0,
    "noObservation": 0
   },
@@ -245,8 +245,8 @@
    "city": "London",
    "slug": "london",
    "station": "EGLC",
-   "count": 12,
-   "latest": "2026-12-20"
+   "count": 13,
+   "latest": "2026-12-21"
   },
   {
    "city": "Los Angeles",
