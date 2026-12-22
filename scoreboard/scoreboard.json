@@ -1,16 +1,16 @@
 {
- "updatedAt": "2026-12-22T13:50:58.689Z",
+ "updatedAt": "2026-12-22T20:00:11.486Z",
  "model": "station-blend-gauss-v2",
  "scoring": "Multi-category Brier score per market: sum over outcomes of (p - o)^2, 0 is perfect, 2 is worst; lower is better. Market probability = YES prices normalised to sum 1, at the same snapshot time as the agent's.",
  "totals": {
-  "markets": 116,
-  "agentBrier": 0.7457,
-  "marketBrier": 0.4858,
+  "markets": 117,
+  "agentBrier": 0.7451,
+  "marketBrier": 0.4847,
   "agentWins": 21,
-  "marketWins": 95,
+  "marketWins": 96,
   "ties": 0,
-  "agentFavoriteHits": 35,
-  "marketFavoriteHits": 70
+  "agentFavoriteHits": 36,
+  "marketFavoriteHits": 71
  },
  "byModel": [
   {
@@ -33,14 +33,22 @@
   {
    "model": "station-blend-gauss-v2",
    "calibrated": true,
-   "markets": 28,
-   "agentBrier": 0.7543,
-   "marketBrier": 0.4989,
+   "markets": 29,
+   "agentBrier": 0.7517,
+   "marketBrier": 0.494,
    "agentWins": 7,
-   "marketWins": 21
+   "marketWins": 22
   }
  ],
  "days": [
+  {
+   "date": "2026-12-22",
+   "markets": 1,
+   "agentBrier": 0.6775,
+   "marketBrier": 0.3567,
+   "agentWins": 0,
+   "marketWins": 1
+  },
   {
    "date": "2026-12-21",
    "markets": 14,
@@ -115,6 +123,24 @@
   }
  ],
  "resolved": [
+  {
+   "marketId": "highest-temperature-in-tokyo-on-december-22-2026",
+   "city": "Tokyo",
+   "date": "2026-12-22",
+   "snapshotDay": "2026-12-21",
+   "takenAt": "2026-12-21T14:53:48.561Z",
+   "leadHours": 24.1,
+   "winner": "10°C",
+   "agentProbability": 0.2498,
+   "marketProbability": 0.5007,
+   "agentBrier": 0.6775,
+   "marketBrier": 0.3567,
+   "agentFavorite": "10°C",
+   "marketFavorite": "10°C",
+   "better": "market",
+   "model": "station-blend-gauss-v2",
+   "calibrated": true
+  },
   {
    "marketId": "highest-temperature-in-atlanta-on-december-21-2026",
    "city": "Atlanta",
@@ -2164,12 +2190,6 @@
   }
  ],
  "pending": [
-  {
-   "marketId": "highest-temperature-in-tokyo-on-december-22-2026",
-   "date": "2026-12-22",
-   "snapshotDay": "2026-12-21",
-   "closesAt": "2026-12-22T15:00:00.000Z"
-  },
   {
    "marketId": "highest-temperature-in-istanbul-on-december-22-2026",
    "date": "2026-12-22",
