@@ -203,6 +203,11 @@ export interface Scoreboard {
   days: DayScore[]; // newest first
   resolved: ScoredMarket[]; // newest first
   pending: { marketId: string; date: string; snapshotDay: string; closesAt: string }[];
+  // Snapshotted markets that resolved but cannot be scored, listed so none
+  // drops off the board silently: void (no single winner) or a winner missing
+  // from the snapshot's outcome ladder (e.g. the 2026-12-18 snapshot read only
+  // the two tails of 9 US ladders, before the bracket-title fix in #51).
+  excluded?: { marketId: string; date: string; snapshotDay: string; winner: string | null; reason: "void" | "winner_not_in_snapshot" }[];
   snapshots: { day: string; takenAt: string; markets: number; predictionsHash: string; file: string; commitHash?: string; commitTx?: string | null; celoscan?: string | null }[];
   timeSource: string;
   storage: string;
@@ -242,6 +247,7 @@ export function scoreMarket(m: SnapshotMarket, snap: Pick<Snapshot, "day" | "tak
 export function buildScoreboard(snapshots: Snapshot[], resolutions: Record<string, Resolution>, now: number): Scoreboard {
   const resolved: ScoredMarket[] = [];
   const pending: Scoreboard["pending"] = [];
+  const excluded: NonNullable<Scoreboard["excluded"]> = [];
   for (const s of snapshots) {
     for (const m of s.markets) {
       const r = resolutions[m.marketId];
@@ -249,9 +255,13 @@ export function buildScoreboard(snapshots: Snapshot[], resolutions: Record<strin
         pending.push({ marketId: m.marketId, date: m.date, snapshotDay: s.day, closesAt: m.closesAt });
         continue;
       }
-      if (r.status !== "resolved" || !r.winner) continue;
+      if (r.status !== "resolved" || !r.winner) {
+        excluded.push({ marketId: m.marketId, date: m.date, snapshotDay: s.day, winner: r.winner ?? null, reason: "void" });
+        continue;
+      }
       const scored = scoreMarket(m, s, r.winner);
       if (scored) resolved.push(scored);
+      else excluded.push({ marketId: m.marketId, date: m.date, snapshotDay: s.day, winner: r.winner, reason: "winner_not_in_snapshot" });
     }
   }
   resolved.sort((a, b) => (a.date === b.date ? a.marketId.localeCompare(b.marketId) : a.date < b.date ? 1 : -1));
@@ -299,6 +309,7 @@ export function buildScoreboard(snapshots: Snapshot[], resolutions: Record<strin
     days,
     resolved,
     pending: pending.sort((a, b) => a.closesAt.localeCompare(b.closesAt)),
+    excluded: excluded.sort((a, b) => (a.date === b.date ? a.marketId.localeCompare(b.marketId) : a.date < b.date ? 1 : -1)),
     snapshots: snapshots
       .map((s) => ({ day: s.day, takenAt: s.takenAt, markets: s.markets.length, predictionsHash: s.predictionsHash, file: `snapshots/${s.day}.json` }))
       .sort((a, b) => (a.day < b.day ? 1 : -1)),

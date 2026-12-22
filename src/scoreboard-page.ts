@@ -2,7 +2,7 @@
 // scripts, every value escaped.
 import { PAGE_CSS } from "./landing.js";
 import { THEME_HEAD_SCRIPT, THEME_TOGGLE } from "./theme.js";
-import type { ScoreboardRead } from "./scoreboard.js";
+import type { Scoreboard, ScoreboardRead } from "./scoreboard.js";
 import { yesterdayResult } from "./scoreboard.js";
 import { SIGNAL_DISCLAIMER } from "./signal.js";
 
@@ -10,6 +10,12 @@ const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "
 const pct = (p: number | null | undefined) => (typeof p === "number" && Number.isFinite(p) ? `${(p * 100).toFixed(1)}%` : "n/a");
 const num = (x: number | null | undefined, dp = 3) => (typeof x === "number" && Number.isFinite(x) ? x.toFixed(dp) : "n/a");
 const DATA_URL = "https://github.com/pedieth/x402-weather-agent/tree/scoreboard-data/scoreboard";
+
+function excludedNote(xs: NonNullable<Scoreboard["excluded"]>): string {
+  const missing = xs.filter((x) => x.reason === "winner_not_in_snapshot").length;
+  const parts = [missing ? `${missing} whose snapshot did not list the winning bracket` : "", xs.length - missing ? `${xs.length - missing} void` : ""].filter(Boolean);
+  return parts.join(", ") + "; listed under excluded in the JSON";
+}
 
 export function scoreboardHtml(read: ScoreboardRead, now: number, prices: { all: string; one: string }): string {
   const sb = read.scoreboard;
@@ -61,7 +67,7 @@ ${read.note ? `<p class="warn">${esc(read.note)}</p>` : ""}
 <div class="card"><h3>Market mean Brier</h3><p><b style="font-size:24px;color:var(--text)">${num(t.marketBrier)}</b></p></div>
 <div class="card"><h3>Head to head</h3><p>Agent better on ${t.agentWins}, market on ${t.marketWins}, ties ${t.ties}. Favourite won: agent ${t.agentFavoriteHits}, market ${t.marketFavoriteHits}.</p></div>
 </div>
-<p style="margin-top:12px">${esc(leader)} Markets awaiting resolution: ${sb.pending.length}.</p>
+<p style="margin-top:12px">${esc(leader)} Markets awaiting resolution: ${sb.pending.length}.${sb.excluded?.length ? ` Resolved but not scored: ${sb.excluded.length} (${esc(excludedNote(sb.excluded))}).` : ""}</p>
 
 <h2>Yesterday's result (${esc(y.date)})</h2>
 ${
