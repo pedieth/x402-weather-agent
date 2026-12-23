@@ -1,0 +1,473 @@
+{
+ "celo": {
+  "wallet": "0x604052C4C5E1b179B24F470aC9eBdFcC2E8ADc51",
+  "asOf": "2026-12-23T08:32:13.486Z",
+  "scannedTo": "86113919",
+  "entries": [
+   {
+    "kind": "purchase",
+    "token": "USDT",
+    "amount": "0.01",
+    "counterparty": "0x20faAca5F980E29639A0FCC6dcA6988E18ed333B",
+    "label": "Chainstack Celo RPC via buy",
+    "via": "x402",
+    "tx": "0x19ab6d9e2169ace87b860eab99e138d7e22a643877444571950635dd485882cf",
+    "block": 86105003,
+    "at": "2026-12-23T06:02:41.000Z"
+   },
+   {
+    "kind": "purchase",
+    "token": "USDT",
+    "amount": "0.01",
+    "counterparty": "0x20faAca5F980E29639A0FCC6dcA6988E18ed333B",
+    "label": "Chainstack Celo RPC via buy",
+    "via": "x402",
+    "tx": "0xe84f88b0b39c9ed79e584e99441a8359478f25631c3ac3bca35c1faae8ebd655",
+    "block": 86018638,
+    "at": "2026-12-22T06:03:16.000Z"
+   },
+   {
+    "kind": "purchase",
+    "token": "USDT",
+    "amount": "0.01",
+    "counterparty": "0x20faAca5F980E29639A0FCC6dcA6988E18ed333B",
+    "label": "Chainstack Celo RPC via buy",
+    "via": "x402",
+    "tx": "0xa2f89edbc7026e88f2bc35d41638a57184d86aee157636ecb8d125cfdabb9720",
+    "block": 85932319,
+    "at": "2026-12-21T06:04:37.000Z"
+   },
+   {
+    "kind": "sale",
+    "token": "USDC",
+    "amount": "0.01",
+    "counterparty": "0xc9c7b38C0942914fC8EA12063BC92dcd3b581670",
+    "via": "x402",
+    "tx": "0x6259228cb694128bc1b384bc126bb7b66a774f1b3baec56df5324778fff558b7",
+    "block": 85910554,
+    "at": "2026-12-21T00:01:52.000Z"
+   },
+   {
+    "kind": "purchase",
+    "token": "USDT",
+    "amount": "0.01",
+    "counterparty": "0x20faAca5F980E29639A0FCC6dcA6988E18ed333B",
+    "label": "Chainstack Celo RPC via buy",
+    "via": "x402",
+    "tx": "0xf9dd8e0b457d23f81077e7c68aca18f85651ae95dc75ab1fe1c4a3b69e2247b0",
+    "block": 85845914,
+    "at": "2026-12-20T06:04:32.000Z"
+   },
+   {
+    "kind": "purchase",
+    "token": "USDT",
+    "amount": "0.01",
+    "counterparty": "0x20faAca5F980E29639A0FCC6dcA6988E18ed333B",
+    "label": "Chainstack Celo RPC via buy",
+    "via": "x402",
+    "tx": "0x8ce1cf1f3fa66740085e6f46d63e89eeb675ee75c157a3346ae6263952411504",
+    "block": 85761435,
+    "at": "2026-12-19T06:36:33.000Z"
+   },
+   {
+    "kind": "purchase",
+    "token": "USDT",
+    "amount": "0.01",
+    "counterparty": "0x20faAca5F980E29639A0FCC6dcA6988E18ed333B",
+    "label": "Chainstack Celo RPC via buy",
+    "via": "x402",
+    "tx": "0x1350a19a0ed07a085150bf9ddfbbe6f59fd168c8818474c8f5b528defaa48bc6",
+    "block": 85672934,
+    "at": "2026-12-18T06:01:32.000Z"
+   },
+   {
+    "kind": "purchase",
+    "token": "USDT",
+    "amount": "0.01",
+    "counterparty": "0x20faAca5F980E29639A0FCC6dcA6988E18ed333B",
+    "label": "Chainstack Celo RPC via buy",
+    "via": "x402",
+    "tx": "0xc634284875ad601b5718521dc3fb83fa65cf9758c0400d7a69a8dc1d26082a27",
+    "block": 85586534,
+    "at": "2026-12-17T06:01:32.000Z"
+   },
+   {
+    "kind": "sale",
+    "token": "USDC",
+    "amount": "0.05",
+    "counterparty": "0xc9c7b38C0942914fC8EA12063BC92dcd3b581670",
+    "via": "x402",
+    "tx": "0x94f2f105699d251a7a30bf94a24ee62a571a3208d3142d09b9519a664d1fac56",
+    "block": 85521764,
+    "at": "2026-12-16T12:02:02.000Z"
+   },
+   {
+    "kind": "purchase",
+    "token": "USDT",
+    "amount": "0.01",
+    "counterparty": "0x20faAca5F980E29639A0FCC6dcA6988E18ed333B",
+    "label": "Chainstack Celo RPC via buy",
+    "via": "x402",
+    "tx": "0xc2cf7c9814bdf66bd0c9af617c050c11687db4e79acb49e68ffe3a1f32401a12",
+    "block": 85502233,
+    "at": "2026-12-16T06:36:31.000Z"
+   },
+   {
+    "kind": "sale",
+    "token": "USDC",
+    "amount": "0.03",
+    "counterparty": "0xc9c7b38C0942914fC8EA12063BC92dcd3b581670",
+    "via": "x402",
+    "tx": "0xc4d65d927ef89aa4587aa2f0ae9fcf24dd70cbfdf7fb7fe89a07a54dbb53c5f7",
+    "block": 85500150,
+    "at": "2026-12-16T06:01:48.000Z"
+   },
+   {
+    "kind": "sale",
+    "token": "USDC",
+    "amount": "0.01",
+    "counterparty": "0xc9c7b38C0942914fC8EA12063BC92dcd3b581670",
+    "via": "x402",
+    "tx": "0x29cc7e68209626a9ee00c97b7243c94d8c4ca2c684db2e3a5ae5db95868ca35d",
+    "block": 85500124,
+    "at": "2026-12-16T06:01:22.000Z"
+   },
+   {
+    "kind": "sale",
+    "token": "USDC",
+    "amount": "0.05",
+    "counterparty": "0xc9c7b38C0942914fC8EA12063BC92dcd3b581670",
+    "via": "x402",
+    "tx": "0x1a1c6f4ef33bbe2a736c987d0fd7ee9b5cc89cc18dee3023ee8ba8cff31bf244",
+    "block": 85478534,
+    "at": "2026-12-16T00:01:32.000Z"
+   },
+   {
+    "kind": "purchase",
+    "token": "USDT",
+    "amount": "0.01",
+    "counterparty": "0x20faAca5F980E29639A0FCC6dcA6988E18ed333B",
+    "label": "Chainstack Celo RPC via buy",
+    "via": "x402",
+    "tx": "0x9470b35789d0880d32a849f6811737d59aea352cec48cf70ee40fdd7346b2f6f",
+    "block": 85413758,
+    "at": "2026-12-15T06:01:56.000Z"
+   },
+   {
+    "kind": "purchase",
+    "token": "USDT",
+    "amount": "0.01",
+    "counterparty": "0x20faAca5F980E29639A0FCC6dcA6988E18ed333B",
+    "label": "Chainstack Celo RPC via buy",
+    "via": "x402",
+    "tx": "0x8b23764bac149cf27b426b239878e49b41b383a8d8979d381a8deac5a53bee57",
+    "block": 85327695,
+    "at": "2026-12-14T06:07:33.000Z"
+   },
+   {
+    "kind": "purchase",
+    "token": "USDT",
+    "amount": "0.01",
+    "counterparty": "0x20faAca5F980E29639A0FCC6dcA6988E18ed333B",
+    "label": "Chainstack Celo RPC via buy",
+    "via": "x402",
+    "tx": "0x438b898bd944c1e1bd292fc21d25aa2882a270e9cebf69eab1e4c52ca3aa09dc",
+    "block": 85245171,
+    "at": "2026-12-13T07:12:09.000Z"
+   },
+   {
+    "kind": "purchase",
+    "token": "USDT",
+    "amount": "0.01",
+    "counterparty": "0x20faAca5F980E29639A0FCC6dcA6988E18ed333B",
+    "label": "Chainstack Celo RPC via buy",
+    "via": "x402",
+    "tx": "0x4d1d0dc92ea9d157777790c08e0a55cae108b1e056399bc5be51df2d219adcf7",
+    "block": 85068938,
+    "at": "2026-12-11T06:14:56.000Z"
+   },
+   {
+    "kind": "purchase",
+    "token": "USDT",
+    "amount": "0.01",
+    "counterparty": "0x20faAca5F980E29639A0FCC6dcA6988E18ed333B",
+    "label": "Chainstack Celo RPC via buy",
+    "via": "x402",
+    "tx": "0x593f10b33345ce57018a65cd5ab845f5519ed1b866bd3f2e5440cf78aef6b9d9",
+    "block": 84993929,
+    "at": "2026-12-10T09:24:47.000Z"
+   },
+   {
+    "kind": "purchase",
+    "token": "USDT",
+    "amount": "0.01",
+    "counterparty": "0x20faAca5F980E29639A0FCC6dcA6988E18ed333B",
+    "label": "Chainstack Celo RPC via buy",
+    "via": "x402",
+    "tx": "0xbd28c810dabee7cd91cad83048d9c03584c835d735d5ebc9b4418512e0fb8a40",
+    "block": 84895829,
+    "at": "2026-12-09T06:09:47.000Z"
+   },
+   {
+    "kind": "purchase",
+    "token": "USDT",
+    "amount": "0.01",
+    "counterparty": "0x20faAca5F980E29639A0FCC6dcA6988E18ed333B",
+    "label": "Chainstack Celo RPC via buy",
+    "via": "x402",
+    "tx": "0x2a1a3cc32a736f9396a76fe24b7c58e32f1d6732ddaed553895c71324be30335",
+    "block": 84809430,
+    "at": "2026-12-08T06:09:48.000Z"
+   },
+   {
+    "kind": "purchase",
+    "token": "USDT",
+    "amount": "0.01",
+    "counterparty": "0x20faAca5F980E29639A0FCC6dcA6988E18ed333B",
+    "label": "Chainstack Celo RPC via buy",
+    "via": "x402",
+    "tx": "0xf0fa5470236a06465d5f83ba445e7388d369489f381d6f95369bafc7b007663b",
+    "block": 84746430,
+    "at": "2026-12-07T12:39:48.000Z"
+   },
+   {
+    "kind": "purchase",
+    "token": "USDT",
+    "amount": "0.01",
+    "counterparty": "0x20faAca5F980E29639A0FCC6dcA6988E18ed333B",
+    "label": "Chainstack Celo RPC via buy",
+    "via": "x402",
+    "tx": "0x6e1564ed340c69ae10efc06b31cfcb348cc79ed907f02663ca17b406388bb608",
+    "block": 84647880,
+    "at": "2026-12-06T09:17:18.000Z"
+   },
+   {
+    "kind": "purchase",
+    "token": "USDT",
+    "amount": "0.01",
+    "counterparty": "0x20faAca5F980E29639A0FCC6dcA6988E18ed333B",
+    "label": "Chainstack Celo RPC via buy",
+    "via": "x402",
+    "tx": "0x3b9179b9f4f603466343af030c5284295fb970ee570553bdfa422aa395968fbb",
+    "block": 84547779,
+    "at": "2026-12-05T05:28:57.000Z"
+   },
+   {
+    "kind": "sale",
+    "token": "USDT",
+    "amount": "0.01",
+    "counterparty": "0x576099D18f380677E341C1915bcD7d7791e11Ee0",
+    "via": "x402",
+    "tx": "0x9a62bc14293a10b8cd84cfd5623feca76534ebc073031f9f944b12223336aa51",
+    "block": 83972164,
+    "at": "2026-11-28T13:35:22.000Z"
+   },
+   {
+    "kind": "purchase",
+    "token": "USDT",
+    "amount": "0.01",
+    "counterparty": "0x20faAca5F980E29639A0FCC6dcA6988E18ed333B",
+    "label": "Chainstack Celo RPC via buy",
+    "via": "x402",
+    "tx": "0xcbfc92f3b31a00fd4a280641402ccf48bcc15ebe963b3cf7cf101b2bd133918b",
+    "block": 83971791,
+    "at": "2026-11-28T13:29:09.000Z"
+   }
+  ]
+ },
+ "base": {
+  "wallet": "0x604052C4C5E1b179B24F470aC9eBdFcC2E8ADc51",
+  "buyer": "0x9d89d33aaa660a4f938c0f5b396348deea978a61",
+  "scannedTo": "74121941",
+  "asOf": "2026-12-23T08:32:47.984Z",
+  "entries": [
+   {
+    "kind": "purchase",
+    "token": "USDC",
+    "amount": "0.01",
+    "counterparty": "0x20faAca5F980E29639A0FCC6dcA6988E18ed333B",
+    "via": "x402",
+    "network": "base",
+    "tx": "0x951df64425e70378e338e87c6f5e46a397cb91485462556568be615a91265e90",
+    "block": 74116765,
+    "at": "2026-12-23T08:15:28.000Z"
+   },
+   {
+    "kind": "purchase",
+    "token": "USDC",
+    "amount": "0.01",
+    "counterparty": "0x20faAca5F980E29639A0FCC6dcA6988E18ed333B",
+    "via": "x402",
+    "network": "base",
+    "tx": "0x8ad141eab9c973fc0af82ca2614a60a37fca71001e2ad106fae51731d551ac45",
+    "block": 74076977,
+    "at": "2026-12-23T06:02:51.000Z"
+   },
+   {
+    "kind": "purchase",
+    "token": "USDC",
+    "amount": "0.01",
+    "counterparty": "0x20faAca5F980E29639A0FCC6dcA6988E18ed333B",
+    "via": "x402",
+    "network": "base",
+    "tx": "0x18b774cc0a067767eb46f4cc4915bfb06e4e99f5501ad36841419fb1359c6e75",
+    "block": 73645152,
+    "at": "2026-12-22T06:03:26.000Z"
+   },
+   {
+    "kind": "purchase",
+    "token": "USDC",
+    "amount": "0.01",
+    "counterparty": "0x20faAca5F980E29639A0FCC6dcA6988E18ed333B",
+    "via": "x402",
+    "network": "base",
+    "tx": "0x87ab0bcefcb6d2e988f8dbdb3d7d1a18db30e3ac1c23aa53736f28c8ed2e21ae",
+    "block": 73435664,
+    "at": "2026-12-21T18:25:08.000Z"
+   },
+   {
+    "kind": "purchase",
+    "token": "USDC",
+    "amount": "0.01",
+    "counterparty": "0x20faAca5F980E29639A0FCC6dcA6988E18ed333B",
+    "via": "x402",
+    "network": "base",
+    "tx": "0xdc8ea5736d3b324519d59557765a542f8750a71924f1cc18b597cb394fdffe11",
+    "block": 73213562,
+    "at": "2026-12-21T06:04:48.000Z"
+   },
+   {
+    "kind": "sale",
+    "token": "USDC",
+    "amount": "0.02",
+    "counterparty": "0x171d8021b98c53DCbB3c9C30CBbBeb1b01850fCA",
+    "via": "x402",
+    "network": "base",
+    "tx": "0x75926ebcd3f30700641439017fc8d8e705f3b71c03fcf265144d03b7c165e186",
+    "block": 72837438,
+    "at": "2026-12-20T09:11:03.000Z"
+   },
+   {
+    "kind": "sale",
+    "token": "USDC",
+    "amount": "0.05",
+    "counterparty": "0x171d8021b98c53DCbB3c9C30CBbBeb1b01850fCA",
+    "via": "x402",
+    "network": "base",
+    "tx": "0x03529981efeba8427d8507254915cce4e487e8d5b8763c250ad023c775429b5d",
+    "block": 72837372,
+    "at": "2026-12-20T09:10:50.000Z"
+   },
+   {
+    "kind": "sale",
+    "token": "USDC",
+    "amount": "0.03",
+    "counterparty": "0x171d8021b98c53DCbB3c9C30CBbBeb1b01850fCA",
+    "via": "x402",
+    "network": "base",
+    "tx": "0xa890ea6863cfe06ed89ecf5f7ca5583c4cae0fcee472dc07b450803f4ad07f12",
+    "block": 72837297,
+    "at": "2026-12-20T09:10:35.000Z"
+   },
+   {
+    "kind": "purchase",
+    "token": "USDC",
+    "amount": "0.01",
+    "counterparty": "0x20faAca5F980E29639A0FCC6dcA6988E18ed333B",
+    "via": "x402",
+    "network": "base",
+    "tx": "0x9aa11f5ddfe5c1588ae45ebf9fbb4603e4d26876f251ca776dfba527dfbd5d47",
+    "block": 72781504,
+    "at": "2026-12-20T06:04:36.000Z"
+   },
+   {
+    "kind": "purchase",
+    "token": "USDC",
+    "amount": "0.01",
+    "counterparty": "0x20faAca5F980E29639A0FCC6dcA6988E18ed333B",
+    "via": "x402",
+    "network": "base",
+    "tx": "0x11048a3785d11fee47f243ac120c4c0f97e4da708319f4c113db9725272887bc",
+    "block": 72617188,
+    "at": "2026-12-19T20:56:53.000Z"
+   },
+   {
+    "kind": "sale",
+    "token": "USDC",
+    "amount": "0.01",
+    "counterparty": "0x171d8021b98c53DCbB3c9C30CBbBeb1b01850fCA",
+    "via": "x402",
+    "network": "base",
+    "tx": "0x22d02c73e1d570fa50695bf3a02751730dbdaf14c68b737a377c2564c9fc0e56",
+    "block": 72574979,
+    "at": "2026-12-19T18:36:11.000Z"
+   },
+   {
+    "kind": "purchase",
+    "token": "USDC",
+    "amount": "0.01",
+    "counterparty": "0x20faAca5F980E29639A0FCC6dcA6988E18ed333B",
+    "via": "x402",
+    "network": "base",
+    "tx": "0x038e083b5c78f217a88a2278c43595e8b2fe04c22c57338cf5a817f0e17e9d7a",
+    "block": 72544558,
+    "at": "2026-12-19T16:54:47.000Z"
+   },
+   {
+    "kind": "sale",
+    "token": "USDC",
+    "amount": "0.05",
+    "counterparty": "0xfD4203a38997AE8032083a1C3dA383b347f1E82e",
+    "via": "x402",
+    "network": "base",
+    "tx": "0x374be09b221fc4aa34571bcd48d447c2f74f9897e49872469f9ae0737fe1d121",
+    "block": 72158696,
+    "at": "2026-12-18T19:28:34.000Z"
+   },
+   {
+    "kind": "sale",
+    "token": "USDC",
+    "amount": "0.03",
+    "counterparty": "0xfD4203a38997AE8032083a1C3dA383b347f1E82e",
+    "via": "x402",
+    "network": "base",
+    "tx": "0x3837e1ae49109ce0892e6bfa8c181b9c442d77b45257988634e8eb760c871fd8",
+    "block": 72156097,
+    "at": "2026-12-18T19:19:55.000Z"
+   },
+   {
+    "kind": "sale",
+    "token": "USDC",
+    "amount": "0.01",
+    "counterparty": "0xfD4203a38997AE8032083a1C3dA383b347f1E82e",
+    "via": "x402",
+    "network": "base",
+    "tx": "0x3612d43f3179b65e7748fde22edbce1240d77941cee4489b09cc2ab8b324131d",
+    "block": 72149631,
+    "at": "2026-12-18T18:58:21.000Z"
+   },
+   {
+    "kind": "sale",
+    "token": "USDC",
+    "amount": "0.01",
+    "counterparty": "0xEDA6e1203f26d0e68a0D57C10317aE03A093d776",
+    "via": "x402",
+    "network": "base",
+    "tx": "0x27bb2d4dfb1c1198b26ddf67d225d8fa091f3218a8d786beede732ecf1518076",
+    "block": 71166390,
+    "at": "2026-12-16T12:20:53.000Z"
+   },
+   {
+    "kind": "sale",
+    "token": "USDC",
+    "amount": "0.01",
+    "counterparty": "0xA1d1C0cf717402ff3651aA4873CcF96410B01978",
+    "via": "x402",
+    "network": "base",
+    "tx": "0xd5cf38aa8c746a4eb9c1a6b39491a95149d7f4d5c770b4c9bc57d6f881d2a04d",
+    "block": 71111921,
+    "at": "2026-12-16T09:19:19.000Z"
+   }
+  ]
+ }
+}

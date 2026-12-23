@@ -96,7 +96,7 @@ test("getLedger pages through Blockscout, caches, and keeps the last copy when t
   assert.equal(await getLedger({ wallet: TEST_PAY_TO, fetch: fake }), null, "no copy yet: null, not an exception");
 });
 
-test("GET /ledger is free and answers 503 when the ledger is unavailable", async () => {
+test("GET /ledger is free and still answers 200 (both networks marked unavailable) when the ledger is unavailable", async () => {
   const { facilitator, calls } = mockFacilitator("eip155:42220");
   const ledger = summarize(toEntries(ITEMS, TEST_PAY_TO), TEST_PAY_TO);
   const app = createApp({ facilitator, ledger: async () => ledger });
@@ -104,7 +104,11 @@ test("GET /ledger is free and answers 503 when the ledger is unavailable", async
   assert.equal(res.status, 200);
   assert.equal((await res.json()).totals.earned, "0.02");
   assert.equal(calls.verify.length + calls.settle.length, 0);
-  assert.equal((await createApp({ facilitator, ledger: async () => null }).request("/ledger")).status, 503);
+  // v1.4.1: never a 5xx; both networks present, marked unavailable or as of the last good copy.
+  const down = await createApp({ facilitator, ledger: async () => null }).request("/ledger");
+  assert.equal(down.status, 200);
+  const body = await down.json();
+  assert.ok(body.byNetwork.celo && body.byNetwork.base);
 });
 
 test("landing page shows the ledger with Celoscan links, and a slow ledger never blocks it", async () => {

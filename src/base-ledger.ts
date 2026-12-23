@@ -15,12 +15,16 @@
 // live on 2026-12-14) and moves forward in 50,000-block windows; what was
 // scanned is kept in memory, so after the first read only new blocks are
 // fetched. Cached for five minutes; a failed read keeps the last copy.
-import { createPublicClient, http, parseAbiItem, erc20Abi, formatUnits, formatEther, getAddress, toEventSelector, type Address, type Hex } from "viem";
+import { createPublicClient, http, fallback, parseAbiItem, erc20Abi, formatUnits, formatEther, getAddress, toEventSelector, type Address, type Hex } from "viem";
 import { BASE_USDC, BASE_PAY_TO } from "./config.js";
 import { privateKeyToAccount } from "viem/accounts";
 import type { LedgerEntry } from "./ledger.js";
+import { envList, ledgerStore, setLedgerStore, LastGoodStore } from "./ledger-resilience.js";
 
 export const BASE_LEDGER_RPC_URL = process.env.BASE_LEDGER_RPC_URL ?? "https://base-rpc.publicnode.com";
+// v1.4.1: fallbacks after the primary (comma-separated BASE_LEDGER_RPC_URLS
+// replaces the whole list). Each is retried with exponential backoff.
+export const BASE_LEDGER_RPC_URLS = envList(process.env.BASE_LEDGER_RPC_URLS, [BASE_LEDGER_RPC_URL, "https://mainnet.base.org"]);
 // Base block 70,650,000 is on 2026-12-14, before the first Base payment route
 // was enabled (PR #30/#35, 2026-12-14 evening Tehran time).
 export const BASE_LEDGER_FROM_BLOCK = BigInt(process.env.BASE_LEDGER_FROM_BLOCK ?? "70650000");
@@ -52,8 +56,11 @@ export interface BaseReader {
   balances(wallet: Address): Promise<{ ETH: string; USDC: string }>;
 }
 
-export function rpcBaseReader(url = BASE_LEDGER_RPC_URL): BaseReader {
-  const client = createPublicClient({ transport: http(url, { timeout: 8000, retryCount: 1 }) });
+export function rpcBaseReader(url: string | string[] = BASE_LEDGER_RPC_URLS): BaseReader {
+  const urls = Array.isArray(url) ? url : [url];
+  // viem retries each endpoint with exponential backoff (retryDelay doubles), then moves to the next.
+  const transports = urls.map((u) => http(u, { timeout: 8000, retryCount: 2, retryDelay: 250 }));
+  const client = createPublicClient({ transport: transports.length === 1 ? transports[0] : fallback(transports) });
   return {
     blockNumber: () => client.getBlockNumber(),
     async transfers({ from, to, fromBlock, toBlock }) {
@@ -84,11 +91,14 @@ let state: ScanState | null = null;
 let cached: { at: number; value: LedgerEntry[]; buyerKey: string; complete: boolean } | null = null;
 let inflight: Promise<{ entries: LedgerEntry[]; complete: boolean }> | null = null;
 let inflightKey = "";
-export function resetBaseLedger() {
+// Test hook: also swaps the shared last-good store for an empty in-memory one
+// (or the one given), so tests never read or write the on-disk cache.
+export function resetBaseLedger(store: LastGoodStore = new LastGoodStore()) {
   state = null;
   cached = null;
   inflight = null;
   inflightKey = "";
+  setLedgerStore(store);
 }
 
 const TTL_MS = 5 * 60_000;
@@ -101,7 +111,14 @@ async function scan(reader: BaseReader, wallet: Address, buyer: Address | null):
   const buyerKey = buyer && buyer.toLowerCase() !== wallet.toLowerCase() ? buyer.toLowerCase() : "";
   // A different buyer than the kept scan covered means its history was never
   // read: start over rather than silently missing its earlier purchases.
-  const s: ScanState = state && state.buyer === buyerKey ? state : { scannedTo: BASE_LEDGER_FROM_BLOCK - 1n, entries: [], buyer: buyerKey };
+  // v1.4.1: a fresh process resumes from the last good copy (on-disk cache or
+  // the committed seed) when it covers the same wallet and buyer.
+  const kept = state && state.buyer === buyerKey ? null : ledgerStore().get("base", wallet);
+  const s: ScanState = state && state.buyer === buyerKey
+    ? state
+    : kept && (kept.buyer ?? "") === buyerKey && kept.scannedTo
+      ? { scannedTo: BigInt(kept.scannedTo), entries: kept.entries.map((e) => ({ ...e })), buyer: buyerKey }
+      : { scannedTo: BASE_LEDGER_FROM_BLOCK - 1n, entries: [], buyer: buyerKey };
   let windows = 0;
   let from = s.scannedTo + 1n;
   const found: LedgerEntry[] = [];
@@ -139,17 +156,25 @@ async function scan(reader: BaseReader, wallet: Address, buyer: Address | null):
   const seen = new Set(s.entries.map((e) => `${e.tx}:${e.kind}:${e.counterparty.toLowerCase()}`));
   for (const e of found) if (!seen.has(`${e.tx}:${e.kind}:${e.counterparty.toLowerCase()}`)) s.entries.push(e);
   state = s;
-  return { entries: [...s.entries].sort((a, b) => b.block - a.block), complete: s.scannedTo >= head };
+  const entries = [...s.entries].sort((a, b) => b.block - a.block);
+  const complete = s.scannedTo >= head;
+  const prev = ledgerStore().get("base", wallet);
+  const asOf = complete || !prev || (prev.buyer ?? "") !== buyerKey ? new Date().toISOString() : prev.asOf;
+  ledgerStore().put("base", { wallet, buyer: buyerKey, scannedTo: s.scannedTo.toString(), asOf, entries });
+  return { entries, complete };
 }
 
 // Base x402 entries for the wallet; null when the chain cannot be read and
 // nothing was read before.
-export async function baseLedgerEntries(opts: { reader?: BaseReader; wallet?: Address; buyer?: Address | null; now?: number } = {}): Promise<{ entries: LedgerEntry[]; stale: boolean; complete: boolean; buyer: Address | null } | null> {
+export async function baseLedgerEntries(opts: { reader?: BaseReader; wallet?: Address; buyer?: Address | null; now?: number } = {}): Promise<{ entries: LedgerEntry[]; stale: boolean; complete: boolean; buyer: Address | null; asOf?: string } | null> {
   const now = opts.now ?? Date.now();
   const buyer = opts.buyer !== undefined ? opts.buyer : configuredBaseBuyerAddress();
   const wallet = opts.wallet ?? BASE_PAY_TO;
   const buyerKey = buyer && buyer.toLowerCase() !== wallet.toLowerCase() ? buyer.toLowerCase() : "";
-  if (cached && cached.buyerKey === buyerKey && now - cached.at < TTL_MS) return { entries: cached.value, stale: false, complete: cached.complete, buyer };
+  if (cached && cached.buyerKey === buyerKey && now - cached.at < TTL_MS) {
+    const asOf = cached.complete ? undefined : ledgerStore().get("base", wallet)?.asOf;
+    return { entries: cached.value, stale: false, complete: cached.complete, buyer, ...(asOf ? { asOf } : {}) };
+  }
   if (inflight && inflightKey !== buyerKey) await inflight.catch(() => null);
   if (!inflight) {
     const reader = opts.reader ?? rpcBaseReader();
@@ -163,9 +188,19 @@ export async function baseLedgerEntries(opts: { reader?: BaseReader; wallet?: Ad
   }
   try {
     const v = await inflight;
-    return { entries: v.entries, stale: false, complete: v.complete, buyer };
+    const asOf = v.complete ? undefined : ledgerStore().get("base", wallet)?.asOf;
+    return { entries: v.entries, stale: false, complete: v.complete, buyer, ...(asOf ? { asOf } : {}) };
   } catch {
-    return state && state.buyer === buyerKey ? { entries: [...state.entries].sort((a, b) => b.block - a.block), stale: true, complete: false, buyer } : null;
+    const kept = ledgerStore().get("base", wallet);
+    const keptOk = kept && (kept.buyer ?? "") === buyerKey ? kept : null;
+    if (state && state.buyer === buyerKey) return { entries: [...state.entries].sort((a, b) => b.block - a.block), stale: true, complete: false, buyer, ...(keptOk ? { asOf: keptOk.asOf } : {}) };
+    // Nothing read in this process: the last good copy from disk or the seed
+    // (one made for another buyer setting still beats a blank Base section;
+    // its own buyer is reported with it).
+    const copy = keptOk ?? kept;
+    if (!copy) return null;
+    const copyBuyer = keptOk ? buyer : copy.buyer ? getAddress(copy.buyer) : null;
+    return { entries: copy.entries.map((e) => ({ ...e })), stale: true, complete: false, buyer: copyBuyer, asOf: copy.asOf };
   }
 }
 

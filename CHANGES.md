@@ -2,6 +2,15 @@
 
 Additive only: every existing route, field, MCP tool name, price and payTo is unchanged. No wallet actions; nothing here signs or sends a transaction.
 
+## Resilient /ledger: Celo from the chain, last-good cache (v1.4.1)
+
+- **Why**: `celo.blockscout.com` now answers 403 (a bot challenge) to server requests, so `/ledger` lost its Celo half and showed only Base.
+- **Celo from RPC** (`src/celo-ledger.ts`): the Celo side is now read straight from the chain with `eth_getLogs` (USDC/USDT `Transfer` to and from the agent wallet, 5,000-block windows, 4 at a time) plus a receipt check for EIP-3009 `AuthorizationUsed` (x402) or a plain `transfer()` of exactly $0.01 (MiniPay), the same rules as before. Endpoints: `CELO_LEDGER_RPC_URLS` (default publicnode, forno, Ankr), each call falls back across them and retries with exponential backoff; a pruned (null) receipt moves on to the next endpoint. Blockscout stays as the second source (now retried with backoff), and the Celoscan / Etherscan v2 API is a third when `CELOSCAN_API_KEY` is set.
+- **Base**: same pattern; the current public node stays primary, `BASE_LEDGER_RPC_URLS` adds fallbacks (default adds `mainnet.base.org`), retried with backoff.
+- **Last-good cache** (`src/ledger-resilience.ts`): each good read is kept per network in memory and in `.data/ledger-cache.json` (`LEDGER_CACHE_FILE`, `off` = memory only). A committed seed, `data/ledger-seed.json` (public chain data up to 2026-12-23, refreshed with `scripts/ledger-seed.ts`), lets a fresh process resume the scan from there instead of from November. When every source fails, the last good copy is served with `stale: true`, `asOf`, and a note such as `Celo as of 2026-12-23 08:32 UTC (live source unavailable)`.
+- **`GET /ledger` never fails**: always 200 with both `byNetwork.celo` and `byNetwork.base` (a network with nothing at all is `available: false` with a note). It used to answer 503 when nothing could be read. A read never holds the request longer than `LEDGER_READ_BUDGET_MS` (default 3 s); slow reads finish in the background. JSON stays the default; a request that asks for `text/html` (a browser) gets a page with a Celo and a Base section (`?format=json` forces JSON).
+- Additive fields only (`asOf`, `staleNote`, and per network `available`, `asOf`, `note`); every existing field keeps its meaning. No paid route, MCP tool, Telegram or `/markets/new` behaviour changed. Version 1.4.1. Tests: `test/ledger-resilience.test.ts`; the old "503 when unavailable" assertion in `test/ledger.test.ts` now checks the 200 answer.
+
 ## Fresh weather markets (v1.4.0)
 
 - **New markets page** (`src/new-markets.ts`, `src/city-pages.ts`): `GET /markets/new` lists Polymarket highest-temperature markets opened in the last 7 days (gamma `createdAt`, else `startDate`), newest first: city (linked to `/city/<slug>`), market date, station, opened time, Polymarket link. Same look and disclaimers as `/cities`, canonical URL, `<link rel="alternate" type="application/rss+xml">`. Cached 3 minutes like the city pages.

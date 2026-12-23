@@ -225,7 +225,10 @@ const prettyDate = (d: string) => {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d);
   return m ? `${MON[Number(m[2]) - 1]} ${Number(m[3])}, ${m[1]}` : d;
 };
-const utcStamp = (iso: string) => `${iso.slice(0, 16).replace("T", " ")} UTC`;
+const utcStamp = (iso: string) => {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? String(iso) : `${d.toISOString().slice(0, 16).replace("T", " ")} UTC`;
+};
 
 export function newMarketsHtml(o: { data: NewMarketsResult; links: CityPageLinks }): string {
   const { data, links } = o;
@@ -285,3 +288,37 @@ ${items}
 }
 
 const NEW_DISCLAIMER_SHORT = "Experimental. Not financial advice. Not affiliated with Polymarket.";
+
+// /ledger for browsers (v1.4.1). JSON stays the default answer; this page is
+// served only when the request asks for text/html. Both networks always get a
+// section: live, a last good copy with an "as of <time> UTC" note, or
+// "unavailable" when nothing could be read yet.
+export function ledgerPageHtml(o: { ledger: import("./ledger.js").Ledger; links: CityPageLinks; generatedAt: string }): string {
+  const { ledger: l, links } = o;
+  const canonical = `${links.origin}/ledger`;
+  const title = "Ledger: x402 sales and purchases on Celo and Base | x402 Weather Agent";
+  const description = "Every x402 payment in and out of the agent wallet on Celo and Base, read from the chain, with totals per network.";
+  const explorer = (net: string, tx: string) => (net === "base" ? `https://basescan.org/tx/${tx}` : `https://celoscan.io/tx/${tx}`);
+  const section = (net: "celo" | "base", name: string) => {
+    const row = l.byNetwork?.[net];
+    const entries = l.entries.filter((e) => (e.network ?? "celo") === net);
+    const status = !row || row.available === false
+      ? `<p class="warn">${esc(row?.note ?? `${name} could not be read right now.`)}</p>`
+      : row.stale
+        ? `<p class="warn">${esc(row.note ?? (row.asOf ? `${name} as of ${utcStamp(row.asOf)} (live source unavailable)` : `${name} data may be out of date.`))}</p>`
+        : `<p>Live${row.source ? `: ${esc(row.source)}` : ""}.</p>`;
+    const totals = row ? `<p>Earned <b>$${esc(row.earned)}</b> from ${esc(row.sales)} sale${row.sales === 1 ? "" : "s"}, spent <b>$${esc(row.spent)}</b> on ${esc(row.purchases)} purchase${row.purchases === 1 ? "" : "s"}, net <b>$${esc(row.net)}</b>.</p>` : "";
+    const rows = entries
+      .map((e) => `<tr><td>${esc(utcStamp(e.at))}</td><td>${esc(e.kind)}</td><td>$${esc(e.amount)} ${esc(e.token)}</td><td>${esc(e.label ?? e.counterparty)}</td><td><a href="${esc(explorer(net, e.tx))}" rel="noopener nofollow">tx</a></td></tr>`)
+      .join("");
+    return `<section id="${net}"><h2>${name}</h2>${status}${totals}${rows ? `<table><tr><th>Time (UTC)</th><th>Kind</th><th>Amount</th><th>Counterparty</th><th>Tx</th></tr>${rows}</table>` : "<p>No entries among the 20 most recent.</p>"}</section>`;
+  };
+  return `${head({ title, description, canonical, origin: links.origin })}
+${nav(links)}
+<h1>Ledger</h1>
+<p>x402 settlements in and out of the agent wallet <code>${esc(l.wallet)}</code>, read from the chain. Totals: ${esc(l.totals.sales)} sales ($${esc(l.totals.earned)}), ${esc(l.totals.purchases)} purchases ($${esc(l.totals.spent)}), net $${esc(l.totals.net)}. JSON: <a href="/ledger?format=json">/ledger?format=json</a>.</p>
+${l.staleNote ? `<p class="warn">${esc(l.staleNote)}</p>` : ""}
+${section("celo", "Celo")}
+${section("base", "Base")}
+${footer(links, o.generatedAt)}`;
+}
