@@ -59,6 +59,7 @@ export function landingHtml(opts: { network: string; payTo: string; cities: stri
   return `<!doctype html>
 <html lang="en">
 <head>
+<meta name="google-site-verification" content="_fHkjTyURUE0ifSrxsEf47SzsmmY7i9q3vsnS13s_io" />
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>x402 Weather Agent</title>
