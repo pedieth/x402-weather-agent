@@ -48,6 +48,8 @@ import { settlementAlerts, AlertsInputError } from "./settlement-alerts.js";
 import { buildMarketBrief } from "./market.js";
 import { MARKET_CITIES, resolveMarketCity, SETTLEMENT_STATIONS } from "./stations.js";
 import { createPaidMcpTools } from "./mcp-paid.js";
+import { newMarketsList, clampDays, type NewMarketsQuery, type NewMarketsResult } from "./new-markets.js";
+import { newMarketsHtml, newMarketsRss } from "./city-pages.js";
 import { cityPageHtml, cityNotFoundHtml, citiesIndexHtml, sitemapXml, robotsTxt, citySlugFromMarketId, CITY_SLUG_RE, CITY_PAGE_CACHE_MS, STATIC_CITY_SLUGS } from "./city-pages.js";
 import { registrationFile } from "./registration.js";
 import { landingHtml } from "./landing.js";
@@ -321,6 +323,9 @@ export interface AppOptions {
   settlementCityList?: () => ReturnType<typeof settlementCities>;
   // Settlement archive reader (src/settlement-archive.ts). Injectable for tests.
   settlementHistory?: (q: HistoryQuery) => Promise<unknown>;
+  // Fresh weather markets (src/new-markets.ts): /markets/new, its feeds and the
+  // get_new_markets MCP tool. Injectable for tests; the default never throws.
+  newMarkets?: (q: NewMarketsQuery) => Promise<NewMarketsResult>;
   // Free-route usage counter behind /stats (src/usage.ts). The hosted seller
   // passes one that reads the saved totals; the default counts in memory.
   usage?: UsageStats;
@@ -373,7 +378,7 @@ export function mcpUsageKey(body: any): string {
 const SETTLEMENT_KEYS: Record<string, string> = { "/settlement": "settlement", "/settlement/today": "settlement/today", "/settlement/cities": "settlement/cities", "/settlement/history": "settlement/history", "/settlement/alerts": "settlement/alerts" };
 export const settlementUsageKey = (path: string) => SETTLEMENT_KEYS[path.replace(/\/+$/, "")] ?? "settlement/other";
 
-export function createApp({ facilitator, basePayments = basePaymentsEnabled(), baseFacilitator, payTo = SELLER_PAY_TO, briefing = buildBriefing, marketBrief = (city: string) => buildMarketBrief(city), signals = (only?: { city: string; date: string }) => buildSignals({}, only), scoreboard = () => readScoreboard(), status, ledger, chain, commitEnabled = process.env.COMMIT_ONCHAIN === "true", readCommit = readOnchainCommit, verify = verifyDay, redeemed = new RedeemedStore(), now = Date.now, weather = (q) => buildWeather(q), settlement = (q) => settlementFor(q), settlementAll = () => settlementToday(), settlementCityList = () => settlementCities(), settlementHistory = createHistoryReader(), usage = new UsageStats(), telegram, mcpFreeDailyLimit: mcpFreeDaily = MCP_FREE_DAILY_LIMIT }: AppOptions) {
+export function createApp({ facilitator, basePayments = basePaymentsEnabled(), baseFacilitator, payTo = SELLER_PAY_TO, briefing = buildBriefing, marketBrief = (city: string) => buildMarketBrief(city), signals = (only?: { city: string; date: string }) => buildSignals({}, only), scoreboard = () => readScoreboard(), status, ledger, chain, commitEnabled = process.env.COMMIT_ONCHAIN === "true", readCommit = readOnchainCommit, verify = verifyDay, redeemed = new RedeemedStore(), now = Date.now, weather = (q) => buildWeather(q), settlement = (q) => settlementFor(q), settlementAll = () => settlementToday(), settlementCityList = () => settlementCities(), settlementHistory = createHistoryReader(), newMarkets = (q: NewMarketsQuery) => newMarketsList(q), usage = new UsageStats(), telegram, mcpFreeDailyLimit: mcpFreeDaily = MCP_FREE_DAILY_LIMIT }: AppOptions) {
   const baseFac = basePayments ? (baseFacilitator ?? createBaseFacilitator()) : null;
   const baseOn = !!(basePayments && baseFac);
   const server = new x402ResourceServer(baseOn ? routingFacilitator(facilitator, baseFac!) : facilitator);
@@ -419,6 +424,9 @@ export function createApp({ facilitator, basePayments = basePaymentsEnabled(), b
       "GET /settlement/history?city=London&date=YYYY-MM-DD": "free - archive of resolved markets, recorded once a day: the bracket Polymarket resolved and the station's max for that local day, and whether they agree (?date for a whole day, ?city for one city, both for one market, neither for the index)",
       "GET /cities": "free - indexable page listing every city with a Polymarket highest-temperature market, with today's observed max and favourite",
       "GET /city/<slug>": "free - indexable page for one city (e.g. /city/london): today's market status, observed max so far, settlement station and source, links to the Polymarket event, the Mini App and the MCP install snippet",
+      "GET /markets/new": "free - indexable page of Polymarket highest-temperature markets opened in the last 7 days, newest first, with links to the city pages and Polymarket",
+      "GET /markets/new.rss": "free - RSS 2.0 feed of the same new markets",
+      "GET /markets/new.json": "free - JSON of the same new markets (?days=1..14, ?city=)",
       "GET /sitemap.xml": "free - sitemap with the city pages",
       "GET /app": "free - mobile page (Telegram Mini App) with today's markets: station, observed max, hours left, favourite, live and ruled-out brackets, risks",
       "GET /stats": "free - request counts per free route and MCP tool, 429s and distinct clients per day (no IPs stored)",
@@ -436,7 +444,7 @@ export function createApp({ facilitator, basePayments = basePaymentsEnabled(), b
       "GET /.well-known/agent-registration.json": "free - ERC-8004 registration file for agent 10170",
       "GET /llms.txt": "free - agent-readable service summary",
       "GET /openapi.json": "free - OpenAPI schema",
-      "POST /mcp": "MCP JSON-RPC endpoint (streamable HTTP): free tools get_settlement_status, get_settlement_alerts, get_settlement_history, list_temperature_markets, get_weather, list_cities, sample_briefing, payment_info (also under their original names list-cities, sample-briefing, payment-info); x402-paid tools get_weather_briefing ($0.01) and get_market_brief ($0.03)" + (mcpFreeDaily > 0 ? `, free via MCP for up to ${mcpFreeDaily} calls a day per client (then x402); the HTTP x402 routes are unchanged` : ""),
+      "POST /mcp": "MCP JSON-RPC endpoint (streamable HTTP): free tools get_settlement_status, get_settlement_alerts, get_settlement_history, list_temperature_markets, get_new_markets, get_weather, list_cities, sample_briefing, payment_info (also under their original names list-cities, sample-briefing, payment-info); x402-paid tools get_weather_briefing ($0.01) and get_market_brief ($0.03)" + (mcpFreeDaily > 0 ? `, free via MCP for up to ${mcpFreeDaily} calls a day per client (then x402); the HTTP x402 routes are unchanged` : ""),
       "GET /minipay": "free - Mini App page for the MiniPay wallet (pays with a plain $0.01 USDT or USDC transfer)",
       "GET /buy": "free - buy page for MetaMask, Coinbase Wallet or any browser wallet: pays /briefing, /market-brief or /signal/weather-markets over x402 (signed EIP-3009 authorization, no gas)",
       "POST /minipay/briefing": "body {tx, city} - the briefing for a verified $0.01 USDT or USDC transfer to payTo, one per transaction, within 30 minutes",
@@ -747,6 +755,41 @@ export function createApp({ facilitator, basePayments = basePaymentsEnabled(), b
     });
     return c.body(page.body, 200, { "content-type": "application/xml; charset=utf-8", ...(page.partial ? partialHeaders : pageHeaders) });
   });
+  // Fresh weather markets (src/new-markets.ts). Always 200: when Polymarket
+  // cannot be read the list is empty and the page says so (not cached long).
+  const readNewMarkets = async (q: NewMarketsQuery): Promise<NewMarketsResult> => {
+    const t = now();
+    const days = clampDays(q.days);
+    const empty: NewMarketsResult = { generatedAt: new Date(t).toISOString(), windowDays: days, since: new Date(t - days * 86400_000).toISOString(), count: 0, markets: [], unavailable: true, disclaimer: "Experimental. Not financial advice. Not affiliated with Polymarket." };
+    const got = await pageDeadline(() => newMarkets(q));
+    return got && Array.isArray(got.markets) ? got : empty;
+  };
+  app.use("/markets/new", seoLimited);
+  app.use("/markets/new.rss", seoLimited);
+  app.use("/markets/new.json", seoLimited);
+  app.get("/markets/new", async (c) => {
+    const page = await cachedPage("/markets/new", async () => {
+      const data = await readNewMarkets({});
+      return { status: 200, partial: !!data.unavailable, body: newMarketsHtml({ data, links: pageLinks() }) };
+    });
+    usage.record("markets/new", clientOf(c));
+    return c.html(page.body, 200, page.partial ? partialHeaders : pageHeaders);
+  });
+  app.get("/markets/new.rss", async (c) => {
+    const page = await cachedPage("/markets/new.rss", async () => {
+      const data = await readNewMarkets({});
+      return { status: 200, partial: !!data.unavailable, body: newMarketsRss({ data, links: pageLinks() }) };
+    });
+    usage.record("markets/new.rss", clientOf(c));
+    return c.body(page.body, 200, { "content-type": "application/rss+xml; charset=utf-8", ...(page.partial ? partialHeaders : pageHeaders) });
+  });
+  app.get("/markets/new.json", async (c) => {
+    const days = c.req.query("days");
+    const city = c.req.query("city")?.trim().slice(0, 60) || undefined;
+    const data = await readNewMarkets({ days: days === undefined ? undefined : clampDays(days), city });
+    usage.record("markets/new.json", clientOf(c));
+    return c.json(data as any, 200, data.unavailable ? partialHeaders : { "cache-control": "public, max-age=300" });
+  });
   app.get("/robots.txt", (c) => c.text(robotsTxt(pageLinks().origin), 200, { "cache-control": "public, max-age=86400" }));
 
   app.get("/settlement/cities", async (c) => {
@@ -839,7 +882,7 @@ export function createApp({ facilitator, basePayments = basePaymentsEnabled(), b
     // and capped in src/usage.ts), so /stats shows what to add.
     if (mcpKey === "mcp:unknown_tool") usage.record(unknownToolKey(body?.params?.name));
     try {
-      return c.json(await handleMcp(body, originOf(c), payTo, briefing, paidMcp, { weather, settlement, settlementAll, settlementCityList, settlementHistory, now }, { client: clientOf(c) }));
+      return c.json(await handleMcp(body, originOf(c), payTo, briefing, paidMcp, { weather, settlement, settlementAll, settlementCityList, settlementHistory, newMarkets: readNewMarkets, now }, { client: clientOf(c) }));
     } catch (e: any) {
       return c.json({ jsonrpc: "2.0", id: body?.id ?? null, error: { code: -32000, message: e.message } });
     }

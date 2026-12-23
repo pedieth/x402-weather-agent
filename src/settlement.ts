@@ -492,8 +492,28 @@ export async function discoverMarkets(deps: SettlementDeps = {}): Promise<Market
       }
     }
     if (!out.length) throw new Error("no highest-temperature markets found on the gamma API");
+    // When each market was opened on Polymarket (gamma createdAt, else
+    // startDate), kept beside the descriptors so their shape is unchanged.
+    // Read by /markets/new (src/new-markets.ts).
+    if (openedAt.size > 5000) openedAt.clear();
+    for (const list of pages) {
+      for (const e of list) {
+        const slug = typeof e?.slug === "string" ? e.slug : "";
+        if (!seen.has(slug)) continue;
+        const raw = typeof e?.createdAt === "string" ? e.createdAt : typeof e?.startDate === "string" ? e.startDate : "";
+        const t = Date.parse(raw);
+        if (Number.isFinite(t)) openedAt.set(slug, new Date(t).toISOString());
+      }
+    }
     return out;
   });
+}
+
+// marketId (gamma event slug) -> ISO time the market was opened, as last read
+// by discoverMarkets. Undefined when not known.
+const openedAt = new Map<string, string>();
+export function marketOpenedAt(marketId: string): string | undefined {
+  return openedAt.get(marketId);
 }
 
 async function eventBySlug(doFetch: typeof fetch, slug: string, now: number): Promise<MarketDescriptor | undefined> {
