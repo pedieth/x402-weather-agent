@@ -27,7 +27,9 @@ const fakeMarket = async (city: string) => ({ city, station: { icao: "EGLC" }, o
 
 function setup(opts: { market?: (c: string) => Promise<any>; verify?: any } = {}) {
   const { facilitator, calls } = mockFacilitator("eip155:42220", opts.verify);
-  const app = createApp({ facilitator, briefing: fakeBriefing, marketBrief: opts.market ?? fakeMarket });
+  // mcpFreeDailyLimit 0: the paid path exactly as before the free MCP tier
+  // (the free tier is covered in test/mcp-free-tier.test.ts).
+  const app = createApp({ facilitator, briefing: fakeBriefing, marketBrief: opts.market ?? fakeMarket, mcpFreeDailyLimit: 0 });
   const post = (body: unknown) =>
     app.request("http://localhost/mcp", { method: "POST", headers: { "content-type": "application/json", accept: "application/json, text/event-stream" }, body: JSON.stringify(body) });
   return { app, calls, post };

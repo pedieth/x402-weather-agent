@@ -13,6 +13,8 @@ An agent that pays per request for weather data over [x402](https://x402.org) - 
 - **Any-city weather** - two-day forecast for any city name or lat/lon worldwide. `GET /weather?city=Lagos`, MCP `get_weather`.
 - **Settlement alerts** - what changed since a time you give: brackets newly ruled out, a max 0.1 °C from a rounding boundary, stale or missing reports, the last hour of the local day. `GET /settlement/alerts?since=2026-12-19T09:00:00Z`, MCP `get_settlement_alerts`. Stateless.
 - **Settlement archive** - every resolved market, recorded once a day: Polymarket's winning bracket and the station max for that local day, and whether they agree. `GET /settlement/history?city=NYC`, MCP `get_settlement_history`.
+- **Free via MCP** - `get_weather_briefing` and `get_market_brief` answer free over the hosted MCP endpoint, up to 50 calls a day per client (no wallet); after that they ask for an x402 payment. The paid HTTP x402 routes are unchanged. See [Paid MCP tools](#paid-mcp-tools-on-the-hosted-endpoint).
+- **City pages** - one indexable page per city with a Polymarket highest-temperature market: today's market status, observed max so far, settlement station and source, links to the Polymarket event, the Mini App and the MCP install snippet. `GET /cities`, `GET /city/london`, `GET /sitemap.xml`.
 - **Usage stats** - request counts per free route and MCP tool, 429s, distinct clients per day (no IPs stored). `GET /stats`.
 
 **Paid over x402** (USDC on Base first, or USDC or USDT on Celo): weather briefings for any city ($0.01), market briefs ($0.03) and agent vs market probabilities ($0.05 / $0.02). The agent's probabilities are experimental; a public [scoreboard](#weather-agent-vs-market) compares them with the market. Not financial advice.
@@ -134,7 +136,9 @@ Storage is the public [`scoreboard-data`](https://github.com/pedieth/x402-weathe
 - `get_weather_briefing` - $0.01, the same briefing as `GET /briefing`.
 - `get_market_brief` - $0.03, the same brief as `GET /market-brief`.
 
-A call without payment returns a tool error whose `structuredContent` is the x402 `PaymentRequired` (USDC or USDT on Celo, scheme `exact`). An x402 MCP client signs and retries with the payment in `params._meta["x402/payment"]`; the server verifies it with the facilitator, runs the tool and settles only if the tool succeeded, returning the receipt in `_meta["x402/payment-response"]`. Unknown cities are refused before any payment is requested.
+**Free via MCP:** a call without a payment is answered free while the caller has free calls left: 50 a day per client address (UTC day), shared by both tools. The result is the same JSON plus a `freeTier` object (`dailyLimit`, `remainingToday`, `resetsAt`, note). A failed free call is not counted. `MCP_FREE_DAILY_LIMIT` sets the limit (`0` turns the free tier off). Client addresses are kept only as salted hashes, in memory, for the day. The HTTP x402 routes `/briefing` and `/market-brief` are unchanged.
+
+After the free calls (or with the free tier off), a call without payment returns a tool error whose `structuredContent` is the x402 `PaymentRequired` (USDC or USDT on Celo, scheme `exact`). An x402 MCP client signs and retries with the payment in `params._meta["x402/payment"]`; the server verifies it with the facilitator, runs the tool and settles only if the tool succeeded, returning the receipt in `_meta["x402/payment-response"]`. Unknown cities are refused before any payment is requested.
 
 ```ts
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
@@ -190,7 +194,7 @@ Claude Desktop (and any client that only runs local commands), through `mcp-remo
 }
 ```
 
-Paid tools (`get_weather_briefing`, `get_market_brief`) need an x402 MCP client; see [Paid MCP tools](#paid-mcp-tools-on-the-hosted-endpoint).
+`get_weather_briefing` and `get_market_brief` are free via MCP up to 50 calls a day per client; beyond that they need an x402 MCP client; see [Paid MCP tools](#paid-mcp-tools-on-the-hosted-endpoint).
 
 ### Directory links and attribution
 
@@ -212,7 +216,7 @@ Each MCP directory gets its own tagged link, so `GET /stats/sources` can show wh
 
 The MCP Registry entry keeps the plain `/mcp` URL (directories that import it count as `direct`). Any other tag counts as `_other`.
 
-Glama connector ownership: set `GLAMA_CLAIM_TOKEN` on the service to the token from Glama's claim panel and `/.well-known/glama.json` serves it (off and 404 until set). The repository's [`glama.json`](glama.json) names the GitHub maintainer, and the [`Dockerfile`](Dockerfile) runs the stdio server below for directories that build from source.
+Ownership proofs (public tokens, committed as defaults; env vars override): `/.well-known/glama.json` and `/mcp/.well-known/glama.json` serve the Glama connector claim (`GLAMA_CLAIM_TOKEN`), `/.well-known/agent-tools-verify.txt` serves the Agent Tools host token (`AGENT_TOOLS_VERIFY`), and the MCP resource `agent-tools://ownership` (`resources/list`, `resources/read`) returns `{"agentToolsVerify":"<token>"}` for the Agent Tools service URL claim (`AGENT_TOOLS_MCP_VERIFY`). The repository's [`glama.json`](glama.json) names the GitHub maintainer, and the [`Dockerfile`](Dockerfile) runs the stdio server below for directories that build from source.
 
 ## Use it from an MCP client
 
@@ -292,7 +296,10 @@ Base URL: https://x402-weather-agent.onrender.com (Celo mainnet, `eip155:42220`)
 | `GET /logo.png`, `GET /logo.svg` | free | Agent image |
 | `GET /llms.txt` | free | Agent-readable service summary |
 | `GET /openapi.json` | free | OpenAPI schema |
-| `POST /mcp` | free tools; paid tools over x402 | MCP JSON-RPC endpoint (Streamable HTTP) with free tools (get_settlement_status, get_settlement_history, list_temperature_markets, get_weather, list_cities, sample_briefing, payment_info, plus the original names list-cities, sample-briefing, payment-info) and x402-paid tools `get_weather_briefing` ($0.01) and `get_market_brief` ($0.03); see [Paid MCP tools](#paid-mcp-tools-on-the-hosted-endpoint) |
+| `GET /cities` | free | Indexable page listing every city with a Polymarket highest-temperature market, with today's observed max, favourite and hours left (cached a few minutes) |
+| `GET /city/<slug>` | free | Indexable page for one city (`/city/london`, `/city/nyc`): today's market status, observed max so far, settlement station, source and rules, brackets, risks, links to the Polymarket event, the Mini App and the MCP install snippet; canonical URL and OpenGraph tags |
+| `GET /sitemap.xml`, `GET /robots.txt` | free | Sitemap with the city pages; robots.txt allows crawling and links the sitemap |
+| `POST /mcp` | free tools; two tools free via MCP up to 50/day, then x402 | MCP JSON-RPC endpoint (Streamable HTTP) with free tools (get_settlement_status, get_settlement_history, list_temperature_markets, get_weather, list_cities, sample_briefing, payment_info, plus the original names list-cities, sample-briefing, payment-info), `get_weather_briefing` and `get_market_brief` (free via MCP up to 50 calls a day per client, then x402 $0.01 and $0.03), and the resource `agent-tools://ownership`; see [Paid MCP tools](#paid-mcp-tools-on-the-hosted-endpoint) |
 | `GET /briefing?city=NYC` | x402, $0.01 (USDC on Base `0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913` first, or USDC `0xcebA9300f2b948710d2653dD7B07f33A8B32118C` or USDT `0x48065fbBE25f71C9282ddf5e1cD6D6A887483D5e` on Celo, scheme `exact`, EIP-3009) | JSON weather briefing for any city worldwide (same data as the free `/weather`, without its rate limit): current temperature, today's and tomorrow's high and low, chance of rain. Places that cannot be found get a free `400` before any payment is asked; a bare `/briefing` with no city returns the normal `402`, so crawlers can read the price. The 402 also carries the x402 Bazaar discovery extension (input and output schema) |
 | `GET /market-brief?city=NYC` | x402, $0.03 (USDC on Base first, or USDC or USDT on Celo, scheme `exact`) | Polymarket "Highest temperature" brief for the market's settlement station: observed high so far today (METAR), forecast high, brackets with prices, and which bracket each falls in. Cities without a market get a free `400`; a bare `/market-brief` returns the `402` for NYC. See [Polymarket market brief](#polymarket-market-brief) |
 

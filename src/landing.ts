@@ -95,7 +95,7 @@ ${telegram?.link ? `<a class="btn" href="${esc(telegram.link)}" rel="noopener">T
 
 <h2>Free</h2>
 <div class="grid">
-<div class="card"><h3>Settlement checker</h3><div class="price">Free</div><p>For every Polymarket highest-temperature market (about 50 cities): the station and rules it settles on, the observed max so far in the station's local day, brackets already ruled out, hours left, the favourite, data freshness and settlement risks.</p><p style="margin-top:10px"><code>GET /settlement/today</code><br><code>GET /settlement?city=London</code></p></div>
+<div class="card"><h3>Settlement checker</h3><div class="price">Free</div><p>For every Polymarket highest-temperature market (about 50 cities): the station and rules it settles on, the observed max so far in the station's local day, brackets already ruled out, hours left, the favourite, data freshness and settlement risks.</p><p style="margin-top:10px"><code>GET /settlement/today</code><br><code>GET /settlement?city=London</code></p><p style="margin-top:10px"><a href="/cities">Browse all city pages</a></p></div>
 ${telegram ? `<div class="card"><h3>Telegram alerts</h3><div class="price">Free</div><p>A channel that posts when the observed max rules out a bracket or the favourite, when the max sits 0.1 °C from a rounding boundary, and when station reports go missing. The bot answers /city and /cities.</p><p style="margin-top:10px">${telegram.link ? `<a href="${esc(telegram.link)}" rel="noopener">${esc(telegram.channel)}</a>` : esc(telegram.channel)}</p></div>\n` : ""}<div class="card"><h3>Any-city weather</h3><div class="price">Free</div><p>Two-day forecast for any city name or lat/lon worldwide. MET Norway, with NWS first for US places. 30 requests a minute.</p><p style="margin-top:10px"><code>GET /weather?city=Lagos</code></p></div>
 </div>
 
@@ -109,7 +109,7 @@ ${telegram ? `<div class="card"><h3>Telegram alerts</h3><div class="price">Free<
 
 <h2>For agents</h2>
 <div class="card">
-<p><code>POST /mcp</code> for MCP clients. Discovery at <a href="/.well-known/x402"><code>/.well-known/x402</code></a>, <a href="/openapi.json"><code>/openapi.json</code></a> and <a href="/llms.txt"><code>/llms.txt</code></a>. Briefings take any city; examples: ${cities.map((c) => esc(c)).join(", ")}.</p>
+<p><code>POST /mcp</code> for MCP clients. <code>get_weather_briefing</code> and <code>get_market_brief</code> are free via MCP up to a daily limit per client; the paid HTTP x402 routes above are unchanged. Discovery at <a href="/.well-known/x402"><code>/.well-known/x402</code></a>, <a href="/openapi.json"><code>/openapi.json</code></a> and <a href="/llms.txt"><code>/llms.txt</code></a>. Briefings take any city; examples: ${cities.map((c) => esc(c)).join(", ")}.</p>
 <pre style="margin-top:12px">curl -s "${base}/settlement?city=London"
 curl -s "${base}/weather?city=Lagos"
 curl -si "${base}/briefing?city=NYC" | grep -i payment-required</pre>

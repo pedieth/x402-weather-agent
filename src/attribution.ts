@@ -33,6 +33,7 @@ export const REF_TAGS = [
   "x402scan",
   "payapi",
   "readme",
+  "citypage",
 ] as const;
 export type RefTag = (typeof REF_TAGS)[number];
 const REF_SET = new Set<string>(REF_TAGS);
