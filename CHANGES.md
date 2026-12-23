@@ -2,6 +2,16 @@
 
 Additive only: every existing route, field, MCP tool name, price and payTo is unchanged. No wallet actions; nothing here signs or sends a transaction.
 
+## Fresh weather markets (v1.4.0)
+
+- **New markets page** (`src/new-markets.ts`, `src/city-pages.ts`): `GET /markets/new` lists Polymarket highest-temperature markets opened in the last 7 days (gamma `createdAt`, else `startDate`), newest first: city (linked to `/city/<slug>`), market date, station, opened time, Polymarket link. Same look and disclaimers as `/cities`, canonical URL, `<link rel="alternate" type="application/rss+xml">`. Cached 3 minutes like the city pages.
+- **Feeds**: `GET /markets/new.rss` (RSS 2.0, one item per market, guid = event slug) and `GET /markets/new.json` (`?days=1..14`, `?city=`).
+- **MCP**: free read-only tool `get_new_markets` (`days`, `city`), with the same annotations as the other free tools. Listed in `llms.txt`, the agent card, the x402 manifest, `GET /` info, OpenAPI (`/markets/new.json`) and the README.
+- Reuses `discoverMarkets` and its cache; the opened time is kept in a side map (`marketOpenedAt`), so `MarketDescriptor` and every existing JSON shape are unchanged.
+- **Fails safe**: if Polymarket cannot be read, the page, feeds and tool answer 200 with an empty list and `unavailable: true` (not cached long); no other route is touched.
+- Linked from the sitemap, the page nav, `/cities` and the home page. Telegram behaviour unchanged. HTTP x402 routes, prices and 402s unchanged.
+- Version 1.4.0. Tests: `test/new-markets.test.ts`; the two exact tool-list tests now include `get_new_markets`.
+
 ## Discoverability: free MCP tier, city pages, ownership proofs (v1.3.0)
 
 - **Free via MCP** (`src/mcp-paid.ts`): `get_weather_briefing` and `get_market_brief` answer free over `POST /mcp` while the caller has free calls left: 50 per client address per UTC day, shared by both tools (`MCP_FREE_DAILY_LIMIT`, `0` = paid only as before). Results are the same JSON plus a `freeTier` object. A failed free call is not counted. After the free calls the tools return the same x402 `PaymentRequired` as before (with one extra note line after it); a call that carries `_meta["x402/payment"]` always takes the paid path. Tool descriptions, titles, `initialize` instructions, `GET /` info, landing page, README and `llms.txt` say "free via MCP". The HTTP x402 routes (`/briefing`, `/market-brief`, `/signal/*`), their 402s, prices, payTo and discovery manifests are unchanged. Client addresses are kept only as salted hashes, in memory, for the day. Tests: `test/mcp-free-tier.test.ts`; `test/mcp-paid.test.ts` runs with the free tier off to keep covering the paid path.
