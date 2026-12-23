@@ -11,6 +11,7 @@ import { PAGE_CSS } from "./landing.js";
 import { THEME_HEAD_SCRIPT, THEME_TOGGLE } from "./theme.js";
 import { SETTLEMENT_STATIONS } from "./stations.js";
 import type { SettlementReport, CityListing } from "./settlement.js";
+import type { NewMarketsResult } from "./new-markets.js";
 
 export const CITY_PAGE_CACHE_MS = 3 * 60_000;
 export const CITY_SLUG_RE = /^[a-z0-9][a-z0-9-]{0,59}$/;
@@ -46,7 +47,7 @@ export const mcpSnippet = (origin: string) => `{
   }
 }`;
 
-function head(o: { title: string; description: string; canonical: string; origin: string; noindex?: boolean; jsonLd?: unknown }) {
+function head(o: { title: string; description: string; canonical: string; origin: string; noindex?: boolean; jsonLd?: unknown; extraHead?: string }) {
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -65,7 +66,7 @@ ${o.noindex ? '<meta name="robots" content="noindex">\n' : ""}<meta property="og
 <meta name="twitter:title" content="${esc(o.title)}">
 <meta name="twitter:description" content="${esc(o.description)}">
 <link rel="icon" href="/favicon.ico">
-${o.jsonLd ? `<script type="application/ld+json">${JSON.stringify(o.jsonLd).replace(/</g, "\\u003c")}</script>\n` : ""}${THEME_HEAD_SCRIPT}
+${o.extraHead ?? ""}${o.jsonLd ? `<script type="application/ld+json">${JSON.stringify(o.jsonLd).replace(/</g, "\\u003c")}</script>\n` : ""}${THEME_HEAD_SCRIPT}
 <style>${PAGE_CSS}.warn{border:1px solid var(--warn-line);background:var(--warn-bg);color:var(--warn-text);border-radius:10px;padding:12px 14px;font-size:14px;margin:0 0 18px}.big{font-size:26px;font-weight:700;color:var(--text);margin:4px 0}.dead{color:var(--muted);text-decoration:line-through}.tag{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:1px 8px;font-size:12px;margin-left:6px}.cities{columns:3 200px;padding-left:18px}.cities li{margin:0 0 6px}nav a{margin-right:14px}</style>
 </head>
 <body>
@@ -89,7 +90,7 @@ function footer(links: CityPageLinks, generatedAt: string) {
 }
 
 function nav(links: CityPageLinks) {
-  return `<nav><a href="/">x402 Weather Agent</a><a href="/cities">All cities</a><a href="/app">Mini App</a><a href="/scoreboard">Scoreboard</a></nav>`;
+  return `<nav><a href="/">x402 Weather Agent</a><a href="/cities">All cities</a><a href="/markets/new">New markets</a><a href="/app">Mini App</a><a href="/scoreboard">Scoreboard</a></nav>`;
 }
 
 function installSection(links: CityPageLinks, city: string) {
@@ -193,7 +194,7 @@ ${nav(links)}
 <h1>Highest-temperature markets today</h1>
 <p class="warn"><strong>Not financial advice. Not affiliated with Polymarket.</strong> Experimental settlement checker for the daily Polymarket "Highest temperature in &lt;city&gt;" markets.</p>
 ${o.unavailable ? `<p class="warn">Live market data is unavailable right now; the list may be incomplete. Try again in a few minutes.</p>` : ""}
-<p>${o.cities.length} cities. Each page shows today's market status, the observed max so far at the settlement station, the station and settlement source, and links to the Polymarket event and the Mini App.</p>
+<p>${o.cities.length} cities. Each page shows today's market status, the observed max so far at the settlement station, the station and settlement source, and links to the Polymarket event and the Mini App. See also <a href="/markets/new">new markets opened this week</a>.</p>
 ${rows ? `<table><tr><th>City</th><th>Station</th><th>Observed max today</th><th>Favourite</th><th>Hours left</th></tr>${rows}</table>` : "<p>No cities right now.</p>"}
 ${installSection(links, "London")}
 ${footer(links, o.generatedAt)}`;
@@ -204,7 +205,7 @@ export function sitemapXml(origin: string, slugs: readonly string[], lastmod: st
   const url = (path: string, freq: string, prio: string) => `  <url><loc>${xmlEsc(origin + path)}</loc><lastmod>${day}</lastmod><changefreq>${freq}</changefreq><priority>${prio}</priority></url>`;
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${[url("/", "daily", "1.0"), url("/cities", "hourly", "0.9"), ...slugs.map((s) => url(`/city/${s}`, "hourly", "0.8")), url("/scoreboard", "daily", "0.6"), url("/app", "daily", "0.5"), url("/terms", "monthly", "0.2")].join("\n")}
+${[url("/", "daily", "1.0"), url("/cities", "hourly", "0.9"), url("/markets/new", "hourly", "0.8"), ...slugs.map((s) => url(`/city/${s}`, "hourly", "0.8")), url("/scoreboard", "daily", "0.6"), url("/app", "daily", "0.5"), url("/terms", "monthly", "0.2")].join("\n")}
 </urlset>
 `;
 }
@@ -216,3 +217,71 @@ Allow: /
 Sitemap: ${origin}/sitemap.xml
 `;
 }
+
+// ------------------------------------------------------------ /markets/new
+
+const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const prettyDate = (d: string) => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d);
+  return m ? `${MON[Number(m[2]) - 1]} ${Number(m[3])}, ${m[1]}` : d;
+};
+const utcStamp = (iso: string) => `${iso.slice(0, 16).replace("T", " ")} UTC`;
+
+export function newMarketsHtml(o: { data: NewMarketsResult; links: CityPageLinks }): string {
+  const { data, links } = o;
+  const canonical = `${links.origin}/markets/new`;
+  const title = `New Polymarket weather markets this week: highest-temperature markets | x402 Weather Agent`;
+  const description = `Polymarket "Highest temperature in <city>" markets opened in the last ${data.windowDays} days, newest first, with the city, the market date and links. Free, experimental, not financial advice.`;
+  const rows = data.markets
+    .map((m) => `<tr><td>${m.cityPage ? `<a href="${esc(m.cityPage)}">${esc(m.city)}</a>` : esc(m.city)}</td><td>${esc(prettyDate(m.date))}</td><td>${esc(m.station ?? "n/a")}</td><td>${esc(utcStamp(m.openedAt))}</td><td><a href="${esc(m.url)}" rel="noopener nofollow">Polymarket</a></td></tr>`)
+    .join("");
+  const extraHead = `<link rel="alternate" type="application/rss+xml" title="New Polymarket weather markets" href="${esc(links.origin)}/markets/new.rss">\n<link rel="alternate" type="application/json" title="New Polymarket weather markets (JSON)" href="${esc(links.origin)}/markets/new.json">\n`;
+  return `${head({ title, description, canonical, origin: links.origin, extraHead, jsonLd: { "@context": "https://schema.org", "@type": "CollectionPage", name: title, description, url: canonical } })}
+${nav(links)}
+<h1>New weather markets</h1>
+<p class="warn"><strong>Not financial advice. Not affiliated with Polymarket.</strong> Experimental: Polymarket "Highest temperature in &lt;city&gt;" markets opened in the last ${esc(data.windowDays)} days, newest first.</p>
+${data.unavailable ? `<p class="warn">Live market data is unavailable right now; the list may be empty. Try again in a few minutes.</p>` : ""}
+<p>${esc(data.count)} market${data.count === 1 ? "" : "s"} opened since ${esc(utcStamp(data.since))}. Each city links to its page with the settlement station, the observed max so far and today's market status. Follow new markets with the <a href="/markets/new.rss">RSS feed</a> or the <a href="/markets/new.json">JSON feed</a>.</p>
+${rows ? `<table><tr><th>City</th><th>Market date</th><th>Station</th><th>Opened</th><th>Market</th></tr>${rows}</table>` : "<p>No new markets in this window right now.</p>"}
+<h2>Use it from an agent (MCP)</h2>
+<p>The free MCP tool <code>get_new_markets</code> returns the same list (optional <code>days</code> from 1 to 14 and <code>city</code>).</p>
+<pre>${esc(mcpSnippet(links.origin))}</pre>
+<p class="cta" style="margin-top:18px">${appLinks(links)} <a class="btn" href="/cities">All cities</a></p>
+${footer(links, data.generatedAt)}`;
+}
+
+const rfc822 = (iso: string) => new Date(iso).toUTCString();
+
+export function newMarketsRss(o: { data: NewMarketsResult; links: CityPageLinks }): string {
+  const { data, links } = o;
+  const items = data.markets
+    .map((m) => {
+      const link = m.cityPage ? `${links.origin}${m.cityPage}` : m.url;
+      const desc = `New Polymarket market: highest temperature in ${m.city} on ${prettyDate(m.date)}. Settlement station ${m.station ?? "n/a"}, unit °${m.unit}, ${m.brackets} brackets. Polymarket: ${m.url}. ${NEW_DISCLAIMER_SHORT}`;
+      return `    <item>
+      <title>${xmlEsc(`Highest temperature in ${m.city} on ${prettyDate(m.date)}`)}</title>
+      <link>${xmlEsc(link)}</link>
+      <guid isPermaLink="false">${xmlEsc(m.marketId)}</guid>
+      <pubDate>${xmlEsc(rfc822(m.openedAt))}</pubDate>
+      <category>${xmlEsc(m.city)}</category>
+      <description>${xmlEsc(desc)}</description>
+    </item>`;
+    })
+    .join("\n");
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>New Polymarket weather markets | x402 Weather Agent</title>
+    <link>${xmlEsc(links.origin)}/markets/new</link>
+    <atom:link href="${xmlEsc(links.origin)}/markets/new.rss" rel="self" type="application/rss+xml"/>
+    <description>${xmlEsc(`Polymarket "Highest temperature in <city>" markets opened in the last ${data.windowDays} days, newest first. ${NEW_DISCLAIMER_SHORT}`)}</description>
+    <language>en</language>
+    <lastBuildDate>${xmlEsc(rfc822(data.generatedAt))}</lastBuildDate>
+    <ttl>15</ttl>
+${items}
+  </channel>
+</rss>
+`;
+}
+
+const NEW_DISCLAIMER_SHORT = "Experimental. Not financial advice. Not affiliated with Polymarket.";

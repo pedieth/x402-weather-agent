@@ -157,7 +157,7 @@ test("MCP resources: agent-tools://ownership lists and reads the Agent Tools pro
   const { post, call } = setup({ limit: 50 });
   const init = await post({ jsonrpc: "2.0", id: 1, method: "initialize", params: {} });
   assert.deepEqual(init.result.capabilities, { tools: {}, resources: {} });
-  assert.equal(init.result.serverInfo.version, "1.3.0");
+  assert.equal(init.result.serverInfo.version, "1.4.0");
   const list = await post({ jsonrpc: "2.0", id: 2, method: "resources/list" });
   assert.deepEqual(list.result.resources.map((r: any) => r.uri), ["agent-tools://ownership"]);
   const prev = process.env.AGENT_TOOLS_MCP_VERIFY;
