@@ -789,6 +789,8 @@ export function createApp({ facilitator, basePayments = basePaymentsEnabled(), b
   app.get("/.well-known/agent-registration.json", (c) => c.json(registrationFile(CANONICAL_ORIGIN)));
   // Agent Tools (agent-tools.cloud) whole-host claim: the public token from
   // its claim flow as plain text. AGENT_TOOLS_VERIFY overrides the default.
+  // Google Search Console ownership file (public verification token).
+  app.get("/google2a305e2bb39756e5.html", (c) => c.text("google-site-verification: google2a305e2bb39756e5.html", 200, { "content-type": "text/html; charset=utf-8" }));
   app.get("/.well-known/agent-tools-verify.txt", (c) => c.text(agentToolsVerifyToken(process.env.AGENT_TOOLS_VERIFY), 200, { "cache-control": "no-store" }));
   // Glama connector ownership (https://glama.ai/mcp/schemas/connector.json),
   // at the host root and under /mcp. GLAMA_CLAIM_TOKEN (comma-separated for
