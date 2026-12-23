@@ -49,13 +49,14 @@ import { buildMarketBrief } from "./market.js";
 import { MARKET_CITIES, resolveMarketCity, SETTLEMENT_STATIONS } from "./stations.js";
 import { createPaidMcpTools } from "./mcp-paid.js";
 import { newMarketsList, clampDays, type NewMarketsQuery, type NewMarketsResult } from "./new-markets.js";
-import { newMarketsHtml, newMarketsRss } from "./city-pages.js";
+import { newMarketsHtml, newMarketsRss, ledgerPageHtml } from "./city-pages.js";
 import { cityPageHtml, cityNotFoundHtml, citiesIndexHtml, sitemapXml, robotsTxt, citySlugFromMarketId, CITY_SLUG_RE, CITY_PAGE_CACHE_MS, STATIC_CITY_SLUGS } from "./city-pages.js";
 import { registrationFile } from "./registration.js";
 import { landingHtml } from "./landing.js";
 import { termsHtml } from "./terms.js";
 import type { AgentStatus } from "./agent-status.js";
 import type { Ledger } from "./ledger.js";
+import { unavailableLedger, mergeBase } from "./ledger.js";
 import { publicUrl } from "./public-url.js";
 import { readWeverProof, weverProofContentType } from "./wever-proof.js";
 import { miniPayHtml } from "./minipay-page.js";
@@ -486,9 +487,32 @@ export function createApp({ facilitator, basePayments = basePaymentsEnabled(), b
     return s ? c.json(s) : c.json({ error: "status unavailable" }, 503);
   });
 
+  // Always 200 (v1.4.1): when nothing could be read, the last good copies (or
+  // "unavailable" rows) for both networks, marked stale with an asOf note.
+  // JSON by default; an HTML page when the request asks for text/html.
   app.get("/ledger", async (c) => {
-    const l = await readLedger();
-    return l ? c.json(l) : c.json({ error: "ledger unavailable" }, 503);
+    let l: Ledger | null = null;
+    try {
+      l = await readLedger();
+    } catch {
+      l = null;
+    }
+    if (!l) {
+      try {
+        l = unavailableLedger();
+      } catch {
+        l = mergeBase(null, null);
+      }
+    }
+    const wantsHtml = (c.req.header("accept") ?? "").includes("text/html") && c.req.query("format") !== "json";
+    if (wantsHtml) {
+      try {
+        return c.html(ledgerPageHtml({ ledger: l, links: pageLinks(), generatedAt: new Date(now()).toISOString() }));
+      } catch {
+        // fall through to JSON
+      }
+    }
+    return c.json(l);
   });
 
   // MiniPay: no typed-data signing there, so no x402. The page pays with a

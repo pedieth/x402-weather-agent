@@ -14,18 +14,24 @@
 // (those live only in memory), so a $0.01 transfer that was never redeemed
 // still counts: the agent was paid either way.
 //
-// Source: the Celo Blockscout API, which indexes the chain's token transfers and
-// answers the wallet's whole history in one request. A full RPC log scan would
-// need hundreds of getLogs calls on the public node (5,000-block limit), which
-// is too slow for a page view. Results are cached for five minutes, a failed
-// read keeps serving the last good copy, and callers race it against a timeout,
-// so the landing page never waits on it.
+// Sources, in order (v1.4.1): (1) the chain itself over JSON-RPC
+// (src/celo-ledger.ts: eth_getLogs in 5,000-block windows, resumed from the
+// committed seed / on-disk cache, so only new blocks are read); (2) the Celo
+// Blockscout API, retried with exponential backoff (it now often answers 403
+// to servers); (3) the Celoscan / Etherscan v2 API when CELOSCAN_API_KEY is
+// set. Results are cached for five minutes. When every source fails, the last
+// good copy (memory, then .data/ledger-cache.json, then data/ledger-seed.json)
+// is served with stale: true and asOf, so /ledger always shows both networks.
+// A read never holds a page longer than LEDGER_READ_BUDGET_MS (default 3 s);
+// a slow read keeps going in the background and fills the cache.
 import { getAddress, formatUnits, type Address } from "viem";
 import { USDC, USDT, SELLER_PAY_TO, BRIEFING_PRICE } from "./config.js";
 import { DATA_SELLER_PAY_TO } from "./agent-job.js";
 import { deliveryFor, type DeliveryCheck } from "./delivery.js";
 import { baseLedgerEntries } from "./base-ledger.js";
 import { BASE_PAY_TO } from "./config.js";
+import { rpcCeloReader, scanCelo, CELO_LEDGER_FROM_BLOCK, type CeloReader, type CeloScanState } from "./celo-ledger.js";
+import { LastGoodStore, ledgerStore, setLedgerStore, withRetry, envInt, utcStamp, type NetworkSnapshot, type RetryOptions } from "./ledger-resilience.js";
 
 export const BLOCKSCOUT_API = "https://celo.blockscout.com/api/v2";
 
@@ -57,7 +63,26 @@ export interface Ledger {
   // Dedicated Base buyer EOA whose purchases are counted, when configured.
   baseBuyer?: Address;
   // Per-network totals, when Base was read too.
-  byNetwork?: Record<string, { sales: number; purchases: number; earned: string; spent: string; net: string; source: string; stale: boolean }>;
+  byNetwork?: Record<string, NetworkTotals>;
+  // v1.4.1: when the data is a last-good copy, the ISO time it was read and a
+  // human note ("Celo as of 2026-12-23 08:15 UTC (live source unavailable)").
+  asOf?: string;
+  staleNote?: string;
+}
+
+export interface NetworkTotals {
+  sales: number;
+  purchases: number;
+  earned: string;
+  spent: string;
+  net: string;
+  source: string;
+  stale: boolean;
+  // v1.4.1 (additive): false when nothing could be read yet for this network;
+  // asOf is when its data was last read in full; note explains a stale row.
+  available?: boolean;
+  asOf?: string;
+  note?: string;
 }
 
 const KNOWN: Record<string, string> = {
@@ -106,14 +131,16 @@ export function toEntries(items: any[], wallet: Address): LedgerEntry[] {
   return out.sort((a, b) => b.block - a.block);
 }
 
-export function summarize(entries: LedgerEntry[], wallet: Address, stale = false): Ledger {
+export const BLOCKSCOUT_SOURCE = "Celo token transfers via celo.blockscout.com";
+
+export function summarize(entries: LedgerEntry[], wallet: Address, stale = false, source = BLOCKSCOUT_SOURCE): Ledger {
   const units = (e: LedgerEntry) => BigInt(Math.round(Number(e.amount) * 1e6));
   const earned = entries.filter((e) => e.kind === "sale").reduce((s, e) => s + units(e), 0n);
   const spent = entries.filter((e) => e.kind === "purchase").reduce((s, e) => s + units(e), 0n);
   return {
     wallet,
     checkedAt: new Date().toISOString(),
-    source: "Celo token transfers via celo.blockscout.com",
+    source,
     stale,
     totals: {
       sales: entries.filter((e) => e.kind === "sale").length,
@@ -127,30 +154,78 @@ export function summarize(entries: LedgerEntry[], wallet: Address, stale = false
   };
 }
 
-async function fetchTransfers(wallet: Address, fetchImpl: typeof fetch): Promise<any[]> {
+// ---- Celo sources ----
+
+const RETRY: RetryOptions = { retries: 2, baseMs: 250, maxMs: 2000 };
+
+async function fetchTransfers(wallet: Address, fetchImpl: typeof fetch, retry: RetryOptions = RETRY): Promise<any[]> {
   const items: any[] = [];
   let params: Record<string, string> | null = { type: "ERC-20" };
   for (let page = 0; params && page < 5; page++) {
     const qs = new URLSearchParams(Object.entries(params).map(([k, v]) => [k, String(v)]));
-    const res = await fetchImpl(`${BLOCKSCOUT_API}/addresses/${wallet}/token-transfers?${qs}`, {
-      headers: { accept: "application/json" },
-      signal: AbortSignal.timeout(8000),
-    });
-    if (!res.ok) throw new Error(`blockscout answered ${res.status}`);
-    const body: any = await res.json();
+    const body: any = await withRetry(async () => {
+      const res = await fetchImpl(`${BLOCKSCOUT_API}/addresses/${wallet}/token-transfers?${qs}`, {
+        headers: { accept: "application/json" },
+        signal: AbortSignal.timeout(8000),
+      });
+      if (!res.ok) throw new Error(`blockscout answered ${res.status}`);
+      return res.json();
+    }, retry);
     items.push(...(body?.items ?? []));
     params = body?.next_page_params ? { type: "ERC-20", ...body.next_page_params } : null;
   }
   return items;
 }
 
+// Celoscan / Etherscan v2 (chainid 42220) token transfers, turned into the
+// Blockscout item shape so toEntries() applies the same rules. Only used when
+// CELOSCAN_API_KEY is set; the key is sent to the API and never logged.
+export const CELOSCAN_API_URL = process.env.CELOSCAN_API_URL ?? "https://api.etherscan.io/v2/api";
+const METHOD_IDS: Record<string, string> = { "0xe3ee160e": "transferWithAuthorization", "0xcf092995": "transferWithAuthorization", "0xa9059cbb": "transfer" };
+export function celoscanToItems(rows: any[]): any[] {
+  return rows.map((r) => {
+    const fn = String(r?.functionName ?? "").split("(")[0].trim();
+    const method = fn || METHOD_IDS[String(r?.methodId ?? "").toLowerCase()] || "";
+    return {
+      from: { hash: r?.from },
+      to: { hash: r?.to },
+      token: { address_hash: r?.contractAddress },
+      total: { value: String(r?.value ?? "0"), decimals: String(r?.tokenDecimal ?? "6") },
+      method,
+      transaction_hash: r?.hash,
+      log_index: Number(r?.logIndex ?? r?.transactionIndex ?? 0),
+      block_number: Number(r?.blockNumber ?? 0),
+      timestamp: new Date(Number(r?.timeStamp ?? 0) * 1000).toISOString(),
+    };
+  });
+}
+async function fetchCeloscan(wallet: Address, key: string, fetchImpl: typeof fetch, retry: RetryOptions = RETRY): Promise<any[]> {
+  const qs = new URLSearchParams({ chainid: "42220", module: "account", action: "tokentx", address: wallet, page: "1", offset: "1000", sort: "desc", apikey: key });
+  const body: any = await withRetry(async () => {
+    const res = await fetchImpl(`${CELOSCAN_API_URL}?${qs}`, { headers: { accept: "application/json" }, signal: AbortSignal.timeout(8000) });
+    if (!res.ok) throw new Error(`celoscan answered ${res.status}`);
+    const b: any = await res.json();
+    if (!Array.isArray(b?.result)) throw new Error(`celoscan: ${String(b?.message ?? "no result").slice(0, 80)}`);
+    return b;
+  }, retry);
+  return celoscanToItems(body.result);
+}
+
 const TTL_MS = 5 * 60_000;
+export const LEDGER_READ_BUDGET_MS = envInt(process.env.LEDGER_READ_BUDGET_MS, 3000, 100);
 let cached: { at: number; value: Ledger } | null = null;
 let inflight: Promise<Ledger | null> | null = null;
+let celoState: CeloScanState | null = null;
+let celoReader: CeloReader | null = null;
 
-export function resetLedgerCache() {
+// Test hook: forgets every cached copy. The process store is replaced by an
+// empty in-memory one unless a store is given.
+export function resetLedgerCache(store: LastGoodStore = new LastGoodStore()) {
   cached = null;
   inflight = null;
+  celoState = null;
+  celoReader = null;
+  setLedgerStore(store);
 }
 
 // Adds the delivery result to each purchase at read time, so the 5-minute cache
@@ -167,10 +242,144 @@ export function withDeliveries(l: Ledger | null, lookup = deliveryFor): Ledger |
   };
 }
 
-export async function getLedger(opts: { wallet?: Address; fetch?: typeof fetch; base?: typeof baseLedgerEntries | null } = {}): Promise<Ledger | null> {
+export interface LedgerOptions {
+  wallet?: Address;
+  fetch?: typeof fetch; // explorer fetch (Blockscout / Celoscan)
+  base?: typeof baseLedgerEntries | null;
+  celoReader?: CeloReader | null; // null skips the RPC source
+  celoscanKey?: string | null;
+  store?: LastGoodStore;
+  budgetMs?: number;
+  retry?: RetryOptions;
+}
+
+const label = (net: string, asOf: string | undefined, why: string) => `${net} as of ${asOf ? utcStamp(asOf) : "an earlier read"} (${why})`;
+
+// A ledger rebuilt from a stored snapshot, marked stale with its asOf.
+export function ledgerFromSnapshot(snap: NetworkSnapshot, why = "live source unavailable"): Ledger {
+  const entries = snap.entries.map((e) => ({ ...e }));
+  const l = summarize(entries, getAddress(snap.wallet), true, `last good copy of Celo token transfers (${why})`);
+  celoEntriesAll.set(l, entries);
+  return { ...l, asOf: snap.asOf, staleNote: label("Celo", snap.asOf, why) };
+}
+
+function snapshotFrom(l: Ledger, entries: LedgerEntry[], asOf: string, scannedTo?: bigint): NetworkSnapshot {
+  return { wallet: l.wallet, asOf, ...(scannedTo !== undefined ? { scannedTo: scannedTo.toString() } : {}), entries };
+}
+
+// One fresh Celo read: RPC first, then the explorers. Throws when all fail.
+async function readCeloFresh(wallet: Address, opts: LedgerOptions, store: LastGoodStore): Promise<{ ledger: Ledger; entries: LedgerEntry[]; complete: boolean; scannedTo?: bigint }> {
+  const errors: string[] = [];
+  const reader = opts.celoReader === null ? null : opts.celoReader ?? (celoReader ??= rpcCeloReader());
+  if (reader) {
+    try {
+      if (!celoState || celoState.wallet.toLowerCase() !== wallet.toLowerCase()) {
+        const snap = store.get("celo", wallet);
+        celoState = snap?.scannedTo
+          ? { wallet, scannedTo: BigInt(snap.scannedTo), entries: snap.entries.map((e) => ({ ...e })) }
+          : { wallet, scannedTo: CELO_LEDGER_FROM_BLOCK - 1n, entries: [] };
+      }
+      const work: CeloScanState = { wallet, scannedTo: celoState.scannedTo, entries: [...celoState.entries] };
+      const { complete } = await scanCelo(reader, work, KNOWN);
+      celoState = work;
+      const entries = [...work.entries].sort((a, b) => b.block - a.block);
+      return { ledger: summarize(entries, wallet, !complete, reader.source), entries, complete, scannedTo: work.scannedTo };
+    } catch (e) {
+      errors.push(`rpc: ${(e as Error)?.message ?? e}`);
+    }
+  }
+  const f = opts.fetch ?? fetch;
+  try {
+    const entries = toEntries(await fetchTransfers(wallet, f, opts.retry), wallet);
+    return { ledger: summarize(entries, wallet), entries, complete: true };
+  } catch (e) {
+    errors.push(`blockscout: ${(e as Error)?.message ?? e}`);
+  }
+  const key = opts.celoscanKey === undefined ? process.env.CELOSCAN_API_KEY?.trim() : opts.celoscanKey;
+  if (key) {
+    try {
+      const entries = toEntries(await fetchCeloscan(wallet, key, f, opts.retry), wallet);
+      return { ledger: summarize(entries, wallet, false, "Celo token transfers via the Celoscan (Etherscan v2) API"), entries, complete: true };
+    } catch (e) {
+      errors.push(`celoscan: ${(e as Error)?.message ?? e}`);
+    }
+  }
+  throw new Error(errors.join("; ") || "no Celo source");
+}
+
+async function readLedger(opts: LedgerOptions = {}): Promise<Ledger | null> {
+  const wallet = opts.wallet ?? SELLER_PAY_TO;
+  const store = opts.store ?? ledgerStore();
+  if (cached && cached.value.wallet.toLowerCase() === wallet.toLowerCase() && Date.now() - cached.at < TTL_MS) return cached.value;
+  if (!inflight) {
+    inflight = (async () => {
+      try {
+        const r = await readCeloFresh(wallet, opts, store);
+        const prev = store.get("celo", wallet);
+        // asOf only moves forward when the read reached the chain head.
+        const asOf = r.complete ? new Date().toISOString() : prev?.asOf ?? new Date().toISOString();
+        store.put("celo", snapshotFrom(r.ledger, r.entries, asOf, r.scannedTo ?? (prev?.scannedTo ? BigInt(prev.scannedTo) : undefined)));
+        const value: Ledger = r.complete ? r.ledger : { ...r.ledger, asOf, staleNote: label("Celo", asOf, "still catching up with the chain") };
+        celoEntriesAll.set(value, r.entries);
+        cached = { at: Date.now(), value };
+        return value;
+      } catch {
+        return lastGoodCelo(wallet, store);
+      } finally {
+        inflight = null;
+      }
+    })();
+  }
+  return inflight;
+}
+
+function lastGoodCelo(wallet: Address, store: LastGoodStore): Ledger | null {
+  const snap = store.get("celo", wallet);
+  if (snap) return ledgerFromSnapshot(snap);
+  if (cached && cached.value.wallet.toLowerCase() === wallet.toLowerCase()) return { ...cached.value, stale: true };
+  return null;
+}
+
+// Resolves with p, or with fallback() once budgetMs has passed (p keeps
+// running in the background and fills the cache for the next read).
+async function within<T>(p: Promise<T>, budgetMs: number, fallback: () => T): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([p, new Promise<T>((r) => (timer = setTimeout(() => r(fallback()), budgetMs)))]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+type BaseRead = Awaited<ReturnType<typeof baseLedgerEntries>>;
+
+export async function getLedger(opts: LedgerOptions = {}): Promise<Ledger | null> {
+  const wallet = opts.wallet ?? SELLER_PAY_TO;
+  const store = opts.store ?? ledgerStore();
+  const budget = opts.budgetMs ?? LEDGER_READ_BUDGET_MS;
   const readBase = opts.base === undefined ? baseLedgerEntries : opts.base;
-  const [celo, base] = await Promise.all([readLedger(opts), readBase ? readBase().catch(() => null) : Promise.resolve(null)]);
+  const celoP = readLedger(opts).catch(() => lastGoodCelo(wallet, store));
+  const baseP: Promise<BaseRead> = readBase ? readBase().catch(() => null) : Promise.resolve(null);
+  const [celo, base] = await Promise.all([
+    within(celoP, budget, () => lastGoodCelo(wallet, store)),
+    within(baseP, budget, () => baseFromStore(store)),
+  ]);
+  // Nothing at all (no live read, no kept copy): null, as before; /ledger then
+  // answers unavailableLedger() with both rows marked unavailable.
+  if (!celo && !base) return null;
   return withDeliveries(mergeBase(celo, base));
+}
+
+// What /ledger answers when nothing at all could be read: both networks
+// present, marked unavailable, from the last good copies when there are any.
+export function unavailableLedger(store: LastGoodStore = ledgerStore()): Ledger {
+  const celo = lastGoodCelo(SELLER_PAY_TO, store);
+  return mergeBase(celo, baseFromStore(store));
+}
+
+function baseFromStore(store: LastGoodStore): BaseRead {
+  const snap = store.get("base", BASE_PAY_TO);
+  return snap ? { entries: snap.entries, stale: true, complete: false, buyer: snap.buyer ? getAddress(snap.buyer) : null, asOf: snap.asOf } : null;
 }
 
 const totalsOf = (entries: LedgerEntry[]) => {
@@ -180,24 +389,43 @@ const totalsOf = (entries: LedgerEntry[]) => {
   return { sales: entries.filter((e) => e.kind === "sale").length, purchases: entries.filter((e) => e.kind === "purchase").length, earned: fmt(earned), spent: fmt(spent), net: fmt(earned - spent) };
 };
 
+const ZERO = { sales: 0, purchases: 0, earned: "0.00", spent: "0.00", net: "0.00" };
+
 // Adds Base x402 entries to the Celo ledger: combined totals, per-network
 // totals, entries newest first by time. Celo stays the base record; Base
-// failing only marks its own row stale (or leaves it out before a first read).
-export function mergeBase(celo: Ledger | null, base: { entries: LedgerEntry[]; stale: boolean; complete: boolean; buyer?: Address | null } | null): Ledger | null {
-  if (!celo && !base) return null;
+// failing only marks its own row stale. Since v1.4.1 both rows are always
+// present: a network that could not be read at all gets available: false and
+// zero totals, so a page never shows only one half without saying why.
+export function mergeBase(celo: Ledger | null, base: { entries: LedgerEntry[]; stale: boolean; complete: boolean; buyer?: Address | null; asOf?: string } | null): Ledger {
   const celoAll = celo ? (celoEntriesAll.get(celo) ?? celo.entries) : [];
   const celoTagged = celoAll.map((e) => ({ ...e, network: e.network ?? ("celo" as const) }));
   // Base purchases from the data seller carry the same label as on Celo.
   const baseEntries = (base?.entries ?? []).map((e) => (!e.label && KNOWN[e.counterparty.toLowerCase()] ? { ...e, label: KNOWN[e.counterparty.toLowerCase()] } : e));
   const all = [...celoTagged, ...baseEntries].sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0));
   const byNetwork: NonNullable<Ledger["byNetwork"]> = {};
-  if (celo) byNetwork.celo = { ...celo.totals, source: celo.source, stale: celo.stale };
-  if (base) byNetwork.base = { ...totalsOf(baseEntries), source: `Base USDC transfers via eth_getLogs (x402 transferWithAuthorization to ${BASE_PAY_TO}${base.buyer ? `; purchases also from Base buyer ${base.buyer}` : ""})`, stale: base.stale || !base.complete };
+  byNetwork.celo = celo
+    ? { ...celo.totals, source: celo.source, stale: celo.stale, available: true, ...(celo.asOf ? { asOf: celo.asOf } : {}), ...(celo.staleNote ? { note: celo.staleNote } : {}) }
+    : { ...ZERO, source: "unavailable", stale: true, available: false, note: "Celo could not be read right now and no earlier copy is kept yet." };
+  if (base) {
+    const baseStale = base.stale || !base.complete;
+    byNetwork.base = {
+      ...totalsOf(baseEntries),
+      source: `Base USDC transfers via eth_getLogs (x402 transferWithAuthorization to ${BASE_PAY_TO}${base.buyer ? `; purchases also from Base buyer ${base.buyer}` : ""})`,
+      stale: baseStale,
+      available: true,
+      ...(base.asOf ? { asOf: base.asOf } : {}),
+      ...(baseStale && base.asOf ? { note: label("Base", base.asOf, base.stale ? "live source unavailable" : "still catching up with the chain") } : {}),
+    };
+  } else {
+    byNetwork.base = { ...ZERO, source: "unavailable", stale: true, available: false, note: "Base could not be read right now and no earlier copy is kept yet." };
+  }
   // Combined totals: Celo's own totals (which cover its full history, not only
   // the 20 entries kept) plus Base's.
-  const c = celo?.totals ?? { sales: 0, purchases: 0, earned: "0.00", spent: "0.00", net: "0.00" };
+  const c = celo?.totals ?? ZERO;
   const b = totalsOf(baseEntries);
   const add = (x: string, y: string) => fmt(BigInt(Math.round(Number(x) * 1e6)) + BigInt(Math.round(Number(y) * 1e6)));
+  const notes = [byNetwork.celo.stale ? byNetwork.celo.note : null, byNetwork.base.stale ? byNetwork.base.note : null].filter(Boolean) as string[];
+  const asOfs = [byNetwork.celo.stale ? byNetwork.celo.asOf : null, byNetwork.base.stale ? byNetwork.base.asOf : null].filter(Boolean) as string[];
   return {
     wallet: celo?.wallet ?? BASE_PAY_TO,
     checkedAt: new Date().toISOString(),
@@ -208,29 +436,11 @@ export function mergeBase(celo: Ledger | null, base: { entries: LedgerEntry[]; s
     entries: all.slice(0, 20),
     note: (celo?.note ?? "") + (base ? " Base: x402 settlements in USDC on Base (EIP-3009 transferWithAuthorization)." : " Base could not be read right now."),
     byNetwork,
+    ...(asOfs.length ? { asOf: asOfs.sort()[0] } : {}),
+    ...(notes.length ? { staleNote: notes.join(" ") } : {}),
   };
 }
 
 // summarize() keeps only 20 entries; the full Celo list is kept here so a
 // merge can interleave Celo and Base entries by time.
 const celoEntriesAll = new WeakMap<Ledger, LedgerEntry[]>();
-
-async function readLedger(opts: { wallet?: Address; fetch?: typeof fetch } = {}): Promise<Ledger | null> {
-  const wallet = opts.wallet ?? SELLER_PAY_TO;
-  if (cached && Date.now() - cached.at < TTL_MS) return cached.value;
-  if (inflight) return inflight;
-  inflight = (async () => {
-    try {
-      const entries = toEntries(await fetchTransfers(wallet, opts.fetch ?? fetch), wallet);
-      const value = summarize(entries, wallet);
-      celoEntriesAll.set(value, entries);
-      cached = { at: Date.now(), value };
-      return value;
-    } catch {
-      return cached ? { ...cached.value, stale: true } : null;
-    } finally {
-      inflight = null;
-    }
-  })();
-  return inflight;
-}
