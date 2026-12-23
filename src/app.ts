@@ -28,6 +28,9 @@
 //   GET /minipay         -> free, Mini App page for the MiniPay wallet
 //   POST /minipay/briefing -> one briefing per verified $0.01 USDT/USDC transfer
 //   GET /buy             -> free, buy page for any browser wallet (pays the paid routes over x402)
+//   GET /cities          -> free, indexable list of cities with a Polymarket temperature market
+//   GET /city/<slug>     -> free, indexable page: today's market status, observed max, station, source
+//   GET /sitemap.xml, /robots.txt -> free, for search engines
 import { openAgentJson, entangleManifest, AGENT_JSON_PATH, ENTANGLE_MANIFEST_PATH } from "./agent-json.js";
 import { Hono } from "hono";
 import { paymentMiddleware, x402ResourceServer } from "@x402/hono";
@@ -40,11 +43,12 @@ import { NETWORK, USDC, USDT, USDC_DOMAIN, USDT_DOMAIN, BRIEFING_PRICE, MARKET_B
 import { createBaseFacilitator, routingFacilitator } from "./facilitator.js";
 import { buildBriefing, CITIES, resolveCity, resolvePlace } from "./briefing.js";
 import { buildWeather, WeatherInputError } from "./weather.js";
-import { settlementFor, settlementToday, settlementCities, SettlementNotFound, SETTLEMENT_DISCLAIMER, type SettlementReport } from "./settlement.js";
+import { settlementFor, settlementToday, settlementCities, SettlementNotFound, SETTLEMENT_DISCLAIMER, type SettlementReport, type CityListing } from "./settlement.js";
 import { settlementAlerts, AlertsInputError } from "./settlement-alerts.js";
 import { buildMarketBrief } from "./market.js";
 import { MARKET_CITIES, resolveMarketCity, SETTLEMENT_STATIONS } from "./stations.js";
 import { createPaidMcpTools } from "./mcp-paid.js";
+import { cityPageHtml, cityNotFoundHtml, citiesIndexHtml, sitemapXml, robotsTxt, citySlugFromMarketId, CITY_SLUG_RE, CITY_PAGE_CACHE_MS, STATIC_CITY_SLUGS } from "./city-pages.js";
 import { registrationFile } from "./registration.js";
 import { landingHtml } from "./landing.js";
 import { termsHtml } from "./terms.js";
@@ -66,7 +70,7 @@ import type { TelegramPublic, TelegramStats } from "./telegram.js";
 import { miniAppData, miniAppHtml } from "./mini-app.js";
 import { createHistoryReader, HistoryNotFound, type HistoryQuery } from "./settlement-archive.js";
 import { ALL_MCP_TOOL_NAMES } from "./discovery.js";
-import { PAID_MCP_TOOLS } from "./mcp-paid.js";
+import { PAID_MCP_TOOLS, MCP_FREE_DAILY_LIMIT } from "./mcp-paid.js";
 
 // Free routes: requests per minute per client.
 export const FREE_PER_MINUTE = 30;
@@ -324,6 +328,10 @@ export interface AppOptions {
   // TELEGRAM_CHANNEL is unset: then /stats, llms.txt, the landing page and the
   // agent card are exactly as without it.
   telegram?: { public?: TelegramPublic; stats?: () => TelegramStats };
+  // Free calls per client per UTC day on get_weather_briefing and
+  // get_market_brief over MCP (src/mcp-paid.ts). Default MCP_FREE_DAILY_LIMIT
+  // (env, default 50); 0 keeps them paid only. HTTP x402 routes are unaffected.
+  mcpFreeDailyLimit?: number;
 }
 
 // /.well-known/glama.json for the Glama connector claim, from GLAMA_CLAIM_TOKEN.
@@ -336,6 +344,19 @@ export function glamaConnectorClaim(raw: string | undefined): { $schema: string;
     .slice(0, 20);
   if (!tokens.length) return null;
   return { $schema: "https://glama.ai/mcp/schemas/connector.json", claim: tokens.length === 1 ? tokens[0] : [...new Set(tokens)] };
+}
+
+// Public ownership tokens (Glama connector claim, Agent Tools host claim),
+// committed as defaults; the env vars override them.
+// Public claim token by design (not a secret), so the secret scanner is told to skip it.
+export const DEFAULT_GLAMA_CLAIM_TOKEN = "glama_claim_fqb97xI8s6hyG_9pgd5g6Pq7K9ido-qo"; // gitleaks:allow
+export const DEFAULT_AGENT_TOOLS_VERIFY = "atc_rsX-8ugEfyfoqF4W6DK9dJjznSVAfZYM";
+export function glamaConnectorClaimOrDefault(raw: string | undefined) {
+  return glamaConnectorClaim(raw) ?? glamaConnectorClaim(DEFAULT_GLAMA_CLAIM_TOKEN)!;
+}
+export function agentToolsVerifyToken(raw: string | undefined): string {
+  const tok = String(raw ?? "").trim();
+  return /^[A-Za-z0-9._:-]{8,200}$/.test(tok) ? tok : DEFAULT_AGENT_TOOLS_VERIFY;
 }
 
 // MCP calls are counted per tool name; only names the server knows become keys.
@@ -352,14 +373,14 @@ export function mcpUsageKey(body: any): string {
 const SETTLEMENT_KEYS: Record<string, string> = { "/settlement": "settlement", "/settlement/today": "settlement/today", "/settlement/cities": "settlement/cities", "/settlement/history": "settlement/history", "/settlement/alerts": "settlement/alerts" };
 export const settlementUsageKey = (path: string) => SETTLEMENT_KEYS[path.replace(/\/+$/, "")] ?? "settlement/other";
 
-export function createApp({ facilitator, basePayments = basePaymentsEnabled(), baseFacilitator, payTo = SELLER_PAY_TO, briefing = buildBriefing, marketBrief = (city: string) => buildMarketBrief(city), signals = (only?: { city: string; date: string }) => buildSignals({}, only), scoreboard = () => readScoreboard(), status, ledger, chain, commitEnabled = process.env.COMMIT_ONCHAIN === "true", readCommit = readOnchainCommit, verify = verifyDay, redeemed = new RedeemedStore(), now = Date.now, weather = (q) => buildWeather(q), settlement = (q) => settlementFor(q), settlementAll = () => settlementToday(), settlementCityList = () => settlementCities(), settlementHistory = createHistoryReader(), usage = new UsageStats(), telegram }: AppOptions) {
+export function createApp({ facilitator, basePayments = basePaymentsEnabled(), baseFacilitator, payTo = SELLER_PAY_TO, briefing = buildBriefing, marketBrief = (city: string) => buildMarketBrief(city), signals = (only?: { city: string; date: string }) => buildSignals({}, only), scoreboard = () => readScoreboard(), status, ledger, chain, commitEnabled = process.env.COMMIT_ONCHAIN === "true", readCommit = readOnchainCommit, verify = verifyDay, redeemed = new RedeemedStore(), now = Date.now, weather = (q) => buildWeather(q), settlement = (q) => settlementFor(q), settlementAll = () => settlementToday(), settlementCityList = () => settlementCities(), settlementHistory = createHistoryReader(), usage = new UsageStats(), telegram, mcpFreeDailyLimit: mcpFreeDaily = MCP_FREE_DAILY_LIMIT }: AppOptions) {
   const baseFac = basePayments ? (baseFacilitator ?? createBaseFacilitator()) : null;
   const baseOn = !!(basePayments && baseFac);
   const server = new x402ResourceServer(baseOn ? routingFacilitator(facilitator, baseFac!) : facilitator);
   server.register("eip155:*", new ExactEvmScheme());
   server.registerExtension(bazaarResourceServerExtension);
   server.registerExtension(builderCodeResourceServerExtension);
-  const paidMcp = createPaidMcpTools({ server, payTo, briefing, marketBrief });
+  const paidMcp = createPaidMcpTools({ server, payTo, briefing, marketBrief, freeDailyLimit: mcpFreeDaily, now });
 
   const app = new Hono();
 
@@ -396,6 +417,9 @@ export function createApp({ facilitator, basePayments = basePaymentsEnabled(), b
       "GET /settlement/cities": "free - every city with an active Polymarket highest-temperature market",
       "GET /settlement/alerts?since=<ISO time>": "free - settlement alerts since a time (default the last hour): brackets newly ruled out (and the favourite), a max 0.1 °C from a rounding boundary, stale or missing reports, under an hour of the local day left; stateless, poll with since = the previous until (rate limited)",
       "GET /settlement/history?city=London&date=YYYY-MM-DD": "free - archive of resolved markets, recorded once a day: the bracket Polymarket resolved and the station's max for that local day, and whether they agree (?date for a whole day, ?city for one city, both for one market, neither for the index)",
+      "GET /cities": "free - indexable page listing every city with a Polymarket highest-temperature market, with today's observed max and favourite",
+      "GET /city/<slug>": "free - indexable page for one city (e.g. /city/london): today's market status, observed max so far, settlement station and source, links to the Polymarket event, the Mini App and the MCP install snippet",
+      "GET /sitemap.xml": "free - sitemap with the city pages",
       "GET /app": "free - mobile page (Telegram Mini App) with today's markets: station, observed max, hours left, favourite, live and ruled-out brackets, risks",
       "GET /stats": "free - request counts per free route and MCP tool, 429s and distinct clients per day (no IPs stored)",
       "GET /stats/sources": "free - per-directory attribution: MCP initialize and tool calls by ?ref= tag, landing visits by ref, User-Agent family, MCP client name and Referer directory (no IPs stored)",
@@ -412,7 +436,7 @@ export function createApp({ facilitator, basePayments = basePaymentsEnabled(), b
       "GET /.well-known/agent-registration.json": "free - ERC-8004 registration file for agent 10170",
       "GET /llms.txt": "free - agent-readable service summary",
       "GET /openapi.json": "free - OpenAPI schema",
-      "POST /mcp": "MCP JSON-RPC endpoint (streamable HTTP): free tools get_settlement_status, get_settlement_alerts, get_settlement_history, list_temperature_markets, get_weather, list_cities, sample_briefing, payment_info (also under their original names list-cities, sample-briefing, payment-info); x402-paid tools get_weather_briefing ($0.01) and get_market_brief ($0.03)",
+      "POST /mcp": "MCP JSON-RPC endpoint (streamable HTTP): free tools get_settlement_status, get_settlement_alerts, get_settlement_history, list_temperature_markets, get_weather, list_cities, sample_briefing, payment_info (also under their original names list-cities, sample-briefing, payment-info); x402-paid tools get_weather_briefing ($0.01) and get_market_brief ($0.03)" + (mcpFreeDaily > 0 ? `, free via MCP for up to ${mcpFreeDaily} calls a day per client (then x402); the HTTP x402 routes are unchanged` : ""),
       "GET /minipay": "free - Mini App page for the MiniPay wallet (pays with a plain $0.01 USDT or USDC transfer)",
       "GET /buy": "free - buy page for MetaMask, Coinbase Wallet or any browser wallet: pays /briefing, /market-brief or /signal/weather-markets over x402 (signed EIP-3009 authorization, no gas)",
       "POST /minipay/briefing": "body {tx, city} - the briefing for a verified $0.01 USDT or USDC transfer to payTo, one per transaction, within 30 minutes",
@@ -636,6 +660,95 @@ export function createApp({ facilitator, basePayments = basePaymentsEnabled(), b
       return c.json({ error: `settlement data unavailable right now (${String(e?.message ?? e).slice(0, 150)})`, disclaimer: SETTLEMENT_DISCLAIMER }, 502);
     }
   });
+  // SEO city pages (src/city-pages.ts): /cities, /city/<slug>, sitemap.xml
+  // and robots.txt, server-rendered from the cached settlement readers. Each
+  // rendered page is kept for a few minutes, so crawlers cost almost nothing.
+  const pageCache = new Map<string, { at: number; status: number; body: string; partial?: boolean }>();
+  const cachedPage = async (key: string, make: () => Promise<{ status: number; body: string; partial?: boolean }>) => {
+    const t = now();
+    const hit = pageCache.get(key);
+    if (hit && t - hit.at < CITY_PAGE_CACHE_MS) return hit;
+    const made = await make();
+    const entry = { at: t, ...made };
+    // Only good pages are cached long; a degraded one is retried next time.
+    if ((made.status === 200 || made.status === 404) && !made.partial) {
+      if (pageCache.size > 500) pageCache.clear();
+      pageCache.set(key, entry);
+    }
+    return entry;
+  };
+  const pageLinks = () => ({ origin: CANONICAL_ORIGIN.replace(/\/$/, ""), telegram: telegram?.public });
+  const pageDeadline = async <T>(p: () => Promise<T>, ms = 15000): Promise<T | null> => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      return await Promise.race([p(), new Promise<null>((r) => (timer = setTimeout(() => r(null), ms)))]);
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+  const readCityPageData = async () => {
+    const [list, today] = await Promise.all([pageDeadline(() => (settlementCityList as () => Promise<{ cities: CityListing[] }>)()), pageDeadline(() => (settlementAll as () => Promise<{ markets: SettlementReport[] }>)())]);
+    return { cities: list?.cities ?? null, markets: today?.markets ?? null };
+  };
+  const pageHeaders = { "cache-control": "public, max-age=300, s-maxage=300" };
+  const partialHeaders = { "cache-control": "public, max-age=30" };
+  const seoLimited = async (c: any, next: any) => {
+    if (limited(c)) {
+      usage.record("429:citypage", clientOf(c));
+      return c.text("rate limited, try again in a minute", 429, { "retry-after": "60" });
+    }
+    return next();
+  };
+  app.use("/cities", seoLimited);
+  app.use("/city/*", seoLimited);
+  app.get("/cities", async (c) => {
+    const page = await cachedPage("/cities", async () => {
+      const { cities, markets } = await readCityPageData();
+      const list = (cities ?? []).filter((x) => CITY_SLUG_RE.test(x.slug)).map((x) => ({ slug: x.slug, city: x.city, station: x.station, unit: x.unit }));
+      const fallback = cities ? [] : STATIC_CITY_SLUGS.map((slug) => {
+        const [name, st] = Object.entries(SETTLEMENT_STATIONS).find(([, v]) => v.polymarketSlug === slug)!;
+        return { slug, city: name, station: st.icao, unit: "n/a" };
+      });
+      return { status: 200, partial: !cities || !markets, body: citiesIndexHtml({ cities: cities ? list : fallback, reports: markets ?? [], links: pageLinks(), generatedAt: new Date(now()).toISOString(), unavailable: !cities || !markets }) };
+    });
+    return c.html(page.body, page.status as any, page.partial ? partialHeaders : pageHeaders);
+  });
+  app.get("/city/:slug", async (c) => {
+    const slug = String(c.req.param("slug") ?? "").toLowerCase();
+    if (!CITY_SLUG_RE.test(slug)) return c.html(cityNotFoundHtml(slug.slice(0, 60), pageLinks(), new Date(now()).toISOString()), 404);
+    if (slug !== c.req.param("slug")) return c.redirect(`/city/${slug}`, 301);
+    const page = await cachedPage(`/city/${slug}`, async () => {
+      const { cities, markets } = await readCityPageData();
+      const listing = cities?.find((x) => x.slug === slug) ?? null;
+      const report = markets?.find((r) => citySlugFromMarketId(r.marketId) === slug) ?? null;
+      const generatedAt = new Date(now()).toISOString();
+      if (!listing && !report) {
+        // Upstream down: keep known cities up (degraded, not cached); unknown -> 404.
+        if (!cities && STATIC_CITY_SLUGS.includes(slug)) {
+          const [name, st] = Object.entries(SETTLEMENT_STATIONS).find(([, v]) => v.polymarketSlug === slug)!;
+          const fallback: CityListing = { city: name, slug, station: st.icao, type: "metar", unit: "C", timezone: null, dates: [], stale: false };
+          return { status: 503, body: cityPageHtml({ slug, listing: fallback, report: null, links: pageLinks(), generatedAt, unavailable: true }) };
+        }
+        if (!cities) return { status: 503, body: cityNotFoundHtml(slug, pageLinks(), generatedAt) };
+        return { status: 404, body: cityNotFoundHtml(slug, pageLinks(), generatedAt) };
+      }
+      return { status: 200, partial: !markets, body: cityPageHtml({ slug, listing, report, links: pageLinks(), generatedAt, unavailable: !markets }) };
+    });
+    usage.record("citypage", clientOf(c));
+    return c.html(page.body, page.status as any, page.status === 503 ? { "retry-after": "120", "cache-control": "no-store" } : page.partial ? partialHeaders : pageHeaders);
+  });
+  app.get("/sitemap.xml", async (c) => {
+    const page = await cachedPage("/sitemap.xml", async () => {
+      const { cities } = await readCityPageData();
+      const slugs = [...new Set([...(cities ?? []).map((x) => x.slug).filter((x) => CITY_SLUG_RE.test(x)), ...(cities ? [] : STATIC_CITY_SLUGS)])].sort();
+      return { status: 200, partial: !cities, body: sitemapXml(pageLinks().origin, slugs, new Date(now()).toISOString()) };
+    });
+    return c.body(page.body, 200, { "content-type": "application/xml; charset=utf-8", ...(page.partial ? partialHeaders : pageHeaders) });
+  });
+  app.get("/robots.txt", (c) => c.text(robotsTxt(pageLinks().origin), 200, { "cache-control": "public, max-age=86400" }));
+
   app.get("/settlement/cities", async (c) => {
     try {
       return c.json((await settlementCityList()) as any, 200, { "cache-control": "public, max-age=300" });
@@ -674,22 +787,16 @@ export function createApp({ facilitator, basePayments = basePaymentsEnabled(), b
   // it merges the discovery manifest with the exact accepts from the live 402.
   app.get("/.well-known/agent-card.json", (c) => c.json(agentCard(originOf(c), payTo, baseOn, telegram?.public)));
   app.get("/.well-known/agent-registration.json", (c) => c.json(registrationFile(CANONICAL_ORIGIN)));
-  // Agent Tools (agent-tools.cloud) whole-host claim: the token from its claim
-  // flow, served as plain text once AGENT_TOOLS_VERIFY is set (404 until then).
-  app.get("/.well-known/agent-tools-verify.txt", (c) => {
-    const tok = String(process.env.AGENT_TOOLS_VERIFY ?? "").trim();
-    if (!/^[A-Za-z0-9._:-]{8,200}$/.test(tok)) return c.text("not found", 404);
-    return c.text(tok, 200, { "cache-control": "no-store" });
-  });
-  // Glama connector ownership (https://glama.ai/mcp/schemas/connector.json).
-  // Off until the owner copies the claim token from Glama's claim panel into
-  // GLAMA_CLAIM_TOKEN on Render (comma-separated for several). The token is
-  // public by design and holds no personal information.
-  app.get("/.well-known/glama.json", (c) => {
-    const body = glamaConnectorClaim(process.env.GLAMA_CLAIM_TOKEN);
-    if (!body) return c.json({ error: "not found" }, 404);
-    return c.json(body, 200, { "cache-control": "public, max-age=300", "access-control-allow-origin": "*" });
-  });
+  // Agent Tools (agent-tools.cloud) whole-host claim: the public token from
+  // its claim flow as plain text. AGENT_TOOLS_VERIFY overrides the default.
+  app.get("/.well-known/agent-tools-verify.txt", (c) => c.text(agentToolsVerifyToken(process.env.AGENT_TOOLS_VERIFY), 200, { "cache-control": "no-store" }));
+  // Glama connector ownership (https://glama.ai/mcp/schemas/connector.json),
+  // at the host root and under /mcp. GLAMA_CLAIM_TOKEN (comma-separated for
+  // several) overrides the default token. The token is public by design and
+  // holds no personal information.
+  const glama = (c: any) => c.json(glamaConnectorClaimOrDefault(process.env.GLAMA_CLAIM_TOKEN), 200, { "cache-control": "public, max-age=300", "access-control-allow-origin": "*" });
+  app.get("/.well-known/glama.json", glama);
+  app.get("/mcp/.well-known/glama.json", glama);
   // Open 402 agent.json: origin is always the canonical host (the spec wants the
   // crawled domain), whatever host the request came in on.
   app.get(AGENT_JSON_PATH, (c) => c.json(openAgentJson(payTo, baseOn), 200, { "cache-control": "public, max-age=3600", "access-control-allow-origin": "*" }));
@@ -699,7 +806,7 @@ export function createApp({ facilitator, basePayments = basePaymentsEnabled(), b
     if (!proof) return c.text("not found", 404);
     return c.body(proof, 200, { "content-type": weverProofContentType(proof), "cache-control": "no-store" });
   });
-  app.get("/llms.txt", (c) => c.text(llmsTxt(originOf(c), baseOn, telegram?.public)));
+  app.get("/llms.txt", (c) => c.text(llmsTxt(originOf(c), baseOn, telegram?.public, mcpFreeDaily)));
   app.get("/openapi.json", (c) => c.json(openApi(originOf(c), baseOn)));
   // Streamable HTTP: this server sends no server-initiated messages, so the
   // optional GET stream is declined with 405 as the MCP spec allows.
@@ -730,7 +837,7 @@ export function createApp({ facilitator, basePayments = basePaymentsEnabled(), b
     // and capped in src/usage.ts), so /stats shows what to add.
     if (mcpKey === "mcp:unknown_tool") usage.record(unknownToolKey(body?.params?.name));
     try {
-      return c.json(await handleMcp(body, originOf(c), payTo, briefing, paidMcp, { weather, settlement, settlementAll, settlementCityList, settlementHistory, now }));
+      return c.json(await handleMcp(body, originOf(c), payTo, briefing, paidMcp, { weather, settlement, settlementAll, settlementCityList, settlementHistory, now }, { client: clientOf(c) }));
     } catch (e: any) {
       return c.json({ jsonrpc: "2.0", id: body?.id ?? null, error: { code: -32000, message: e.message } });
     }

@@ -120,7 +120,7 @@ test("attribution never breaks an MCP call with odd input", async () => {
   assert.equal(r.result.serverInfo.name, "x402-weather-agent");
 });
 
-test("Glama connector claim: off by default, serves only well-formed tokens", async () => {
+test("Glama connector claim: default token, GLAMA_CLAIM_TOKEN overrides with well-formed tokens only", async () => {
   assert.equal(glamaConnectorClaim(undefined), null);
   assert.equal(glamaConnectorClaim("not-a-token"), null);
   const tok = "glama_claim_" + "A".repeat(32);
@@ -130,11 +130,18 @@ test("Glama connector claim: off by default, serves only well-formed tokens", as
   const { app } = setup();
   const prev = process.env.GLAMA_CLAIM_TOKEN;
   delete process.env.GLAMA_CLAIM_TOKEN;
-  assert.equal((await app.request("https://example.com/.well-known/glama.json")).status, 404);
+  for (const path of ["/.well-known/glama.json", "/mcp/.well-known/glama.json"]) {
+    const d = await app.request(`https://example.com${path}`);
+    assert.equal(d.status, 200, path);
+    assert.deepEqual(await d.json(), { $schema: "https://glama.ai/mcp/schemas/connector.json", claim: "glama_claim_fqb97xI8s6hyG_9pgd5g6Pq7K9ido-qo" });
+  }
+  process.env.GLAMA_CLAIM_TOKEN = "junk";
+  assert.equal(((await (await app.request("https://example.com/.well-known/glama.json")).json()) as any).claim, "glama_claim_fqb97xI8s6hyG_9pgd5g6Pq7K9ido-qo");
   process.env.GLAMA_CLAIM_TOKEN = tok;
   const res = await app.request("https://example.com/.well-known/glama.json");
   assert.equal(res.status, 200);
   assert.equal(((await res.json()) as any).claim, tok);
+  assert.equal(((await (await app.request("https://example.com/mcp/.well-known/glama.json")).json()) as any).claim, tok);
   if (prev === undefined) delete process.env.GLAMA_CLAIM_TOKEN;
   else process.env.GLAMA_CLAIM_TOKEN = prev;
 });
@@ -151,13 +158,16 @@ test("free MCP tools carry read-only annotations; aliases say they are deprecate
   }
 });
 
-test("Agent Tools claim file: 404 until AGENT_TOOLS_VERIFY is set, then the token as text", async () => {
+test("Agent Tools claim file: default token as text, AGENT_TOOLS_VERIFY overrides when well-formed", async () => {
   const { app } = setup();
   const prev = process.env.AGENT_TOOLS_VERIFY;
   delete process.env.AGENT_TOOLS_VERIFY;
-  assert.equal((await app.request("https://example.com/.well-known/agent-tools-verify.txt")).status, 404);
+  const d = await app.request("https://example.com/.well-known/agent-tools-verify.txt");
+  assert.equal(d.status, 200);
+  assert.match(d.headers.get("content-type") ?? "", /text\/plain/);
+  assert.equal(await d.text(), "atc_rsX-8ugEfyfoqF4W6DK9dJjznSVAfZYM");
   process.env.AGENT_TOOLS_VERIFY = "bad token with spaces";
-  assert.equal((await app.request("https://example.com/.well-known/agent-tools-verify.txt")).status, 404);
+  assert.equal(await (await app.request("https://example.com/.well-known/agent-tools-verify.txt")).text(), "atc_rsX-8ugEfyfoqF4W6DK9dJjznSVAfZYM");
   process.env.AGENT_TOOLS_VERIFY = "atc_abc123DEF456";
   const res = await app.request("https://example.com/.well-known/agent-tools-verify.txt");
   assert.equal(res.status, 200);

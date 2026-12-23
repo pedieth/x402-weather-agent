@@ -1,12 +1,14 @@
 // Agent discovery surfaces: x402 manifest, A2A agent card, llms.txt, OpenAPI
 // and a minimal MCP JSON-RPC endpoint. Plain JSON/text, no extra
 // dependencies. Free tools answer directly; paid tools go through the x402
-// MCP payment wrapper (src/mcp-paid.ts), so MCP never bypasses payment.
+// MCP payment wrapper (src/mcp-paid.ts), which answers them free over MCP up to
+// a per-client daily limit (MCP_FREE_DAILY_LIMIT) and asks for x402 after that.
 //
 // Wording rule for every surface: say plainly what a call answers. The agent's
 // own probabilities are "agent vs market", not an "edge" or a "signal": they
 // are experimental, and a public scoreboard compares them with the market (see
 // /scoreboard). Never claim either side wins. Not financial advice. Not affiliated with Polymarket.
+import { MCP_FREE_DAILY_LIMIT } from "./mcp-paid.js";
 import { NETWORK, IS_MAINNET, BASE_NETWORK, BASE_PAY_TO } from "./config.js";
 import { CITIES } from "./briefing.js";
 import { MARKET_CITIES, SETTLEMENT_STATIONS } from "./stations.js";
@@ -81,7 +83,7 @@ export function agentCard(origin: string, payTo: string, basePayments = false, t
     iconUrl: `${origin}/logo.png`,
     documentationUrl: "https://github.com/pedieth/x402-weather-agent",
     provider: { organization: "pedi", url: "https://github.com/pedieth" },
-    version: "1.2.0",
+    version: "1.3.0",
     capabilities: { streaming: false, pushNotifications: false },
     defaultInputModes: ["application/json"],
     defaultOutputModes: ["application/json"],
@@ -180,7 +182,7 @@ export function agentCard(origin: string, payTo: string, basePayments = false, t
   };
 }
 
-export function llmsTxt(origin: string, basePayments = false, telegram?: TelegramPublic) {
+export function llmsTxt(origin: string, basePayments = false, telegram?: TelegramPublic, mcpFreeLimit: number = MCP_FREE_DAILY_LIMIT) {
   const paid = basePayments ? ` (${PAY_BASE})` : "";
   return [
     "# x402 Weather Agent",
@@ -197,6 +199,8 @@ export function llmsTxt(origin: string, basePayments = false, telegram?: Telegra
     `- [Settlement archive](${origin}/settlement/history?city=London): every resolved market, recorded once a day: the bracket Polymarket resolved and the station's max for that local day as read here, and whether they agree. ?date=YYYY-MM-DD for one day (all cities), ?city= for one city, both for one market; no parameters lists the dates and cities.`,
     `- [Any-city weather](${origin}/weather?city=Lagos): two-day forecast for any city name ("Paris,FR", "Springfield,IL") or ?lat=&lon=; ?unit=C|F. MET Norway, plus NWS first for US places.`,
     `- [Sample briefing](${origin}/sample): London, same JSON shape as paid.`,
+    ...(mcpFreeLimit > 0 ? [`- Free via MCP (${origin}/mcp): get_weather_briefing and get_market_brief answer free over MCP, up to ${mcpFreeLimit} calls a day per client (no wallet), then ask for an x402 payment. The paid HTTP x402 routes below are unchanged.`] : []),
+    `- [City pages](${origin}/cities): one indexable page per city with a Polymarket highest-temperature market (${origin}/city/<slug>): today's market status, observed max so far, settlement station and source. [Sitemap](${origin}/sitemap.xml).`,
     ...(telegram ? [`- ${telegram.link ? `[Telegram alerts](${telegram.link})` : `Telegram alerts (${telegram.channel})`}: free channel posting settlement alerts (a bracket or the favourite ruled out by the observed max, a rounding edge, missing station reports); the bot answers /city <name> and /cities.`] : []),
     `- [Usage stats](${origin}/stats): request counts per free route and MCP tool, 429s, and distinct clients per day (no IPs stored).`,
     `- [Scoreboard](${origin}/scoreboard): agent vs market probabilities at snapshot time, Brier scores, the model behind each row (JSON with Accept: application/json; ${origin}/scoreboard/yesterday).`,
@@ -208,7 +212,7 @@ export function llmsTxt(origin: string, basePayments = false, telegram?: Telegra
     "",
     "## Notes",
     "- Not financial advice. Not affiliated with Polymarket. Observations are provisional; each market resolves on its own rules and source.",
-    `- MCP endpoint: POST ${origin}/mcp (JSON-RPC). Free tools: get_settlement_status, get_settlement_alerts, get_settlement_history, list_temperature_markets, get_weather, list_cities, sample_briefing, payment_info (also under their original names list-cities, sample-briefing, payment-info). Paid tools: get_weather_briefing $0.01, get_market_brief $0.03.`,
+    `- MCP endpoint: POST ${origin}/mcp (JSON-RPC). Free tools: get_settlement_status, get_settlement_alerts, get_settlement_history, list_temperature_markets, get_weather, list_cities, sample_briefing, payment_info (also under their original names list-cities, sample-briefing, payment-info). ${mcpFreeLimit > 0 ? `Free via MCP, up to ${mcpFreeLimit} calls a day per client, then x402` : "Paid tools"}: get_weather_briefing $0.01, get_market_brief $0.03.`,
     `- [ERC-8004 registration](${origin}${REGISTRATION_PATH}): agent 10170 on Celo.`,
     `- [Agent status](${origin}/status): wallet balances${basePayments ? " on Celo and Base" : ""}, ERC-8004 identity, session limits, daily job.`,
     `- [x402 discovery manifest](${origin}/.well-known/x402), [agent card](${origin}/.well-known/agent-card.json), [agent.json](${origin}/.well-known/agent.json), [OpenAPI](${origin}/openapi.json).`,
@@ -435,7 +439,7 @@ function openApiSpec(origin: string, basePayments = false) {
     openapi: "3.1.0",
     info: {
       title: "x402 Weather Agent",
-      version: "1.2.0",
+      version: "1.3.0",
       description: basePayments
         ? `Free settlement checker for Polymarket highest-temperature markets and free any-city weather; paid briefings, market briefs and agent vs market probabilities in ${PAY_BASE}, per request over x402. Not financial advice.`
         : "Free settlement checker for Polymarket highest-temperature markets and free any-city weather; paid weather briefings over x402 on Celo. Not financial advice.",
@@ -687,7 +691,9 @@ export const MCP_TOOL_ALIASES: Readonly<Record<string, string>> = { list_cities:
 // Paid tools (src/mcp-paid.ts) plug in here; without them /mcp serves the free tools only.
 export interface PaidMcp {
   tools: readonly { name: string; description: string; inputSchema: unknown }[];
-  call: (name: string, args: any, meta: Record<string, unknown> | undefined) => Promise<unknown | undefined>;
+  call: (name: string, args: any, meta: Record<string, unknown> | undefined, ctx?: { client?: string }) => Promise<unknown | undefined>;
+  // Free calls per client per UTC day on the paid tools over MCP (0 = paid only).
+  freeDailyLimit?: number;
 }
 
 // Free tools that read upstream data (src/weather.ts, src/settlement.ts).
@@ -700,11 +706,25 @@ export interface FreeMcp {
   now?: () => number;
 }
 
+// Public MCP resources. agent-tools://ownership is the Agent Tools
+// (agent-tools.cloud/docs/claim) service URL ownership proof:
+// {"agentToolsVerify":"<TOKEN>"}. The token is public by design;
+// AGENT_TOOLS_MCP_VERIFY overrides the default.
+export const AGENT_TOOLS_OWNERSHIP_URI = "agent-tools://ownership";
+export const DEFAULT_AGENT_TOOLS_MCP_VERIFY = "atc_PdJFUtvkIodammeABXML8zdIHy92Oy5f";
+export function agentToolsMcpToken(raw: string | undefined): string {
+  const tok = String(raw ?? "").trim();
+  return /^[A-Za-z0-9._:-]{8,200}$/.test(tok) ? tok : DEFAULT_AGENT_TOOLS_MCP_VERIFY;
+}
+export const MCP_RESOURCES = [
+  { uri: AGENT_TOOLS_OWNERSHIP_URI, name: "agent-tools-ownership", title: "Agent Tools ownership proof", description: "Public ownership verification document for the Agent Tools directory.", mimeType: "application/json" },
+];
+
 // Tools that need the free upstream readers; listed only when they are wired.
 const UPSTREAM_TOOLS = new Set(["get_settlement_status", "get_settlement_alerts", "get_settlement_history", "list_temperature_markets", "get_weather"]);
 export const ALL_MCP_TOOL_NAMES: readonly string[] = MCP_TOOLS.map((t) => t.name);
 
-export async function handleMcp(body: any, origin: string, payTo: string, briefing: (city: string) => Promise<unknown>, paid?: PaidMcp, free?: FreeMcp) {
+export async function handleMcp(body: any, origin: string, payTo: string, briefing: (city: string) => Promise<unknown>, paid?: PaidMcp, free?: FreeMcp, ctx: { client?: string } = {}) {
   const id = body?.id ?? null;
   const reply = (result: unknown) => ({ jsonrpc: "2.0", id, result });
   const fail = (code: number, message: string) => ({ jsonrpc: "2.0", id, error: { code, message } });
@@ -712,12 +732,23 @@ export async function handleMcp(body: any, origin: string, payTo: string, briefi
     case "initialize":
       return reply({
         protocolVersion: body?.params?.protocolVersion ?? "2025-03-26",
-        capabilities: { tools: {} },
-        serverInfo: { name: "x402-weather-agent", version: "1.2.0" },
-        instructions: "Free tools: get_settlement_status (Polymarket temperature settlement facts), get_settlement_alerts (what changed since a time), get_settlement_history (resolved markets archive), list_temperature_markets, get_weather (any city). Paid x402 tools: get_weather_briefing, get_market_brief. Not financial advice.",
+        capabilities: { tools: {}, resources: {} },
+        serverInfo: { name: "x402-weather-agent", version: "1.3.0" },
+        instructions: paid?.freeDailyLimit
+          ? `Free tools: get_settlement_status (Polymarket temperature settlement facts), get_settlement_alerts (what changed since a time), get_settlement_history (resolved markets archive), list_temperature_markets, get_weather (any city). Free via MCP, up to ${paid.freeDailyLimit} calls a day per client: get_weather_briefing, get_market_brief (x402 payment after that; the paid HTTP x402 routes /briefing and /market-brief are unchanged). Not financial advice.`
+          : "Free tools: get_settlement_status (Polymarket temperature settlement facts), get_settlement_alerts (what changed since a time), get_settlement_history (resolved markets archive), list_temperature_markets, get_weather (any city). Paid x402 tools: get_weather_briefing, get_market_brief. Not financial advice.",
       });
     case "ping":
       return reply({});
+    case "resources/list":
+      return reply({ resources: MCP_RESOURCES });
+    case "resources/templates/list":
+      return reply({ resourceTemplates: [] });
+    case "resources/read": {
+      const uri = body?.params?.uri;
+      if (uri === AGENT_TOOLS_OWNERSHIP_URI) return reply({ contents: [{ uri, mimeType: "application/json", text: JSON.stringify({ agentToolsVerify: agentToolsMcpToken(process.env.AGENT_TOOLS_MCP_VERIFY) }) }] });
+      return fail(-32002, `resource not found: ${String(uri ?? "").slice(0, 100)}`);
+    }
     case "tools/list":
       return reply({ tools: [...MCP_TOOLS.filter((t) => (UPSTREAM_TOOLS.has(t.name) ? !!free && (t.name !== "get_settlement_history" || !!free.settlementHistory) : true)), ...(paid?.tools ?? [])] });
     case "tools/call": {
@@ -785,7 +816,7 @@ export async function handleMcp(body: any, origin: string, payTo: string, briefi
       }
       if (paid && typeof name === "string") {
         const meta = body?.params?._meta && typeof body.params._meta === "object" ? body.params._meta : undefined;
-        const result = await paid.call(name, args, meta);
+        const result = await paid.call(name, args, meta, ctx);
         if (result !== undefined) return reply(result);
       }
       return fail(-32602, `unknown tool: ${name}`);

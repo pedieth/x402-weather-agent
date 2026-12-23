@@ -1,0 +1,218 @@
+// Server-rendered, indexable city pages for search engines and people:
+//   /cities          every city with a Polymarket highest-temperature market
+//   /city/<slug>     today's market for one city: status, observed max so
+//                    far, settlement station and source, links
+//   /sitemap.xml     the pages above plus the main HTML pages
+//   /robots.txt      crawl allowed, sitemap linked
+// Built only from the existing settlement readers (src/settlement.ts), which
+// cache upstream reads. Self-contained HTML, no scripts besides the theme,
+// every value escaped. Canonical and OpenGraph URLs use the canonical origin.
+import { PAGE_CSS } from "./landing.js";
+import { THEME_HEAD_SCRIPT, THEME_TOGGLE } from "./theme.js";
+import { SETTLEMENT_STATIONS } from "./stations.js";
+import type { SettlementReport, CityListing } from "./settlement.js";
+
+export const CITY_PAGE_CACHE_MS = 3 * 60_000;
+export const CITY_SLUG_RE = /^[a-z0-9][a-z0-9-]{0,59}$/;
+export const CITY_DISCLAIMER = "Experimental. Not financial advice. Not affiliated with Polymarket. Observations are provisional; each market resolves on its own rules and resolution source.";
+
+const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+const xmlEsc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" })[c]!);
+const MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
+
+// Polymarket event slug -> city slug ("highest-temperature-in-nyc-on-december-14-2026" -> "nyc").
+export function citySlugFromMarketId(marketId: string): string | null {
+  const m = /^highest-temperature-in-(.+)-on-[a-z]+-\d{1,2}-\d{4}$/.exec(String(marketId ?? ""));
+  return m ? m[1] : null;
+}
+
+// The Polymarket event URL for a city slug and a YYYY-MM-DD date.
+export function polymarketEventUrl(slug: string, date: string): string {
+  const [y, mo, d] = date.split("-").map(Number);
+  return `https://polymarket.com/event/highest-temperature-in-${slug}-on-${MONTHS[mo - 1]}-${d}-${y}`;
+}
+
+// City slugs known without any upstream call (fallback for the sitemap).
+export const STATIC_CITY_SLUGS: readonly string[] = [...new Set(Object.values(SETTLEMENT_STATIONS).map((s) => s.polymarketSlug))].sort();
+
+export interface CityPageLinks {
+  origin: string; // canonical origin, no trailing slash
+  telegram?: { channel: string; link: string | null };
+}
+
+export const mcpSnippet = (origin: string) => `{
+  "mcpServers": {
+    "x402-weather": { "url": "${origin}/mcp?ref=citypage" }
+  }
+}`;
+
+function head(o: { title: string; description: string; canonical: string; origin: string; noindex?: boolean; jsonLd?: unknown }) {
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(o.title)}</title>
+<meta name="description" content="${esc(o.description)}">
+<link rel="canonical" href="${esc(o.canonical)}">
+${o.noindex ? '<meta name="robots" content="noindex">\n' : ""}<meta property="og:type" content="website">
+<meta property="og:site_name" content="x402 Weather Agent">
+<meta property="og:title" content="${esc(o.title)}">
+<meta property="og:description" content="${esc(o.description)}">
+<meta property="og:url" content="${esc(o.canonical)}">
+<meta property="og:image" content="${esc(o.origin)}/logo.png">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="${esc(o.title)}">
+<meta name="twitter:description" content="${esc(o.description)}">
+<link rel="icon" href="/favicon.ico">
+${o.jsonLd ? `<script type="application/ld+json">${JSON.stringify(o.jsonLd).replace(/</g, "\\u003c")}</script>\n` : ""}${THEME_HEAD_SCRIPT}
+<style>${PAGE_CSS}.warn{border:1px solid var(--warn-line);background:var(--warn-bg);color:var(--warn-text);border-radius:10px;padding:12px 14px;font-size:14px;margin:0 0 18px}.big{font-size:26px;font-weight:700;color:var(--text);margin:4px 0}.dead{color:var(--muted);text-decoration:line-through}.tag{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:1px 8px;font-size:12px;margin-left:6px}.cities{columns:3 200px;padding-left:18px}.cities li{margin:0 0 6px}nav a{margin-right:14px}</style>
+</head>
+<body>
+${THEME_TOGGLE}
+<main>`;
+}
+
+const PHASE: Record<SettlementReport["phase"], string> = { not_started: "Not started (local day ahead)", in_progress: "In progress", day_over: "Local day over, awaiting resolution" };
+const fmt = (x: number | null | undefined, unit = "") => (typeof x === "number" && Number.isFinite(x) ? `${x}${unit}` : "n/a");
+const pct = (p: number | null | undefined) => (typeof p === "number" && Number.isFinite(p) ? `${Math.round(p * 100)}%` : "n/a");
+const linkOrText = (s: string | null | undefined) => (!s ? "n/a" : /^https?:\/\//.test(s) ? `<a href="${esc(s)}" rel="noopener nofollow">${esc(s)}</a>` : esc(s));
+
+function footer(links: CityPageLinks, generatedAt: string) {
+  return `<footer>
+<p>${esc(CITY_DISCLAIMER)}</p>
+<p>Data: Polymarket gamma API (markets, rules, prices), aviationweather.gov METAR (public domain), Iowa Environmental Mesonet (fallback), Hong Kong Observatory open data. Page built ${esc(generatedAt.slice(0, 16).replace("T", " "))} UTC and cached for a few minutes. Open source: <a href="https://github.com/pedieth/x402-weather-agent" rel="noopener">GitHub</a>.</p>
+</footer>
+</main>
+</body>
+</html>`;
+}
+
+function nav(links: CityPageLinks) {
+  return `<nav><a href="/">x402 Weather Agent</a><a href="/cities">All cities</a><a href="/app">Mini App</a><a href="/scoreboard">Scoreboard</a></nav>`;
+}
+
+function installSection(links: CityPageLinks, city: string) {
+  return `<h2>Use it from an AI agent (MCP)</h2>
+<p>Add the MCP server to Claude Desktop, Cursor or any MCP client. Settlement status, alerts, history and weather are free; <code>get_market_brief</code> and <code>get_weather_briefing</code> are free via MCP up to a daily limit per client. Ask for example: "What is the observed high so far for the ${esc(city)} temperature market?"</p>
+<pre>${esc(mcpSnippet(links.origin))}</pre>
+<p>Plain HTTP, free: <a href="/settlement?city=${encodeURIComponent(city)}"><code>/settlement?city=${esc(city)}</code></a> (JSON). Paid x402 routes stay available at <code>/market-brief</code> and <code>/briefing</code>.</p>`;
+}
+
+function appLinks(links: CityPageLinks) {
+  const tg = links.telegram;
+  return `<a class="btn" href="/app">Open the Mini App</a>${tg?.link ? ` <a class="btn" href="${esc(tg.link)}" rel="noopener">Telegram alerts</a>` : ""}`;
+}
+
+// One city's page. `report` is today's market (station-local today) or null.
+export function cityPageHtml(o: { slug: string; listing: CityListing | null; report: SettlementReport | null; links: CityPageLinks; generatedAt: string; unavailable?: boolean }): string {
+  const { slug, listing, report: r, links } = o;
+  const city = r?.city ?? listing?.city ?? slug;
+  const canonical = `${links.origin}/city/${slug}`;
+  const unit = r?.settlement.unit ?? listing?.unit ?? "C";
+  const station = r?.settlement.station?.id ?? listing?.station ?? null;
+  const obs = r?.observed ?? null;
+  const title = `${city} highest temperature today: Polymarket market status and observed max`;
+  const description = r
+    ? `Today's Polymarket "Highest temperature in ${city}" market (${r.date}): observed max so far ${obs ? `${obs.maxMarketValue}°${unit}` : "not reported yet"} at ${station ?? "the settlement station"}, ${r.deadBrackets.length} bracket${r.deadBrackets.length === 1 ? "" : "s"} ruled out, ${r.localDay.hoursLeft.toFixed(1)} h left. Settlement station, source and rules. Free, experimental, not financial advice.`
+    : `Polymarket "Highest temperature in ${city}" market: settlement station ${station ?? "n/a"}, unit °${unit}, open dates and today's observed max once the local day starts. Free, experimental, not financial advice.`;
+  const jsonLd = { "@context": "https://schema.org", "@type": "WebPage", name: title, description, url: canonical, isPartOf: { "@type": "WebSite", name: "x402 Weather Agent", url: links.origin } };
+
+  let body: string;
+  if (r) {
+    const brackets = r.brackets
+      .map((b) => `<tr><td class="${b.status === "dead" ? "dead" : ""}">${esc(b.label)}${b.status === "contains_observed_max" ? '<span class="tag">holds max so far</span>' : ""}${r.favourite?.label === b.label ? '<span class="tag">favourite</span>' : ""}</td><td>${b.yesPrice === null ? "n/a" : esc(b.yesPrice.toFixed(3))}</td><td>${pct(b.impliedProbability)}</td><td>${b.status === "dead" ? "ruled out" : b.status === "contains_observed_max" ? "alive (holds max)" : "alive"}</td></tr>`)
+      .join("");
+    const risks = r.risks.length ? `<ul>${r.risks.map((k) => `<li>${esc(k.note)}</li>`).join("")}</ul>` : "<p>No settlement risks flagged right now.</p>";
+    body = `<p>Market date <b>${esc(r.date)}</b> (station local time, ${esc(r.localDay.timezone)}). Status: <b>${esc(PHASE[r.phase])}</b>, ${esc(r.localDay.hoursLeft.toFixed(1))} hours left in the local day.</p>
+<div class="grid">
+<div class="card"><h3>Observed max so far</h3><p class="big">${obs ? `${esc(obs.maxMarketValue)}°${esc(unit)}` : "n/a"}</p><p>${obs ? `${esc(obs.maxCelsius)} °C at ${esc(obs.maxAtLocal.replace("T", " "))} local, ${esc(obs.reportsCounted)} reports counted. Last report ${esc(obs.lastObservationAgeMinutes)} min ago (${esc(obs.latestCelsius)} °C).` : "No qualifying observation yet for this local day."}</p></div>
+<div class="card"><h3>Bracket holding the max</h3><p class="big">${esc(r.observedBracket ?? "n/a")}</p><p>The final high can only be this bracket or a higher one.</p></div>
+<div class="card"><h3>Market favourite</h3><p class="big">${esc(r.favourite?.label ?? "n/a")}</p><p>${r.favourite ? `YES price ${esc(r.favourite.yesPrice)}${r.favourite.isDead ? ", already ruled out by the observations" : ""}.` : "No prices right now."}</p></div>
+</div>
+<h2>Settlement</h2>
+<table>
+<tr><th>Station</th><td>${esc(station ?? "n/a")}${r.settlement.station?.name ? ` (${esc(r.settlement.station.name)})` : ""}</td></tr>
+<tr><th>Settlement source</th><td>${esc(r.settlement.type.toUpperCase())}: ${linkOrText(r.settlement.resolutionSource)}</td></tr>
+<tr><th>Unit and rounding</th><td>°${esc(unit)}. ${esc(r.settlement.rules.value)} ${esc(r.settlement.rules.rounding)}</td></tr>
+<tr><th>Data freshness</th><td>${r.freshness.stale ? "Stale: the station has not reported recently." : "Fresh."} Observation source: ${esc(obs?.source ?? "n/a")}.</td></tr>
+</table>
+<h2>Brackets</h2>
+${brackets ? `<table><tr><th>Bracket</th><th>YES price</th><th>Implied</th><th>Status</th></tr>${brackets}</table>` : "<p>No brackets readable right now.</p>"}
+<h2>Settlement risks</h2>
+${risks}
+<p class="cta" style="margin-top:18px"><a class="btn primary" href="${esc(r.url)}" rel="noopener nofollow">Polymarket event</a> ${appLinks(links)}</p>`;
+  } else {
+    const dates = listing?.dates ?? [];
+    body = `${o.unavailable ? `<p class="warn">Live market data is unavailable right now; showing what is known. Try again in a few minutes.</p>` : ""}<p>No market dated today in the station's local time${listing?.timezone ? ` (${esc(listing.timezone)})` : ""} right now.${dates.length ? " Open markets:" : ""}</p>
+${dates.length ? `<ul>${dates.map((d) => `<li><a href="${esc(polymarketEventUrl(slug, d))}" rel="noopener nofollow">${esc(city)}, ${esc(d)}</a></li>`).join("")}</ul>` : ""}
+<table>
+<tr><th>Station</th><td>${esc(station ?? "n/a")}</td></tr>
+<tr><th>Settlement source</th><td>${esc((listing?.type ?? "unknown").toUpperCase())}</td></tr>
+<tr><th>Unit</th><td>°${esc(unit)}</td></tr>
+</table>
+<p class="cta" style="margin-top:18px">${appLinks(links)}</p>`;
+  }
+
+  return `${head({ title, description, canonical, origin: links.origin, jsonLd, noindex: !listing && !r })}
+${nav(links)}
+<h1>Highest temperature in ${esc(city)} today</h1>
+<p class="warn"><strong>Not financial advice. Not affiliated with Polymarket.</strong> Experimental settlement checker: what the station has reported so far for today's market, and how the market settles.</p>
+${body}
+${installSection(links, city)}
+${footer(links, o.generatedAt)}`;
+}
+
+export function cityNotFoundHtml(slug: string, links: CityPageLinks, generatedAt: string): string {
+  return `${head({ title: "City not found | x402 Weather Agent", description: "No Polymarket highest-temperature market for this city right now.", canonical: `${links.origin}/cities`, origin: links.origin, noindex: true })}
+${nav(links)}
+<h1>No market for "${esc(slug)}"</h1>
+<p>There is no active Polymarket highest-temperature market for this city right now. See <a href="/cities">all cities</a>.</p>
+${footer(links, generatedAt)}`;
+}
+
+// The /cities index. `reports` are today's markets (may be empty).
+export function citiesIndexHtml(o: { cities: { slug: string; city: string; station: string | null; unit: string }[]; reports: SettlementReport[]; links: CityPageLinks; generatedAt: string; unavailable?: boolean }): string {
+  const { links } = o;
+  const bySlug = new Map<string, SettlementReport>();
+  for (const r of o.reports) {
+    const s = citySlugFromMarketId(r.marketId);
+    if (s) bySlug.set(s, r);
+  }
+  const rows = o.cities
+    .map((c) => {
+      const r = bySlug.get(c.slug);
+      const max = r?.observed ? `${r.observed.maxMarketValue}°${r.settlement.unit}` : "n/a";
+      return `<tr><td><a href="/city/${esc(c.slug)}">${esc(c.city)}</a></td><td>${esc(c.station ?? "n/a")}</td><td>${esc(max)}</td><td>${esc(r?.favourite?.label ?? "n/a")}</td><td>${r ? esc(r.localDay.hoursLeft.toFixed(1)) : "n/a"}</td></tr>`;
+    })
+    .join("");
+  const title = `Polymarket highest-temperature markets today: ${o.cities.length} cities | x402 Weather Agent`;
+  const description = `Every city with a Polymarket "Highest temperature" market: settlement station, observed max so far today, market favourite and hours left. Free, experimental, not financial advice.`;
+  return `${head({ title, description, canonical: `${links.origin}/cities`, origin: links.origin, jsonLd: { "@context": "https://schema.org", "@type": "CollectionPage", name: title, description, url: `${links.origin}/cities` } })}
+${nav(links)}
+<h1>Highest-temperature markets today</h1>
+<p class="warn"><strong>Not financial advice. Not affiliated with Polymarket.</strong> Experimental settlement checker for the daily Polymarket "Highest temperature in &lt;city&gt;" markets.</p>
+${o.unavailable ? `<p class="warn">Live market data is unavailable right now; the list may be incomplete. Try again in a few minutes.</p>` : ""}
+<p>${o.cities.length} cities. Each page shows today's market status, the observed max so far at the settlement station, the station and settlement source, and links to the Polymarket event and the Mini App.</p>
+${rows ? `<table><tr><th>City</th><th>Station</th><th>Observed max today</th><th>Favourite</th><th>Hours left</th></tr>${rows}</table>` : "<p>No cities right now.</p>"}
+${installSection(links, "London")}
+${footer(links, o.generatedAt)}`;
+}
+
+export function sitemapXml(origin: string, slugs: readonly string[], lastmod: string): string {
+  const day = lastmod.slice(0, 10);
+  const url = (path: string, freq: string, prio: string) => `  <url><loc>${xmlEsc(origin + path)}</loc><lastmod>${day}</lastmod><changefreq>${freq}</changefreq><priority>${prio}</priority></url>`;
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${[url("/", "daily", "1.0"), url("/cities", "hourly", "0.9"), ...slugs.map((s) => url(`/city/${s}`, "hourly", "0.8")), url("/scoreboard", "daily", "0.6"), url("/app", "daily", "0.5"), url("/terms", "monthly", "0.2")].join("\n")}
+</urlset>
+`;
+}
+
+export function robotsTxt(origin: string): string {
+  return `User-agent: *
+Allow: /
+
+Sitemap: ${origin}/sitemap.xml
+`;
+}
