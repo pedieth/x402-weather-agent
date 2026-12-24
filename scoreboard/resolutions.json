@@ -648,5 +648,120 @@
   "winner": "8°C or higher",
   "resolvedAt": "2026-12-23T05:47:23.868Z",
   "status": "resolved"
+ },
+ "highest-temperature-in-nyc-on-december-22-2026": {
+  "winner": "46°F to 47°F",
+  "resolvedAt": "2026-12-24T20:12:33.160Z",
+  "status": "resolved"
+ },
+ "highest-temperature-in-atlanta-on-december-22-2026": {
+  "winner": "60°F to 61°F",
+  "resolvedAt": "2026-12-24T20:12:33.160Z",
+  "status": "resolved"
+ },
+ "highest-temperature-in-miami-on-december-22-2026": {
+  "winner": "78°F to 79°F",
+  "resolvedAt": "2026-12-24T20:12:33.160Z",
+  "status": "resolved"
+ },
+ "highest-temperature-in-chicago-on-december-22-2026": {
+  "winner": "58°F to 59°F",
+  "resolvedAt": "2026-12-24T20:12:33.160Z",
+  "status": "resolved"
+ },
+ "highest-temperature-in-houston-on-december-22-2026": {
+  "winner": "74°F to 75°F",
+  "resolvedAt": "2026-12-24T20:12:33.160Z",
+  "status": "resolved"
+ },
+ "highest-temperature-in-seattle-on-december-22-2026": {
+  "winner": "38°F to 39°F",
+  "resolvedAt": "2026-12-24T20:12:33.160Z",
+  "status": "resolved"
+ },
+ "highest-temperature-in-denver-on-december-22-2026": {
+  "winner": "28°F to 29°F",
+  "resolvedAt": "2026-12-24T20:12:33.160Z",
+  "status": "resolved"
+ },
+ "highest-temperature-in-los-angeles-on-december-22-2026": {
+  "winner": "60°F to 61°F",
+  "resolvedAt": "2026-12-24T20:12:33.160Z",
+  "status": "resolved"
+ },
+ "highest-temperature-in-san-francisco-on-december-22-2026": {
+  "winner": "54°F to 55°F",
+  "resolvedAt": "2026-12-24T20:12:33.160Z",
+  "status": "resolved"
+ },
+ "highest-temperature-in-london-on-december-23-2026": {
+  "winner": "12°C",
+  "resolvedAt": "2026-12-24T20:12:33.160Z",
+  "status": "resolved"
+ },
+ "highest-temperature-in-nyc-on-december-23-2026": {
+  "winner": "62°F to 63°F",
+  "resolvedAt": "2026-12-24T20:12:33.160Z",
+  "status": "resolved"
+ },
+ "highest-temperature-in-atlanta-on-december-23-2026": {
+  "winner": "66°F to 67°F",
+  "resolvedAt": "2026-12-24T20:12:33.160Z",
+  "status": "resolved"
+ },
+ "highest-temperature-in-miami-on-december-23-2026": {
+  "winner": "82°F to 83°F",
+  "resolvedAt": "2026-12-24T20:12:33.160Z",
+  "status": "resolved"
+ },
+ "highest-temperature-in-chicago-on-december-23-2026": {
+  "winner": "58°F to 59°F",
+  "resolvedAt": "2026-12-24T20:12:33.160Z",
+  "status": "resolved"
+ },
+ "highest-temperature-in-houston-on-december-23-2026": {
+  "winner": "72°F to 73°F",
+  "resolvedAt": "2026-12-24T20:12:33.160Z",
+  "status": "resolved"
+ },
+ "highest-temperature-in-toronto-on-december-23-2026": {
+  "winner": "12°C",
+  "resolvedAt": "2026-12-24T20:12:33.160Z",
+  "status": "resolved"
+ },
+ "highest-temperature-in-seattle-on-december-23-2026": {
+  "winner": "44°F to 45°F",
+  "resolvedAt": "2026-12-24T20:12:33.160Z",
+  "status": "resolved"
+ },
+ "highest-temperature-in-denver-on-december-23-2026": {
+  "winner": "22°F to 23°F",
+  "resolvedAt": "2026-12-24T20:12:33.160Z",
+  "status": "resolved"
+ },
+ "highest-temperature-in-los-angeles-on-december-23-2026": {
+  "winner": "60°F to 61°F",
+  "resolvedAt": "2026-12-24T20:12:33.160Z",
+  "status": "resolved"
+ },
+ "highest-temperature-in-san-francisco-on-december-23-2026": {
+  "winner": "52°F to 53°F",
+  "resolvedAt": "2026-12-24T20:12:33.160Z",
+  "status": "resolved"
+ },
+ "highest-temperature-in-paris-on-december-23-2026": {
+  "winner": "10°C",
+  "resolvedAt": "2026-12-24T20:12:33.160Z",
+  "status": "resolved"
+ },
+ "highest-temperature-in-tokyo-on-december-23-2026": {
+  "winner": "10°C",
+  "resolvedAt": "2026-12-24T20:12:33.160Z",
+  "status": "resolved"
+ },
+ "highest-temperature-in-istanbul-on-december-23-2026": {
+  "winner": "16°C",
+  "resolvedAt": "2026-12-24T20:12:33.160Z",
+  "status": "resolved"
  }
 }
