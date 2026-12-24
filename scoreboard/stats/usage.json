@@ -1,7 +1,7 @@
 {
  "version": 1,
  "since": "2026-12-15T11:52:36.151Z",
- "updatedAt": "2026-12-24T20:12:33.160Z",
+ "updatedAt": "2026-12-24T20:13:41.976Z",
  "closed": {
   "totals": {
    "client:_other": 254,
@@ -408,14 +408,14 @@
    "ref:call:direct": 82,
    "ref:mcp:direct": 711,
    "ref:web:_other": 1,
-   "ref:web:direct": 145,
+   "ref:web:direct": 146,
    "referer:_other": 3,
    "sample": 8,
-   "settlement": 402,
+   "settlement": 403,
    "settlement/alerts": 60,
-   "settlement/cities": 13,
+   "settlement/cities": 14,
    "settlement/history": 21,
-   "settlement/today": 42,
+   "settlement/today": 43,
    "ua:bot": 580,
    "ua:browser": 6,
    "ua:glama": 23,
@@ -428,7 +428,7 @@
    "ua:vscode": 4,
    "unknown_tool:mcp_index_nonexistent_": 2,
    "unknown_tool:verifymcp_auth_probe_12a6d9c7e2ad879d_": 1,
-   "weather": 40
+   "weather": 41
   },
   "days": {
    "2026-12-23": {
@@ -534,14 +534,14 @@
      "mcp:unknown_tool": 2,
      "ref:call:direct": 55,
      "ref:mcp:direct": 427,
-     "ref:web:direct": 87,
+     "ref:web:direct": 88,
      "referer:_other": 1,
      "sample": 4,
-     "settlement": 175,
+     "settlement": 176,
      "settlement/alerts": 9,
-     "settlement/cities": 7,
+     "settlement/cities": 8,
      "settlement/history": 16,
-     "settlement/today": 22,
+     "settlement/today": 23,
      "ua:bot": 347,
      "ua:browser": 5,
      "ua:glama": 13,
@@ -554,7 +554,7 @@
      "ua:vscode": 4,
      "unknown_tool:mcp_index_nonexistent_": 1,
      "unknown_tool:verifymcp_auth_probe_12a6d9c7e2ad879d_": 1,
-     "weather": 23
+     "weather": 24
     },
     "uniqueClients": 3
    }

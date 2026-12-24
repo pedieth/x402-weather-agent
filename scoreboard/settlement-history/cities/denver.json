@@ -2,9 +2,35 @@
  "city": "Denver",
  "slug": "denver",
  "station": "KDEN",
- "updatedAt": "2026-12-24T20:12:33.160Z",
- "count": 14,
+ "updatedAt": "2026-12-24T20:13:41.976Z",
+ "count": 15,
  "markets": [
+  {
+   "marketId": "highest-temperature-in-denver-on-december-23-2026",
+   "city": "Denver",
+   "citySlug": "denver",
+   "date": "2026-12-23",
+   "url": "https://polymarket.com/event/highest-temperature-in-denver-on-december-23-2026",
+   "settlementType": "metar",
+   "station": "KDEN",
+   "unit": "F",
+   "resolutionSource": "https://aviationweather.gov/api/data/metar?ids=KDEN&format=raw&date=2026-12-24T10:00:00Z&hours=30",
+   "winner": "22°F to 23°F",
+   "resolution": "resolved",
+   "archivedAt": "2026-12-24T20:13:41.976Z",
+   "observed": {
+    "maxCelsius": -5,
+    "maxMarketValue": 23,
+    "maxAt": "2026-12-23T19:53:00.000Z",
+    "maxAtLocal": "2026-12-23T12:53",
+    "precision": "tenths (T-group)",
+    "reportsCounted": 24,
+    "source": "aviationweather.gov METAR for KDEN (routine reports, SPECI excluded)"
+   },
+   "observedBracket": "22°F to 23°F",
+   "agreesWithWinner": true,
+   "risks": []
+  },
   {
    "marketId": "highest-temperature-in-denver-on-december-22-2026",
    "city": "Denver",

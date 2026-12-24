@@ -1,24 +1,24 @@
 {
- "updatedAt": "2026-12-24T20:12:33.160Z",
+ "updatedAt": "2026-12-24T20:13:41.976Z",
  "dates": [
   {
    "date": "2026-12-24",
-   "count": 14,
-   "agree": 14,
+   "count": 17,
+   "agree": 17,
    "disagree": 0,
    "noObservation": 0
   },
   {
    "date": "2026-12-23",
-   "count": 39,
-   "agree": 38,
+   "count": 49,
+   "agree": 48,
    "disagree": 0,
    "noObservation": 1
   },
   {
    "date": "2026-12-22",
-   "count": 48,
-   "agree": 47,
+   "count": 49,
+   "agree": 48,
    "disagree": 0,
    "noObservation": 1
   },
@@ -147,8 +147,8 @@
    "city": "Beijing",
    "slug": "beijing",
    "station": "ZBAA",
-   "count": 13,
-   "latest": "2026-12-22"
+   "count": 15,
+   "latest": "2026-12-24"
   },
   {
    "city": "Buenos Aires",
@@ -203,8 +203,8 @@
    "city": "Denver",
    "slug": "denver",
    "station": "KDEN",
-   "count": 14,
-   "latest": "2026-12-22"
+   "count": 15,
+   "latest": "2026-12-23"
   },
   {
    "city": "Guangzhou",
@@ -217,8 +217,8 @@
    "city": "Helsinki",
    "slug": "helsinki",
    "station": "EFHK",
-   "count": 14,
-   "latest": "2026-12-22"
+   "count": 15,
+   "latest": "2026-12-23"
   },
   {
    "city": "Hong Kong",
@@ -266,15 +266,15 @@
    "city": "London",
    "slug": "london",
    "station": "EGLC",
-   "count": 14,
-   "latest": "2026-12-22"
+   "count": 15,
+   "latest": "2026-12-23"
   },
   {
    "city": "Los Angeles",
    "slug": "los-angeles",
    "station": "KLAX",
-   "count": 13,
-   "latest": "2026-12-21"
+   "count": 15,
+   "latest": "2026-12-23"
   },
   {
    "city": "Lucknow",
@@ -322,15 +322,15 @@
    "city": "Moscow",
    "slug": "moscow",
    "station": "UUWW",
-   "count": 13,
-   "latest": "2026-12-22"
+   "count": 14,
+   "latest": "2026-12-23"
   },
   {
    "city": "Munich",
    "slug": "munich",
    "station": "EDDM",
-   "count": 14,
-   "latest": "2026-12-22"
+   "count": 15,
+   "latest": "2026-12-23"
   },
   {
    "city": "NYC",
@@ -357,8 +357,8 @@
    "city": "Qingdao",
    "slug": "qingdao",
    "station": "ZSQD",
-   "count": 13,
-   "latest": "2026-12-22"
+   "count": 15,
+   "latest": "2026-12-24"
   },
   {
    "city": "San Francisco",
@@ -385,8 +385,8 @@
    "city": "Seoul (Incheon)",
    "slug": "seoul",
    "station": "RKSI",
-   "count": 13,
-   "latest": "2026-12-22"
+   "count": 15,
+   "latest": "2026-12-24"
   },
   {
    "city": "Shanghai",
@@ -420,8 +420,8 @@
    "city": "Tel Aviv",
    "slug": "tel-aviv",
    "station": "LLBG",
-   "count": 14,
-   "latest": "2026-12-22"
+   "count": 15,
+   "latest": "2026-12-23"
   },
   {
    "city": "Tokyo",

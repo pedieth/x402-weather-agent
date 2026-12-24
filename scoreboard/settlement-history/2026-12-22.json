@@ -1,7 +1,7 @@
 {
  "date": "2026-12-22",
- "updatedAt": "2026-12-24T20:12:33.160Z",
- "count": 48,
+ "updatedAt": "2026-12-24T20:13:41.976Z",
+ "count": 49,
  "markets": [
   {
    "marketId": "highest-temperature-in-amsterdam-on-december-22-2026",
@@ -571,6 +571,32 @@
     "source": "aviationweather.gov METAR for EGLC (routine reports, SPECI excluded)"
    },
    "observedBracket": "9°C",
+   "agreesWithWinner": true,
+   "risks": []
+  },
+  {
+   "marketId": "highest-temperature-in-los-angeles-on-december-22-2026",
+   "city": "Los Angeles",
+   "citySlug": "los-angeles",
+   "date": "2026-12-22",
+   "url": "https://polymarket.com/event/highest-temperature-in-los-angeles-on-december-22-2026",
+   "settlementType": "metar",
+   "station": "KLAX",
+   "unit": "F",
+   "resolutionSource": "https://aviationweather.gov/api/data/metar?ids=KLAX&format=raw&date=2026-12-23T11:00:00Z&hours=30",
+   "winner": "60°F to 61°F",
+   "resolution": "resolved",
+   "archivedAt": "2026-12-24T20:13:41.976Z",
+   "observed": {
+    "maxCelsius": 16.1,
+    "maxMarketValue": 61,
+    "maxAt": "2026-12-22T20:53:00.000Z",
+    "maxAtLocal": "2026-12-22T12:53",
+    "precision": "tenths (T-group)",
+    "reportsCounted": 24,
+    "source": "aviationweather.gov METAR for KLAX (routine reports, SPECI excluded)"
+   },
+   "observedBracket": "60°F to 61°F",
    "agreesWithWinner": true,
    "risks": []
   },
