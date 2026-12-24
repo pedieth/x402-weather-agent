@@ -2,6 +2,13 @@
 
 Additive only: every existing route, field, MCP tool name, price and payTo is unchanged. No wallet actions; nothing here signs or sends a transaction.
 
+## Scheduled checks fixed and hardened (v1.4.2)
+
+- scoreboard: every run since 2026-12-23 failed because a branch cleanup deleted the `scoreboard-data` branch (the job's git checkout failed). The branch was restored from its last commit (67226d6) and is now protected from deletion by a ruleset; the workflow checks the branch first and fails with a plain error instead of a bare git exit code, and never recreates it empty.
+- live-smoke: two stale/flaky checks. (1) The MCP paid-tool check expected an x402 challenge, but since v1.3.0 the MCP tier answers free up to the daily limit; it now accepts a free-tier brief or the $0.03 challenge and fails on anything else. (2) `/minipay/briefing` with an unknown tx answered 503: Forno correctly said "not found", then the Blockscout fallback hit a Cloudflare bot check (403) and that error won. When the primary says not found and the fallback is unreachable, the primary's answer now stands (clean 404). Both sources failing is still a 503. No price, wallet or payment change.
+- keep-warm: the `*/10` schedule really ran about every 6 hours. Each run now pings /health every 5 minutes for about 5h45m (one running, one queued), and fails loudly only after 3 failed checks in a row (about 15 minutes down).
+- Version 1.4.2 (MCP Registry listing was at 1.4.0).
+
 ## Resilient /ledger: Celo from the chain, last-good cache (v1.4.1)
 
 - **Why**: `celo.blockscout.com` now answers 403 (a bot challenge) to server requests, so `/ledger` lost its Celo half and showed only Base.

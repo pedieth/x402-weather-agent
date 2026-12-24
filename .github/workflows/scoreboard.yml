@@ -51,6 +51,21 @@ jobs:
       # intraday-calibration.json, station-bias.json, geonames), and checking
       # the data branch out there replaced it, so every snapshot until
       # 2026-12-19 ran the model without its calibration.
+      # The data branch holds the only copy of the scoreboard history; it is
+      # never recreated empty here (that would silently reset the history).
+      # It was deleted by a branch cleanup on 2026-12-23 and every run failed
+      # with a bare git error, so say plainly what is wrong and how to fix it.
+      # It is also protected from deletion by a repository ruleset.
+      - name: Check the data branch exists
+        run: |
+          for i in 1 2 3; do
+            out=$(git ls-remote --heads "https://github.com/${GITHUB_REPOSITORY}.git" scoreboard-data) && break
+            sleep 10
+          done
+          if [ -z "$out" ]; then
+            echo "::error title=scoreboard-data branch is missing::The scoreboard-data branch does not exist. Restore it from its last commit (see the repo's events for the DeleteEvent / last PushEvent) instead of recreating it empty, which would lose the scoreboard history."
+            exit 1
+          fi
       - name: Check out the data branch
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
