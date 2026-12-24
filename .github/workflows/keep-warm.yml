@@ -1,25 +1,66 @@
-# Keeps the Render free-tier instance awake so x402 indexes and crawlers
-# (agent402.tools re-checks listed sellers about every 30 minutes) find it up
-# instead of hitting a 30-60 s cold start.
+# Keeps the Render free-tier instance awake and watches for real outages.
 #
-# A free instance sleeps after 15 minutes without traffic; a ping every 10
-# minutes keeps it awake. Free routes only (/health makes no upstream calls and
-# never pays). Render's free tier includes 750 instance-hours a month per
-# workspace, which covers one always-on service (about 744 hours in a 31-day
-# month); if the workspace runs other free services, disable this workflow or
-# lower the frequency. GitHub may delay or skip scheduled runs under load, so
-# this is best effort. wake.yml still covers the daily job on its own.
+# Why a long-running job: GitHub delays or drops frequent scheduled runs. The
+# old "*/10" schedule actually ran about every 6 hours (Dec 2026), so the free
+# instance slept most of the day and indexes/crawlers (agent402.tools re-checks
+# about every 30 minutes) hit 30-60 s cold starts. Now each run pings /health
+# every 5 minutes for about 5h45m, and the schedule starts a new run every 30
+# minutes; the concurrency group keeps one running and at most one queued, so
+# a late or skipped schedule no longer leaves a gap. Public repo: Actions
+# minutes are free. /health makes no upstream calls and never pays. Render's
+# free tier (750 instance-hours a month per workspace) covers one always-on
+# service.
+#
+# Monitor: a single slow or failed ping (cold start, network blip) is only a
+# warning. The run fails, and GitHub notifies, only when /health fails on
+# OUTAGE_AFTER consecutive checks (about 15 minutes down): a real outage.
 name: keep-warm
 
 on:
   schedule:
-    - cron: "*/10 * * * *"
+    - cron: "*/30 * * * *"
   workflow_dispatch:
+    inputs:
+      minutes:
+        description: "How long to keep pinging (minutes)"
+        required: false
+        default: "345"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: keep-warm
+  cancel-in-progress: false
 
 jobs:
   ping:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 355
+    env:
+      URL: https://x402-weather-agent.onrender.com/health
+      MINUTES: ${{ github.event.inputs.minutes || '345' }}
+      OUTAGE_AFTER: "3"
     steps:
-      - name: Ping the service (free route, never pays)
-        run: curl -fsS --max-time 120 --retry 2 --retry-delay 10 -o /dev/null -w "%{http_code} in %{time_total}s\n" https://x402-weather-agent.onrender.com/health
+      - name: Ping /health every 5 minutes, fail only on a sustained outage
+        run: |
+          end=$(( $(date +%s) + MINUTES * 60 ))
+          fails=0; checks=0
+          while :; do
+            checks=$((checks + 1))
+            if out=$(curl -fsS --max-time 90 --retry 2 --retry-delay 15 --retry-all-errors -o /dev/null -w "%{http_code} in %{time_total}s" "$URL" 2>&1); then
+              [ "$fails" -gt 0 ] && echo "recovered after $fails failed check(s)"
+              fails=0
+              echo "$(date -u +%H:%MZ) ok $out"
+            else
+              fails=$((fails + 1))
+              echo "::warning::$(date -u +%H:%MZ) /health check failed ($fails in a row): $out"
+              if [ "$fails" -ge "$OUTAGE_AFTER" ]; then
+                echo "::error title=x402-weather-agent is down::/health failed $fails checks in a row (about $((fails * 5)) minutes). Check the Render dashboard and logs."
+                exit 1
+              fi
+            fi
+            [ "$(date +%s)" -ge "$end" ] && break
+            sleep 300
+          done
+          echo "done: $checks checks"
