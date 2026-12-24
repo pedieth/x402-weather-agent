@@ -344,3 +344,10 @@ test("fallback: through the app, a hash neither source knows is a clean 404", as
   assert.equal(res.status, 404);
   assert.match((await res.json()).error, /not found/);
 });
+
+test("fallback: Forno says not found and Blockscout is blocked (403) is a clean 404, not a 503", async () => {
+  const h = hash(76);
+  const blocked = blockscoutChainReader("https://bs.test/api/v2", (async () => new Response("Just a moment...", { status: 403 })) as any);
+  const r = await verifyMiniPayPayment(h, { payTo: TEST_PAY_TO as Address, chain: withFallback(emptyChain, blocked), now: () => NOW });
+  assert.deepEqual([r.ok, (r as any).status], [false, 404]);
+});
