@@ -1,10 +1,10 @@
 {
- "updatedAt": "2026-12-24T20:13:41.976Z",
+ "updatedAt": "2026-12-24T22:43:47.467Z",
  "dates": [
   {
    "date": "2026-12-24",
-   "count": 17,
-   "agree": 17,
+   "count": 22,
+   "agree": 22,
    "disagree": 0,
    "noObservation": 0
   },
@@ -126,8 +126,8 @@
    "city": "Ankara",
    "slug": "ankara",
    "station": "LTAC",
-   "count": 15,
-   "latest": "2026-12-23"
+   "count": 16,
+   "latest": "2026-12-24"
   },
   {
    "city": "Atlanta",
@@ -238,15 +238,15 @@
    "city": "Istanbul",
    "slug": "istanbul",
    "station": "LTFM",
-   "count": 15,
-   "latest": "2026-12-23"
+   "count": 16,
+   "latest": "2026-12-24"
   },
   {
    "city": "Jeddah",
    "slug": "jeddah",
    "station": "OEJN",
-   "count": 15,
-   "latest": "2026-12-23"
+   "count": 16,
+   "latest": "2026-12-24"
   },
   {
    "city": "Karachi",
@@ -322,8 +322,8 @@
    "city": "Moscow",
    "slug": "moscow",
    "station": "UUWW",
-   "count": 14,
-   "latest": "2026-12-23"
+   "count": 15,
+   "latest": "2026-12-24"
   },
   {
    "city": "Munich",
@@ -420,8 +420,8 @@
    "city": "Tel Aviv",
    "slug": "tel-aviv",
    "station": "LLBG",
-   "count": 15,
-   "latest": "2026-12-23"
+   "count": 16,
+   "latest": "2026-12-24"
   },
   {
    "city": "Tokyo",

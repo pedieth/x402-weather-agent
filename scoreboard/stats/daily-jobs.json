@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updatedAt": "2026-12-24T20:12:33.160Z",
+ "updatedAt": "2026-12-24T22:43:47.467Z",
  "days": {
   "2026-12-18": {
    "commits": {
@@ -205,38 +205,46 @@
   "2026-12-24": {
    "job": {
     "status": "paid",
-    "at": "2026-12-24T06:02:06.990Z",
-    "tx": "0xfaa442733365e1602907a1c2f9fae2100b080f3cad09d549c4e25168bcb0b5aa",
-    "block": 86191366,
+    "at": "2026-12-24T21:18:33.845Z",
+    "tx": "0xa18dfce7971a0d7944d4e77298893a33815113f4d517d2e8069af6b23f88a087",
+    "block": 86246353,
     "cities": 16,
     "delivery": {
      "status": "ok",
-     "checkedAt": "2026-12-24T06:02:04.924Z"
+     "checkedAt": "2026-12-24T21:18:31.793Z"
     },
     "purchases": [
      {
       "network": "celo",
-      "status": "paid",
-      "at": "2026-12-24T06:02:02.306Z",
+      "status": "already-paid",
+      "at": "2026-12-24T06:01:59.000Z",
       "tx": "0xbdef17306b9fa0ff815390384e7dff99b1120ee07cf1790e79786847da6b8af1",
-      "block": 86191361,
-      "delivery": {
-       "status": "ok",
-       "checkedAt": "2026-12-24T06:01:59.920Z"
-      }
+      "block": 86191361
      },
      {
       "network": "base",
       "status": "paid",
-      "at": "2026-12-24T06:02:06.989Z",
-      "tx": "0xfaa442733365e1602907a1c2f9fae2100b080f3cad09d549c4e25168bcb0b5aa",
-      "block": 86191366,
+      "at": "2026-12-24T21:18:33.844Z",
+      "tx": "0xa18dfce7971a0d7944d4e77298893a33815113f4d517d2e8069af6b23f88a087",
+      "block": 86246353,
       "delivery": {
        "status": "ok",
-       "checkedAt": "2026-12-24T06:02:04.924Z"
+       "checkedAt": "2026-12-24T21:18:31.793Z"
       }
      }
     ]
+   },
+   "commits": {
+    "base": {
+     "status": "already-committed",
+     "tx": "0x197cdc44b075c6ace28786e42941aefad6e9fe72b700dc3ac2239a100e4e4691",
+     "at": "2026-12-24T21:18:43.412Z"
+    },
+    "celo": {
+     "status": "already-committed",
+     "tx": "0xf5c99383bc3b50044baa8dedabb279a813ad9a3bafe5817272b388c365490a61",
+     "at": "2026-12-24T21:18:43.412Z"
+    }
    }
   }
  }
