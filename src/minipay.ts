@@ -113,7 +113,10 @@ export function blockscoutChainReader(base = BLOCKSCOUT_API_URL, fetchImpl: type
 }
 
 // Primary first; on a null or an error, the fallback. If both error, the
-// primary's error is thrown, which the caller turns into a 503.
+// primary's error is thrown, which the caller turns into a 503. If the primary
+// answered "not found" and the fallback could not be reached (Blockscout sits
+// behind a Cloudflare bot check that answers 403 to some datacenter IPs), the
+// primary's "not found" stands: a clean 404 the payer can retry, not a 503.
 export function withFallback(primary: ChainReader, fallback: ChainReader): ChainReader {
   async function either<T>(a: () => Promise<T | null>, b: () => Promise<T | null>): Promise<T | null> {
     let first: unknown;
@@ -126,8 +129,8 @@ export function withFallback(primary: ChainReader, fallback: ChainReader): Chain
     try {
       const r = await b();
       if (r != null || first === undefined) return r;
-    } catch (e) {
-      if (first === undefined) throw e;
+    } catch {
+      if (first === undefined) return null;
     }
     throw first;
   }

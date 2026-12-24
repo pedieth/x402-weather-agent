@@ -144,7 +144,16 @@ if (listCitiesName) {
 }
 const paidCall = await rpc({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "get_market_brief", arguments: { city: "NYC" } } });
 const pr = paidCall.result?.structuredContent;
-check("MCP paid tool without payment returns x402 requirements ($0.03)", paidCall.result?.isError === true && pr?.x402Version === 2 && (pr?.accepts ?? []).length > 0 && pr.accepts.every((a: any) => a.amount === "30000"));
+// Since v1.3.0 the MCP tier answers paid tools free up to MCP_FREE_DAILY_LIMIT
+// calls a day per client; after that (or with the tier off) it must ask for
+// x402 at $0.03. Either is correct; anything else is a regression.
+let paidText: any = {};
+try {
+  paidText = JSON.parse(paidCall.result?.content?.[0]?.text ?? "{}");
+} catch {}
+const freeTierAnswer = paidCall.result?.isError !== true && paidText?.freeTier?.price === "free" && Number(paidText.freeTier.dailyLimit) > 0 && !!paidText.market;
+const x402Answer = paidCall.result?.isError === true && pr?.x402Version === 2 && (pr?.accepts ?? []).length > 0 && pr.accepts.every((a: any) => a.amount === "30000");
+check("MCP paid tool without payment: free-tier brief or x402 requirements ($0.03)", freeTierAnswer || x402Answer, freeTierAnswer ? "free tier" : x402Answer ? "x402" : JSON.stringify(paidCall).slice(0, 200));
 
 // /status (PR #18, #21): the session must not be expired, and an already-paid job keeps the payment time,
 // not the time of the check after a restart. Read-only; lastJob is null right after a boot, which is fine.
