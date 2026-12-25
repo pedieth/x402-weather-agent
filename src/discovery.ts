@@ -83,7 +83,7 @@ export function agentCard(origin: string, payTo: string, basePayments = false, t
     iconUrl: `${origin}/logo.png`,
     documentationUrl: "https://github.com/pedieth/x402-weather-agent",
     provider: { organization: "pedi", url: "https://github.com/pedieth" },
-    version: "1.4.2",
+    version: "1.4.3",
     capabilities: { streaming: false, pushNotifications: false },
     defaultInputModes: ["application/json"],
     defaultOutputModes: ["application/json"],
@@ -440,7 +440,7 @@ function openApiSpec(origin: string, basePayments = false) {
     openapi: "3.1.0",
     info: {
       title: "x402 Weather Agent",
-      version: "1.4.2",
+      version: "1.4.3",
       description: basePayments
         ? `Free settlement checker for Polymarket highest-temperature markets and free any-city weather; paid briefings, market briefs and agent vs market probabilities in ${PAY_BASE}, per request over x402. Not financial advice.`
         : "Free settlement checker for Polymarket highest-temperature markets and free any-city weather; paid weather briefings over x402 on Celo. Not financial advice.",
@@ -759,7 +759,7 @@ export async function handleMcp(body: any, origin: string, payTo: string, briefi
       return reply({
         protocolVersion: body?.params?.protocolVersion ?? "2025-03-26",
         capabilities: { tools: {}, resources: {} },
-        serverInfo: { name: "x402-weather-agent", version: "1.4.2" },
+        serverInfo: { name: "x402-weather-agent", version: "1.4.3" },
         instructions: paid?.freeDailyLimit
           ? `Free tools: get_settlement_status (Polymarket temperature settlement facts), get_settlement_alerts (what changed since a time), get_settlement_history (resolved markets archive), list_temperature_markets, get_new_markets (markets opened this week), get_weather (any city). Free via MCP, up to ${paid.freeDailyLimit} calls a day per client: get_weather_briefing, get_market_brief (x402 payment after that; the paid HTTP x402 routes /briefing and /market-brief are unchanged). Not financial advice.`
           : "Free tools: get_settlement_status (Polymarket temperature settlement facts), get_settlement_alerts (what changed since a time), get_settlement_history (resolved markets archive), list_temperature_markets, get_new_markets (markets opened this week), get_weather (any city). Paid x402 tools: get_weather_briefing, get_market_brief. Not financial advice.",

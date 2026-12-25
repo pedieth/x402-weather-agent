@@ -35,6 +35,7 @@ import { buildBriefing, CITIES } from "./briefing.js";
 import { checkBlockNumberResponse, recordDelivery, type DeliveryCheck } from "./delivery.js";
 import { BuyError, loadBaseBuyer, paidTodayBase, buyBlockNumberBase, rpcBaseChain, BASE_MAX_PRICE } from "./base-buy.js";
 import { BUY_NETWORKS, type BuyNetwork } from "./buy-network.js";
+import { productionBaseGuard, type PaidDayGuard } from "./paid-guard.js";
 
 export const DATA_SELLER_URL = "https://gateway.usebuy.ai/chainstack/celo";
 export const DATA_SELLER_PAY_TO: Address = "0x20faAca5F980E29639A0FCC6dcA6988E18ed333B";
@@ -351,6 +352,10 @@ export function alreadyPaidReport(date: string, existing: ExistingPayment, nowMs
   };
 }
 
+// One durable Base paid-day record per process.
+let baseGuardCache: PaidDayGuard | null = null;
+const productionGuard = () => (baseGuardCache ??= productionBaseGuard());
+
 // The dedicated Base buyer key, read once (null: Base buying is off).
 let baseBuyerCache: { account: LocalAccount | null; reason?: string; source?: string } | null = null;
 export const baseBuyer = () => (baseBuyerCache ??= loadBaseBuyer());
@@ -389,6 +394,10 @@ export async function runDailyJob(
     // Base buying (tests inject these; production reads the env and chains).
     baseBuyer?: LocalAccount | null;
     paidTodayBase?: (wallet: Address) => Promise<ExistingPayment | null>;
+    // Durable "Base already paid on this UTC day" record. Production uses
+    // productionBaseGuard() (local state file + public job history); tests
+    // that inject paidTodayBase get no guard unless they pass one.
+    baseGuard?: PaidDayGuard | null;
     celoFunded?: (wallet: Address) => Promise<boolean>;
     baseFunded?: (wallet: Address) => Promise<boolean>;
     buyCelo?: (session: Session) => Promise<Bought>;
@@ -423,6 +432,7 @@ export async function runDailyJob(
   } catch (e: any) {
     buyerError = String(e?.message ?? e).slice(0, 200);
   }
+  const baseGuard: PaidDayGuard | null = deps.baseGuard !== undefined ? deps.baseGuard : deps.paidTodayBase ? null : productionGuard();
   const purchases: Purchase[] = [];
   for (const network of BUY_NETWORKS) {
     try {
@@ -438,9 +448,17 @@ export async function runDailyJob(
         // Check the buyer and the agent wallet: a payment made today before
         // the buyer key was set or rotated must still block a second purchase.
         // A failed read fails Base for this run without paying (never blind).
+        // The durable record is read first: a day recorded as paid is never
+        // paid again, whatever the chain scan says. An unreadable record does
+        // not block and does not allow: the chain check below still decides.
+        const recorded = baseGuard ? await baseGuard.paidOn(date).catch(() => null) : null;
+        if (recorded) {
+          console.log(`daily job ${date}: base already paid (recorded ${recorded.tx}), not paying again`);
+        }
         const checkBase = deps.paidTodayBase ?? ((w: Address) => paidTodayBase(w, DATA_SELLER_PAY_TO));
-        existing = (await checkBase(buyer.address)) ??
+        existing = recorded ?? (await checkBase(buyer.address)) ??
           (buyer.address.toLowerCase() !== session.walletAddress.toLowerCase() ? await checkBase(session.walletAddress) : null);
+        if (existing && !recorded) baseGuard?.record(date, existing);
       }
       if (existing) {
         const r = alreadyPaidReport(date, existing, now(), network);
@@ -460,6 +478,7 @@ export async function runDailyJob(
       const bought = network === "base"
         ? await (deps.buyBase ?? buyBase)(buyer!)
         : await (deps.buyCelo ?? buyBlockNumber)(session);
+      if (network === "base") baseGuard?.record(date, { tx: bought.tx ?? "(no tx in response)", block: bought.block ?? 0, at: new Date().toISOString() });
       if (bought.tx) recordDelivery(bought.tx, bought.delivery);
       purchases.push({ network, status: "paid", at: new Date().toISOString(), tx: bought.tx, block: bought.block, amount: AMOUNT_LABEL[network], seller: SELLER_LABEL[network], delivery: bought.delivery });
       console.log(`daily job ${date}: paid ${bought.tx ?? "(no tx in response)"} on ${network} at block ${bought.block}, delivery ${bought.delivery.status}${bought.delivery.reason ? ` (${bought.delivery.reason})` : ""}`);

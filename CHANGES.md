@@ -2,6 +2,14 @@
 
 Additive only: every existing route, field, MCP tool name, price and payTo is unchanged. No wallet actions; nothing here signs or sends a transaction.
 
+## Daily Base purchase: no double payment after a restart (v1.4.3)
+
+- **Bug**: the "already paid on Base today" check assumed one Base block every 2 s and looked back `secondsToday / 2` blocks. Base now makes a block about every 0.2 s, so the lookback covered only ~1.5 h of the UTC day and a restart paid the data seller again (2026-12-24: 0xfaa4... at 06:02 UTC, duplicate 0xa18d... at 21:18 UTC, $0.01).
+- **Fix** (`src/base-buy.ts`): `utcDayStartBlock` finds the first block of the current UTC day by block timestamps (a first guess from the measured block rate, widened until it brackets the day start, then a binary search; at most 80 block reads). `paidTodayBase` scans every block from there to the head (50k-block windows) for a USDC transfer from the buyer (and the agent wallet) to the seller. Replayed on mainnet: a 21:18 UTC check on 2026-12-24 finds the 06:02 UTC payment.
+- **Durable guard** (`src/paid-guard.ts`): the paid UTC day is recorded after a Base purchase or a found payment, in a local state file (`AGENT_STATE_FILE`, default in the OS temp dir) and read back together with the public job history on the `scoreboard-data` branch (`scoreboard/stats/daily-jobs.json`, which survives redeploys). A day recorded as paid is never paid again.
+- **Fail safe**: if Base cannot be read or the day start cannot be found, the check throws and the run fails for Base without paying, retrying after 30 minutes (as before). An unreadable guard record neither blocks nor allows a payment; the chain check decides.
+- No change to prices, wallets, seller, amounts or any other payment logic. Tests: `test/base-day-start.test.ts`. Version 1.4.3.
+
 ## Scheduled checks fixed and hardened (v1.4.2)
 
 - scoreboard: every run since 2026-12-23 failed because a branch cleanup deleted the `scoreboard-data` branch (the job's git checkout failed). The branch was restored from its last commit (67226d6) and is now protected from deletion by a ruleset; the workflow checks the branch first and fails with a plain error instead of a bare git exit code, and never recreates it empty.
