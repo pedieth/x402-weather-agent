@@ -25,7 +25,8 @@
 // - at most $0.01 per payment (stricter than the Celo path's $0.02 refusal);
 // - the daily job makes at most one Base purchase per UTC day (and one on
 //   Celo), checking Base (buyer and agent wallet) for a payment made today
-//   before paying.
+//   before paying (scanning from the day's first block, found by timestamp),
+//   and a durable record of the last paid UTC day (src/paid-guard.ts).
 import { createPublicClient, http, parseAbiItem, erc20Abi, getAddress, toHex, type Address, type Hex, type LocalAccount } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { BASE_USDC, BASE_CHAIN_ID, SELLER_PAY_TO, BASE_BUILDER_CODE } from "./config.js";
@@ -169,15 +170,72 @@ export function rpcBaseChain(url = BASE_LEDGER_RPC_URL): BaseChain {
   };
 }
 
-// Was the data seller already paid on Base today (UTC)? Base makes a block
-// every 2 seconds, so the day starts about secondsToday / 2 blocks back.
-// Throws when Base cannot be read: the caller then fails the run without
-// paying anywhere (never a blind payment).
+// The first Base block of the UTC day that contains `head`, found by block
+// timestamps (never by an assumed block time: Base went from 2 s to about
+// 0.2 s blocks, and a fixed block-count lookback then covered only ~1.5 h of
+// the day, so a restart paid the seller twice). The block rate measured over
+// the last ~10k blocks gives a first guess, the guess is widened until it
+// brackets the day start, then a binary search on timestamps finds the exact
+// block: the returned block has timestamp >= day start and the one before it
+// is earlier. Throws (never guesses) when the chain cannot be read or the
+// search does not converge within `maxReads` block reads.
+export async function utcDayStartBlock(
+  chain: Pick<BaseChain, "blockTime">,
+  head: { number: bigint; timestamp: bigint },
+  opts: { maxReads?: number } = {},
+): Promise<bigint> {
+  const maxReads = opts.maxReads ?? 80;
+  const dayStart = head.timestamp - (head.timestamp % 86400n);
+  if (head.number === 0n) return 0n;
+  let reads = 0;
+  const cache = new Map<bigint, bigint>([[head.number, head.timestamp]]);
+  const ts = async (b: bigint): Promise<bigint> => {
+    const hit = cache.get(b);
+    if (hit !== undefined) return hit;
+    if (++reads > maxReads) throw new Error(`Base day-start search did not converge in ${maxReads} block reads`);
+    const t = await chain.blockTime(b);
+    if (!Number.isFinite(t) || t <= 0) throw new Error(`Base block ${b} has no valid timestamp`);
+    const v = BigInt(Math.floor(t));
+    cache.set(b, v);
+    return v;
+  };
+  if (head.timestamp < dayStart) throw new Error("Base head timestamp before day start");
+  // First guess from the measured block rate.
+  const sampleBack = head.number < 10_000n ? head.number : 10_000n;
+  const sampleTs = await ts(head.number - sampleBack);
+  const span = head.timestamp - sampleTs;
+  const secondsToday = head.timestamp - dayStart;
+  let guessBack = span > 0n ? (secondsToday * sampleBack) / span : secondsToday;
+  guessBack = guessBack + guessBack / 50n + 100n; // a little before the day start
+  // lo: a block before the day start (or genesis); hi: a block at/after it.
+  let lo = head.number > guessBack ? head.number - guessBack : 0n;
+  let hi = head.number;
+  let step = guessBack > 1000n ? guessBack / 10n : 1000n;
+  while (lo > 0n && (await ts(lo)) >= dayStart) {
+    hi = lo;
+    lo = lo > step ? lo - step : 0n;
+    step *= 2n;
+  }
+  if (lo === 0n && (await ts(0n)) >= dayStart) return 0n;
+  // Invariant: ts(lo) < dayStart <= ts(hi).
+  while (hi - lo > 1n) {
+    const mid = lo + (hi - lo) / 2n;
+    if ((await ts(mid)) >= dayStart) hi = mid;
+    else lo = mid;
+  }
+  return hi;
+}
+
+// Was the data seller already paid on Base today (UTC)? Scans every block
+// from the first block of the current UTC day (found by timestamp, see
+// utcDayStartBlock) to the head for a USDC transfer wallet -> payTo.
+// Throws when Base cannot be read or the day start cannot be found: the
+// caller then fails the run without paying (never a blind payment) and
+// retries later.
 export async function paidTodayBase(wallet: Address, payTo: Address, chain: BaseChain = rpcBaseChain()): Promise<{ tx: string; block: number; at?: string } | null> {
   const head = await chain.head();
-  const secondsToday = Number(head.timestamp) % 86400;
-  const from = head.number - BigInt(Math.ceil(secondsToday / 2) + 60);
-  for (let end = head.number; end > from; end -= LOG_WINDOW) {
+  const from = await utcDayStartBlock(chain, head);
+  for (let end = head.number; end >= from; end -= LOG_WINDOW) {
     const start = end - LOG_WINDOW + 1n > from ? end - LOG_WINDOW + 1n : from;
     const found = await chain.transfers(wallet, payTo, start, end);
     if (found.length) {
@@ -188,6 +246,7 @@ export async function paidTodayBase(wallet: Address, payTo: Address, chain: Base
       } catch {}
       return { tx: l.tx, block: Number(l.block), at };
     }
+    if (start === 0n) break;
   }
   return null;
 }
