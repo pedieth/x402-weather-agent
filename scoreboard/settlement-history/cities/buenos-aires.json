@@ -2,9 +2,35 @@
  "city": "Buenos Aires",
  "slug": "buenos-aires",
  "station": "SAEZ",
- "updatedAt": "2026-12-24T20:12:33.160Z",
- "count": 15,
+ "updatedAt": "2026-12-25T05:41:56.869Z",
+ "count": 16,
  "markets": [
+  {
+   "marketId": "highest-temperature-in-buenos-aires-on-december-24-2026",
+   "city": "Buenos Aires",
+   "citySlug": "buenos-aires",
+   "date": "2026-12-24",
+   "url": "https://polymarket.com/event/highest-temperature-in-buenos-aires-on-december-24-2026",
+   "settlementType": "metar",
+   "station": "SAEZ",
+   "unit": "C",
+   "resolutionSource": "https://aviationweather.gov/api/data/metar?ids=SAEZ&format=raw&date=2026-12-25T06:00:00Z&hours=30",
+   "winner": "32°C or higher",
+   "resolution": "resolved",
+   "archivedAt": "2026-12-25T05:41:56.869Z",
+   "observed": {
+    "maxCelsius": 32,
+    "maxMarketValue": 32,
+    "maxAt": "2026-12-24T17:00:00.000Z",
+    "maxAtLocal": "2026-12-24T14:00",
+    "precision": "whole °C (body)",
+    "reportsCounted": 24,
+    "source": "aviationweather.gov METAR for SAEZ (routine reports, SPECI excluded)"
+   },
+   "observedBracket": "32°C or higher",
+   "agreesWithWinner": true,
+   "risks": []
+  },
   {
    "marketId": "highest-temperature-in-buenos-aires-on-december-23-2026",
    "city": "Buenos Aires",
