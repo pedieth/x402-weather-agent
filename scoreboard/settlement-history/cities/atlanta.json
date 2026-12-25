@@ -2,9 +2,35 @@
  "city": "Atlanta",
  "slug": "atlanta",
  "station": "KATL",
- "updatedAt": "2026-12-24T20:12:33.160Z",
- "count": 15,
+ "updatedAt": "2026-12-25T13:30:32.427Z",
+ "count": 16,
  "markets": [
+  {
+   "marketId": "highest-temperature-in-atlanta-on-december-24-2026",
+   "city": "Atlanta",
+   "citySlug": "atlanta",
+   "date": "2026-12-24",
+   "url": "https://polymarket.com/event/highest-temperature-in-atlanta-on-december-24-2026",
+   "settlementType": "metar",
+   "station": "KATL",
+   "unit": "F",
+   "resolutionSource": "https://aviationweather.gov/api/data/metar?ids=KATL&format=raw&date=2026-12-25T08:00:00Z&hours=30",
+   "winner": "64°F to 65°F",
+   "resolution": "resolved",
+   "archivedAt": "2026-12-25T13:30:32.427Z",
+   "observed": {
+    "maxCelsius": 17.8,
+    "maxMarketValue": 64,
+    "maxAt": "2026-12-24T05:52:00.000Z",
+    "maxAtLocal": "2026-12-24T00:52",
+    "precision": "tenths (T-group)",
+    "reportsCounted": 24,
+    "source": "aviationweather.gov METAR for KATL (routine reports, SPECI excluded)"
+   },
+   "observedBracket": "64°F to 65°F",
+   "agreesWithWinner": true,
+   "risks": []
+  },
   {
    "marketId": "highest-temperature-in-atlanta-on-december-23-2026",
    "city": "Atlanta",
