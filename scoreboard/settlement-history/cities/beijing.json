@@ -2,9 +2,35 @@
  "city": "Beijing",
  "slug": "beijing",
  "station": "ZBAA",
- "updatedAt": "2026-12-24T20:13:41.976Z",
- "count": 15,
+ "updatedAt": "2026-12-25T19:26:49.918Z",
+ "count": 16,
  "markets": [
+  {
+   "marketId": "highest-temperature-in-beijing-on-december-25-2026",
+   "city": "Beijing",
+   "citySlug": "beijing",
+   "date": "2026-12-25",
+   "url": "https://polymarket.com/event/highest-temperature-in-beijing-on-december-25-2026",
+   "settlementType": "metar",
+   "station": "ZBAA",
+   "unit": "C",
+   "resolutionSource": "https://aviationweather.gov/api/data/metar?ids=ZBAA&format=raw&date=2026-12-25T19:00:00Z&hours=30",
+   "winner": "-1°C",
+   "resolution": "resolved",
+   "archivedAt": "2026-12-25T19:26:49.918Z",
+   "observed": {
+    "maxCelsius": -1,
+    "maxMarketValue": -1,
+    "maxAt": "2026-12-24T18:00:00.000Z",
+    "maxAtLocal": "2026-12-25T02:00",
+    "precision": "whole °C (body)",
+    "reportsCounted": 48,
+    "source": "aviationweather.gov METAR for ZBAA (routine reports, SPECI excluded)"
+   },
+   "observedBracket": "-1°C",
+   "agreesWithWinner": true,
+   "risks": []
+  },
   {
    "marketId": "highest-temperature-in-beijing-on-december-24-2026",
    "city": "Beijing",

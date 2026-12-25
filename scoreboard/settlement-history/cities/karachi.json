@@ -2,9 +2,35 @@
  "city": "Karachi",
  "slug": "karachi",
  "station": "OPKC",
- "updatedAt": "2026-12-24T20:12:33.160Z",
- "count": 14,
+ "updatedAt": "2026-12-25T19:26:49.918Z",
+ "count": 15,
  "markets": [
+  {
+   "marketId": "highest-temperature-in-karachi-on-december-25-2026",
+   "city": "Karachi",
+   "citySlug": "karachi",
+   "date": "2026-12-25",
+   "url": "https://polymarket.com/event/highest-temperature-in-karachi-on-december-25-2026",
+   "settlementType": "metar",
+   "station": "OPKC",
+   "unit": "C",
+   "resolutionSource": "https://aviationweather.gov/api/data/metar?ids=OPKC&format=raw&date=2026-12-25T22:00:00Z&hours=30",
+   "winner": "25°C",
+   "resolution": "resolved",
+   "archivedAt": "2026-12-25T19:26:49.918Z",
+   "observed": {
+    "maxCelsius": 25,
+    "maxMarketValue": 25,
+    "maxAt": "2026-12-25T09:30:00.000Z",
+    "maxAtLocal": "2026-12-25T14:30",
+    "precision": "whole °C (body)",
+    "reportsCounted": 48,
+    "source": "aviationweather.gov METAR for OPKC (routine reports, SPECI excluded)"
+   },
+   "observedBracket": "25°C",
+   "agreesWithWinner": true,
+   "risks": []
+  },
   {
    "marketId": "highest-temperature-in-karachi-on-december-23-2026",
    "city": "Karachi",
