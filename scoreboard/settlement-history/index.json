@@ -1,10 +1,10 @@
 {
- "updatedAt": "2026-12-25T19:26:49.918Z",
+ "updatedAt": "2026-12-25T22:42:59.498Z",
  "dates": [
   {
    "date": "2026-12-25",
-   "count": 18,
-   "agree": 18,
+   "count": 23,
+   "agree": 23,
    "disagree": 0,
    "noObservation": 0
   },
@@ -133,8 +133,8 @@
    "city": "Ankara",
    "slug": "ankara",
    "station": "LTAC",
-   "count": 16,
-   "latest": "2026-12-24"
+   "count": 17,
+   "latest": "2026-12-25"
   },
   {
    "city": "Atlanta",
@@ -175,8 +175,8 @@
    "city": "Cape Town",
    "slug": "cape-town",
    "station": "FACT",
-   "count": 16,
-   "latest": "2026-12-24"
+   "count": 17,
+   "latest": "2026-12-25"
   },
   {
    "city": "Chengdu",
@@ -245,15 +245,15 @@
    "city": "Istanbul",
    "slug": "istanbul",
    "station": "LTFM",
-   "count": 16,
-   "latest": "2026-12-24"
+   "count": 17,
+   "latest": "2026-12-25"
   },
   {
    "city": "Jeddah",
    "slug": "jeddah",
    "station": "OEJN",
-   "count": 16,
-   "latest": "2026-12-24"
+   "count": 17,
+   "latest": "2026-12-25"
   },
   {
    "city": "Karachi",
@@ -329,8 +329,8 @@
    "city": "Moscow",
    "slug": "moscow",
    "station": "UUWW",
-   "count": 15,
-   "latest": "2026-12-24"
+   "count": 16,
+   "latest": "2026-12-25"
   },
   {
    "city": "Munich",
