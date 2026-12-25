@@ -191,9 +191,11 @@ test("Base purchase: a refused paid request is not marked safe to retry elsewher
 test("paidTodayBase scans from the start of the UTC day and finds a payment to the seller", async () => {
   const none = chainWith(0n);
   assert.equal(await paidTodayBase(TEST_PAY_TO, DATA_SELLER_PAY_TO, none.chain), null);
-  const secondsToday = 8 * 3600;
+  // Every fake block is stamped today (08:00 - 60 s), so the day starts at
+  // genesis: the scan covers all of it (day start is found by timestamp, see
+  // test/base-day-start.test.ts for realistic chains).
   assert.equal(none.calls[0].toBlock, 100_000n);
-  assert.equal(none.calls.at(-1).fromBlock, 100_000n - BigInt(secondsToday / 2 + 60));
+  assert.equal(none.calls.at(-1).fromBlock, 0n);
   assert.equal(none.calls[0].from, TEST_PAY_TO);
   assert.equal(none.calls[0].to, DATA_SELLER_PAY_TO);
   const found = await paidTodayBase(TEST_PAY_TO, DATA_SELLER_PAY_TO, chainWith(0n, [{ tx: "0xpaidbase", block: 99_000n }]).chain);
