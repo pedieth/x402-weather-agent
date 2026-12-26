@@ -2,9 +2,35 @@
  "city": "Tokyo",
  "slug": "tokyo",
  "station": "RJTT",
- "updatedAt": "2026-12-25T19:26:49.918Z",
- "count": 16,
+ "updatedAt": "2026-12-26T18:20:34.309Z",
+ "count": 17,
  "markets": [
+  {
+   "marketId": "highest-temperature-in-tokyo-on-december-26-2026",
+   "city": "Tokyo",
+   "citySlug": "tokyo",
+   "date": "2026-12-26",
+   "url": "https://polymarket.com/event/highest-temperature-in-tokyo-on-december-26-2026",
+   "settlementType": "metar",
+   "station": "RJTT",
+   "unit": "C",
+   "resolutionSource": "https://aviationweather.gov/api/data/metar?ids=RJTT&format=raw&date=2026-12-26T18:00:00Z&hours=30",
+   "winner": "8°C",
+   "resolution": "resolved",
+   "archivedAt": "2026-12-26T18:20:34.309Z",
+   "observed": {
+    "maxCelsius": 8,
+    "maxMarketValue": 8,
+    "maxAt": "2026-12-25T15:00:00.000Z",
+    "maxAtLocal": "2026-12-26T00:00",
+    "precision": "whole °C (body)",
+    "reportsCounted": 48,
+    "source": "aviationweather.gov METAR for RJTT (routine reports, SPECI excluded)"
+   },
+   "observedBracket": "8°C",
+   "agreesWithWinner": true,
+   "risks": []
+  },
   {
    "marketId": "highest-temperature-in-tokyo-on-december-25-2026",
    "city": "Tokyo",

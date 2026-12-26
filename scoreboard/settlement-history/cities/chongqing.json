@@ -2,9 +2,37 @@
  "city": "Chongqing",
  "slug": "chongqing",
  "station": "ZUCK",
- "updatedAt": "2026-12-25T19:26:49.918Z",
- "count": 16,
+ "updatedAt": "2026-12-26T18:20:34.309Z",
+ "count": 17,
  "markets": [
+  {
+   "marketId": "highest-temperature-in-chongqing-on-december-26-2026",
+   "city": "Chongqing",
+   "citySlug": "chongqing",
+   "date": "2026-12-26",
+   "url": "https://polymarket.com/event/highest-temperature-in-chongqing-on-december-26-2026",
+   "settlementType": "metar",
+   "station": "ZUCK",
+   "unit": "C",
+   "resolutionSource": "https://aviationweather.gov/api/data/metar?ids=ZUCK&format=raw&date=2026-12-26T19:00:00Z&hours=30",
+   "winner": "8°C",
+   "resolution": "resolved",
+   "archivedAt": "2026-12-26T18:20:34.309Z",
+   "observed": {
+    "maxCelsius": 8,
+    "maxMarketValue": 8,
+    "maxAt": "2026-12-26T03:00:00.000Z",
+    "maxAtLocal": "2026-12-26T11:00",
+    "precision": "whole °C (body)",
+    "reportsCounted": 24,
+    "source": "Iowa Environmental Mesonet METAR archive (routine reports)"
+   },
+   "observedBracket": "8°C",
+   "agreesWithWinner": true,
+   "risks": [
+    "fallback_source"
+   ]
+  },
   {
    "marketId": "highest-temperature-in-chongqing-on-december-25-2026",
    "city": "Chongqing",
