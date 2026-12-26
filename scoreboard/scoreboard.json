@@ -1,16 +1,16 @@
 {
- "updatedAt": "2026-12-25T22:42:59.498Z",
+ "updatedAt": "2026-12-26T05:37:25.666Z",
  "model": "station-blend-gauss-v2",
  "scoring": "Multi-category Brier score per market: sum over outcomes of (p - o)^2, 0 is perfect, 2 is worst; lower is better. Market probability = YES prices normalised to sum 1, at the same snapshot time as the agent's.",
  "totals": {
-  "markets": 159,
-  "agentBrier": 0.6929,
-  "marketBrier": 0.4621,
-  "agentWins": 34,
-  "marketWins": 125,
+  "markets": 162,
+  "agentBrier": 0.698,
+  "marketBrier": 0.4682,
+  "agentWins": 35,
+  "marketWins": 127,
   "ties": 0,
   "agentFavoriteHits": 58,
-  "marketFavoriteHits": 103
+  "marketFavoriteHits": 104
  },
  "byModel": [
   {
@@ -33,21 +33,21 @@
   {
    "model": "station-blend-gauss-v2",
    "calibrated": true,
-   "markets": 71,
-   "agentBrier": 0.6309,
-   "marketBrier": 0.438,
-   "agentWins": 20,
-   "marketWins": 51
+   "markets": 74,
+   "agentBrier": 0.6446,
+   "marketBrier": 0.4523,
+   "agentWins": 21,
+   "marketWins": 53
   }
  ],
  "days": [
   {
    "date": "2026-12-25",
-   "markets": 2,
-   "agentBrier": 0.2935,
-   "marketBrier": 0.1697,
-   "agentWins": 0,
-   "marketWins": 2
+   "markets": 5,
+   "agentBrier": 0.6985,
+   "marketBrier": 0.5421,
+   "agentWins": 1,
+   "marketWins": 4
   },
   {
    "date": "2026-12-24",
@@ -166,6 +166,42 @@
    "calibrated": true
   },
   {
+   "marketId": "highest-temperature-in-london-on-december-25-2026",
+   "city": "London",
+   "date": "2026-12-25",
+   "snapshotDay": "2026-12-24",
+   "takenAt": "2026-12-24T20:12:33.160Z",
+   "leadHours": 27.8,
+   "winner": "14°C",
+   "agentProbability": 0.2926,
+   "marketProbability": 0.6186,
+   "agentBrier": 0.6983,
+   "marketBrier": 0.2639,
+   "agentFavorite": "15°C",
+   "marketFavorite": "14°C",
+   "better": "market",
+   "model": "station-blend-gauss-v2",
+   "calibrated": true
+  },
+  {
+   "marketId": "highest-temperature-in-paris-on-december-25-2026",
+   "city": "Paris",
+   "date": "2026-12-25",
+   "snapshotDay": "2026-12-24",
+   "takenAt": "2026-12-24T20:12:33.160Z",
+   "leadHours": 26.8,
+   "winner": "11°C",
+   "agentProbability": 0.0731,
+   "marketProbability": 0.0029,
+   "agentBrier": 1.0782,
+   "marketBrier": 1.4488,
+   "agentFavorite": "13°C",
+   "marketFavorite": "13°C",
+   "better": "agent",
+   "model": "station-blend-gauss-v2",
+   "calibrated": true
+  },
+  {
    "marketId": "highest-temperature-in-tokyo-on-december-25-2026",
    "city": "Tokyo",
    "date": "2026-12-25",
@@ -179,6 +215,24 @@
    "marketBrier": 0.0017,
    "agentFavorite": "11°C",
    "marketFavorite": "11°C",
+   "better": "market",
+   "model": "station-blend-gauss-v2",
+   "calibrated": true
+  },
+  {
+   "marketId": "highest-temperature-in-toronto-on-december-25-2026",
+   "city": "Toronto",
+   "date": "2026-12-25",
+   "snapshotDay": "2026-12-24",
+   "takenAt": "2026-12-24T20:12:33.160Z",
+   "leadHours": 32.8,
+   "winner": "-1°C",
+   "agentProbability": 0.0507,
+   "marketProbability": 0.3921,
+   "agentBrier": 1.1291,
+   "marketBrier": 0.6586,
+   "agentFavorite": "2°C",
+   "marketFavorite": "0°C",
    "better": "market",
    "model": "station-blend-gauss-v2",
    "calibrated": true
@@ -2971,18 +3025,6 @@
  ],
  "pending": [
   {
-   "marketId": "highest-temperature-in-paris-on-december-25-2026",
-   "date": "2026-12-25",
-   "snapshotDay": "2026-12-24",
-   "closesAt": "2026-12-25T23:00:00.000Z"
-  },
-  {
-   "marketId": "highest-temperature-in-london-on-december-25-2026",
-   "date": "2026-12-25",
-   "snapshotDay": "2026-12-24",
-   "closesAt": "2026-12-26T00:00:00.000Z"
-  },
-  {
    "marketId": "highest-temperature-in-nyc-on-december-25-2026",
    "date": "2026-12-25",
    "snapshotDay": "2026-12-24",
@@ -2996,12 +3038,6 @@
   },
   {
    "marketId": "highest-temperature-in-atlanta-on-december-25-2026",
-   "date": "2026-12-25",
-   "snapshotDay": "2026-12-24",
-   "closesAt": "2026-12-26T05:00:00.000Z"
-  },
-  {
-   "marketId": "highest-temperature-in-toronto-on-december-25-2026",
    "date": "2026-12-25",
    "snapshotDay": "2026-12-24",
    "closesAt": "2026-12-26T05:00:00.000Z"
