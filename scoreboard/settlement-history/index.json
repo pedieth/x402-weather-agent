@@ -1,10 +1,10 @@
 {
- "updatedAt": "2026-12-26T18:20:34.309Z",
+ "updatedAt": "2026-12-26T21:39:14.006Z",
  "dates": [
   {
    "date": "2026-12-26",
-   "count": 10,
-   "agree": 10,
+   "count": 20,
+   "agree": 20,
    "disagree": 0,
    "noObservation": 0
   },
@@ -161,8 +161,8 @@
    "city": "Beijing",
    "slug": "beijing",
    "station": "ZBAA",
-   "count": 16,
-   "latest": "2026-12-25"
+   "count": 17,
+   "latest": "2026-12-26"
   },
   {
    "city": "Buenos Aires",
@@ -189,8 +189,8 @@
    "city": "Chengdu",
    "slug": "chengdu",
    "station": "ZUUU",
-   "count": 16,
-   "latest": "2026-12-25"
+   "count": 17,
+   "latest": "2026-12-26"
   },
   {
    "city": "Chicago",
@@ -259,22 +259,22 @@
    "city": "Jeddah",
    "slug": "jeddah",
    "station": "OEJN",
-   "count": 17,
-   "latest": "2026-12-25"
+   "count": 18,
+   "latest": "2026-12-26"
   },
   {
    "city": "Karachi",
    "slug": "karachi",
    "station": "OPKC",
-   "count": 15,
-   "latest": "2026-12-25"
+   "count": 16,
+   "latest": "2026-12-26"
   },
   {
    "city": "Kuala Lumpur",
    "slug": "kuala-lumpur",
    "station": "WMKK",
-   "count": 16,
-   "latest": "2026-12-25"
+   "count": 17,
+   "latest": "2026-12-26"
   },
   {
    "city": "London",
@@ -294,8 +294,8 @@
    "city": "Lucknow",
    "slug": "lucknow",
    "station": "VILK",
-   "count": 16,
-   "latest": "2026-12-25"
+   "count": 17,
+   "latest": "2026-12-26"
   },
   {
    "city": "Madrid",
@@ -308,8 +308,8 @@
    "city": "Manila",
    "slug": "manila",
    "station": "RPLL",
-   "count": 16,
-   "latest": "2026-12-25"
+   "count": 17,
+   "latest": "2026-12-26"
   },
   {
    "city": "Mexico City",
@@ -336,8 +336,8 @@
    "city": "Moscow",
    "slug": "moscow",
    "station": "UUWW",
-   "count": 16,
-   "latest": "2026-12-25"
+   "count": 17,
+   "latest": "2026-12-26"
   },
   {
    "city": "Munich",
@@ -371,8 +371,8 @@
    "city": "Qingdao",
    "slug": "qingdao",
    "station": "ZSQD",
-   "count": 16,
-   "latest": "2026-12-25"
+   "count": 17,
+   "latest": "2026-12-26"
   },
   {
    "city": "San Francisco",
@@ -420,8 +420,8 @@
    "city": "Singapore",
    "slug": "singapore",
    "station": "WSSS",
-   "count": 16,
-   "latest": "2026-12-25"
+   "count": 17,
+   "latest": "2026-12-26"
   },
   {
    "city": "Taipei",
