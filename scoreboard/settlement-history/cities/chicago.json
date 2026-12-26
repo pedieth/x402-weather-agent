@@ -2,9 +2,35 @@
  "city": "Chicago",
  "slug": "chicago",
  "station": "KORD",
- "updatedAt": "2026-12-25T13:30:32.427Z",
- "count": 16,
+ "updatedAt": "2026-12-26T12:49:03.980Z",
+ "count": 17,
  "markets": [
+  {
+   "marketId": "highest-temperature-in-chicago-on-december-25-2026",
+   "city": "Chicago",
+   "citySlug": "chicago",
+   "date": "2026-12-25",
+   "url": "https://polymarket.com/event/highest-temperature-in-chicago-on-december-25-2026",
+   "settlementType": "metar",
+   "station": "KORD",
+   "unit": "F",
+   "resolutionSource": "https://aviationweather.gov/api/data/metar?ids=KORD&format=raw&date=2026-12-26T09:00:00Z&hours=30",
+   "winner": "36°F to 37°F",
+   "resolution": "resolved",
+   "archivedAt": "2026-12-26T12:49:03.980Z",
+   "observed": {
+    "maxCelsius": 2.8,
+    "maxMarketValue": 37,
+    "maxAt": "2026-12-26T02:51:00.000Z",
+    "maxAtLocal": "2026-12-25T20:51",
+    "precision": "tenths (T-group)",
+    "reportsCounted": 24,
+    "source": "aviationweather.gov METAR for KORD (routine reports, SPECI excluded)"
+   },
+   "observedBracket": "36°F to 37°F",
+   "agreesWithWinner": true,
+   "risks": []
+  },
   {
    "marketId": "highest-temperature-in-chicago-on-december-24-2026",
    "city": "Chicago",
