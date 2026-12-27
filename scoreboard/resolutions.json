@@ -973,5 +973,10 @@
   "winner": "9°C",
   "resolvedAt": "2026-12-27T18:35:08.708Z",
   "status": "resolved"
+ },
+ "highest-temperature-in-istanbul-on-december-27-2026": {
+  "winner": "7°C",
+  "resolvedAt": "2026-12-27T22:03:37.667Z",
+  "status": "resolved"
  }
 }
