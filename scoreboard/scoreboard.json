@@ -1,16 +1,16 @@
 {
- "updatedAt": "2026-12-27T05:28:03.551Z",
+ "updatedAt": "2026-12-27T12:59:46.829Z",
  "model": "station-blend-gauss-v2",
  "scoring": "Multi-category Brier score per market: sum over outcomes of (p - o)^2, 0 is perfect, 2 is worst; lower is better. Market probability = YES prices normalised to sum 1, at the same snapshot time as the agent's.",
  "totals": {
-  "markets": 175,
-  "agentBrier": 0.7032,
-  "marketBrier": 0.4778,
-  "agentWins": 39,
-  "marketWins": 136,
+  "markets": 185,
+  "agentBrier": 0.7035,
+  "marketBrier": 0.4825,
+  "agentWins": 42,
+  "marketWins": 143,
   "ties": 0,
-  "agentFavoriteHits": 62,
-  "marketFavoriteHits": 111
+  "agentFavoriteHits": 66,
+  "marketFavoriteHits": 116
  },
  "byModel": [
   {
@@ -33,21 +33,21 @@
   {
    "model": "station-blend-gauss-v2",
    "calibrated": true,
-   "markets": 87,
-   "agentBrier": 0.6631,
-   "marketBrier": 0.4741,
-   "agentWins": 25,
-   "marketWins": 62
+   "markets": 97,
+   "agentBrier": 0.6677,
+   "marketBrier": 0.4833,
+   "agentWins": 28,
+   "marketWins": 69
   }
  ],
  "days": [
   {
    "date": "2026-12-26",
-   "markets": 4,
-   "agentBrier": 0.7879,
-   "marketBrier": 0.5576,
-   "agentWins": 1,
-   "marketWins": 3
+   "markets": 14,
+   "agentBrier": 0.7304,
+   "marketBrier": 0.5618,
+   "agentWins": 4,
+   "marketWins": 10
   },
   {
    "date": "2026-12-25",
@@ -156,6 +156,78 @@
  ],
  "resolved": [
   {
+   "marketId": "highest-temperature-in-atlanta-on-december-26-2026",
+   "city": "Atlanta",
+   "date": "2026-12-26",
+   "snapshotDay": "2026-12-25",
+   "takenAt": "2026-12-25T13:30:32.427Z",
+   "leadHours": 39.5,
+   "winner": "52°F to 53°F",
+   "agentProbability": 0.3236,
+   "marketProbability": 0.5258,
+   "agentBrier": 0.5866,
+   "marketBrier": 0.4258,
+   "agentFavorite": "52°F to 53°F",
+   "marketFavorite": "52°F to 53°F",
+   "better": "market",
+   "model": "station-blend-gauss-v2",
+   "calibrated": true
+  },
+  {
+   "marketId": "highest-temperature-in-chicago-on-december-26-2026",
+   "city": "Chicago",
+   "date": "2026-12-26",
+   "snapshotDay": "2026-12-25",
+   "takenAt": "2026-12-25T13:30:32.427Z",
+   "leadHours": 40.5,
+   "winner": "44°F to 45°F",
+   "agentProbability": 0.2267,
+   "marketProbability": 0.3915,
+   "agentBrier": 0.7909,
+   "marketBrier": 0.493,
+   "agentFavorite": "42°F to 43°F",
+   "marketFavorite": "44°F to 45°F",
+   "better": "market",
+   "model": "station-blend-gauss-v2",
+   "calibrated": true
+  },
+  {
+   "marketId": "highest-temperature-in-denver-on-december-26-2026",
+   "city": "Denver",
+   "date": "2026-12-26",
+   "snapshotDay": "2026-12-25",
+   "takenAt": "2026-12-25T13:30:32.427Z",
+   "leadHours": 41.5,
+   "winner": "42°F to 43°F",
+   "agentProbability": 0.1598,
+   "marketProbability": 0.449,
+   "agentBrier": 0.8277,
+   "marketBrier": 0.4604,
+   "agentFavorite": "44°F to 45°F",
+   "marketFavorite": "42°F to 43°F",
+   "better": "market",
+   "model": "station-blend-gauss-v2",
+   "calibrated": true
+  },
+  {
+   "marketId": "highest-temperature-in-houston-on-december-26-2026",
+   "city": "Houston",
+   "date": "2026-12-26",
+   "snapshotDay": "2026-12-25",
+   "takenAt": "2026-12-25T13:30:32.427Z",
+   "leadHours": 40.5,
+   "winner": "72°F to 73°F",
+   "agentProbability": 0.1946,
+   "marketProbability": 0.3746,
+   "agentBrier": 0.8089,
+   "marketBrier": 0.5472,
+   "agentFavorite": "70°F to 71°F",
+   "marketFavorite": "70°F to 71°F",
+   "better": "market",
+   "model": "station-blend-gauss-v2",
+   "calibrated": true
+  },
+  {
    "marketId": "highest-temperature-in-istanbul-on-december-26-2026",
    "city": "Istanbul",
    "date": "2026-12-26",
@@ -192,6 +264,60 @@
    "calibrated": true
   },
   {
+   "marketId": "highest-temperature-in-los-angeles-on-december-26-2026",
+   "city": "LA",
+   "date": "2026-12-26",
+   "snapshotDay": "2026-12-25",
+   "takenAt": "2026-12-25T13:30:32.427Z",
+   "leadHours": 42.5,
+   "winner": "70°F to 71°F",
+   "agentProbability": 0.1599,
+   "marketProbability": 0.3453,
+   "agentBrier": 0.8267,
+   "marketBrier": 0.7469,
+   "agentFavorite": "68°F to 69°F",
+   "marketFavorite": "68°F to 69°F",
+   "better": "market",
+   "model": "station-blend-gauss-v2",
+   "calibrated": true
+  },
+  {
+   "marketId": "highest-temperature-in-miami-on-december-26-2026",
+   "city": "Miami",
+   "date": "2026-12-26",
+   "snapshotDay": "2026-12-25",
+   "takenAt": "2026-12-25T13:30:32.427Z",
+   "leadHours": 39.5,
+   "winner": "74°F to 75°F",
+   "agentProbability": 0.4138,
+   "marketProbability": 0.6936,
+   "agentBrier": 0.4805,
+   "marketBrier": 0.1477,
+   "agentFavorite": "74°F to 75°F",
+   "marketFavorite": "74°F to 75°F",
+   "better": "market",
+   "model": "station-blend-gauss-v2",
+   "calibrated": true
+  },
+  {
+   "marketId": "highest-temperature-in-nyc-on-december-26-2026",
+   "city": "NYC",
+   "date": "2026-12-26",
+   "snapshotDay": "2026-12-25",
+   "takenAt": "2026-12-25T13:30:32.427Z",
+   "leadHours": 39.5,
+   "winner": "46°F to 47°F",
+   "agentProbability": 0.3347,
+   "marketProbability": 0.2931,
+   "agentBrier": 0.5932,
+   "marketBrier": 0.9304,
+   "agentFavorite": "46°F to 47°F",
+   "marketFavorite": "48°F to 49°F",
+   "better": "agent",
+   "model": "station-blend-gauss-v2",
+   "calibrated": true
+  },
+  {
    "marketId": "highest-temperature-in-paris-on-december-26-2026",
    "city": "Paris",
    "date": "2026-12-26",
@@ -205,6 +331,42 @@
    "marketBrier": 1.2811,
    "agentFavorite": "12°C",
    "marketFavorite": "11°C",
+   "better": "agent",
+   "model": "station-blend-gauss-v2",
+   "calibrated": true
+  },
+  {
+   "marketId": "highest-temperature-in-san-francisco-on-december-26-2026",
+   "city": "SF",
+   "date": "2026-12-26",
+   "snapshotDay": "2026-12-25",
+   "takenAt": "2026-12-25T13:30:32.427Z",
+   "leadHours": 42.5,
+   "winner": "60°F to 61°F",
+   "agentProbability": 0.1722,
+   "marketProbability": 0.6723,
+   "agentBrier": 0.7946,
+   "marketBrier": 0.1496,
+   "agentFavorite": "58°F to 59°F",
+   "marketFavorite": "60°F to 61°F",
+   "better": "market",
+   "model": "station-blend-gauss-v2",
+   "calibrated": true
+  },
+  {
+   "marketId": "highest-temperature-in-seattle-on-december-26-2026",
+   "city": "Seattle",
+   "date": "2026-12-26",
+   "snapshotDay": "2026-12-25",
+   "takenAt": "2026-12-25T13:30:32.427Z",
+   "leadHours": 42.5,
+   "winner": "50°F to 51°F",
+   "agentProbability": 0.2397,
+   "marketProbability": 0.1832,
+   "agentBrier": 0.7239,
+   "marketBrier": 0.9192,
+   "agentFavorite": "48°F to 49°F",
+   "marketFavorite": "48°F to 49°F",
    "better": "agent",
    "model": "station-blend-gauss-v2",
    "calibrated": true
@@ -224,6 +386,24 @@
    "agentFavorite": "7°C",
    "marketFavorite": "9°C",
    "better": "market",
+   "model": "station-blend-gauss-v2",
+   "calibrated": true
+  },
+  {
+   "marketId": "highest-temperature-in-toronto-on-december-26-2026",
+   "city": "Toronto",
+   "date": "2026-12-26",
+   "snapshotDay": "2026-12-25",
+   "takenAt": "2026-12-25T13:30:32.427Z",
+   "leadHours": 39.5,
+   "winner": "6°C",
+   "agentProbability": 0.2825,
+   "marketProbability": 0.2505,
+   "agentBrier": 0.6411,
+   "marketBrier": 0.8151,
+   "agentFavorite": "6°C",
+   "marketFavorite": "7°C",
+   "better": "agent",
    "model": "station-blend-gauss-v2",
    "calibrated": true
   },
@@ -3267,66 +3447,6 @@
  ],
  "pending": [
   {
-   "marketId": "highest-temperature-in-nyc-on-december-26-2026",
-   "date": "2026-12-26",
-   "snapshotDay": "2026-12-25",
-   "closesAt": "2026-12-27T05:00:00.000Z"
-  },
-  {
-   "marketId": "highest-temperature-in-miami-on-december-26-2026",
-   "date": "2026-12-26",
-   "snapshotDay": "2026-12-25",
-   "closesAt": "2026-12-27T05:00:00.000Z"
-  },
-  {
-   "marketId": "highest-temperature-in-atlanta-on-december-26-2026",
-   "date": "2026-12-26",
-   "snapshotDay": "2026-12-25",
-   "closesAt": "2026-12-27T05:00:00.000Z"
-  },
-  {
-   "marketId": "highest-temperature-in-toronto-on-december-26-2026",
-   "date": "2026-12-26",
-   "snapshotDay": "2026-12-25",
-   "closesAt": "2026-12-27T05:00:00.000Z"
-  },
-  {
-   "marketId": "highest-temperature-in-chicago-on-december-26-2026",
-   "date": "2026-12-26",
-   "snapshotDay": "2026-12-25",
-   "closesAt": "2026-12-27T06:00:00.000Z"
-  },
-  {
-   "marketId": "highest-temperature-in-houston-on-december-26-2026",
-   "date": "2026-12-26",
-   "snapshotDay": "2026-12-25",
-   "closesAt": "2026-12-27T06:00:00.000Z"
-  },
-  {
-   "marketId": "highest-temperature-in-denver-on-december-26-2026",
-   "date": "2026-12-26",
-   "snapshotDay": "2026-12-25",
-   "closesAt": "2026-12-27T07:00:00.000Z"
-  },
-  {
-   "marketId": "highest-temperature-in-los-angeles-on-december-26-2026",
-   "date": "2026-12-26",
-   "snapshotDay": "2026-12-25",
-   "closesAt": "2026-12-27T08:00:00.000Z"
-  },
-  {
-   "marketId": "highest-temperature-in-san-francisco-on-december-26-2026",
-   "date": "2026-12-26",
-   "snapshotDay": "2026-12-25",
-   "closesAt": "2026-12-27T08:00:00.000Z"
-  },
-  {
-   "marketId": "highest-temperature-in-seattle-on-december-26-2026",
-   "date": "2026-12-26",
-   "snapshotDay": "2026-12-25",
-   "closesAt": "2026-12-27T08:00:00.000Z"
-  },
-  {
    "marketId": "highest-temperature-in-tokyo-on-december-27-2026",
    "date": "2026-12-27",
    "snapshotDay": "2026-12-26",
@@ -3409,6 +3529,90 @@
    "date": "2026-12-27",
    "snapshotDay": "2026-12-26",
    "closesAt": "2026-12-28T08:00:00.000Z"
+  },
+  {
+   "marketId": "highest-temperature-in-tokyo-on-december-28-2026",
+   "date": "2026-12-28",
+   "snapshotDay": "2026-12-27",
+   "closesAt": "2026-12-28T15:00:00.000Z"
+  },
+  {
+   "marketId": "highest-temperature-in-istanbul-on-december-28-2026",
+   "date": "2026-12-28",
+   "snapshotDay": "2026-12-27",
+   "closesAt": "2026-12-28T21:00:00.000Z"
+  },
+  {
+   "marketId": "highest-temperature-in-paris-on-december-28-2026",
+   "date": "2026-12-28",
+   "snapshotDay": "2026-12-27",
+   "closesAt": "2026-12-28T23:00:00.000Z"
+  },
+  {
+   "marketId": "highest-temperature-in-london-on-december-28-2026",
+   "date": "2026-12-28",
+   "snapshotDay": "2026-12-27",
+   "closesAt": "2026-12-29T00:00:00.000Z"
+  },
+  {
+   "marketId": "highest-temperature-in-nyc-on-december-28-2026",
+   "date": "2026-12-28",
+   "snapshotDay": "2026-12-27",
+   "closesAt": "2026-12-29T05:00:00.000Z"
+  },
+  {
+   "marketId": "highest-temperature-in-miami-on-december-28-2026",
+   "date": "2026-12-28",
+   "snapshotDay": "2026-12-27",
+   "closesAt": "2026-12-29T05:00:00.000Z"
+  },
+  {
+   "marketId": "highest-temperature-in-atlanta-on-december-28-2026",
+   "date": "2026-12-28",
+   "snapshotDay": "2026-12-27",
+   "closesAt": "2026-12-29T05:00:00.000Z"
+  },
+  {
+   "marketId": "highest-temperature-in-toronto-on-december-28-2026",
+   "date": "2026-12-28",
+   "snapshotDay": "2026-12-27",
+   "closesAt": "2026-12-29T05:00:00.000Z"
+  },
+  {
+   "marketId": "highest-temperature-in-chicago-on-december-28-2026",
+   "date": "2026-12-28",
+   "snapshotDay": "2026-12-27",
+   "closesAt": "2026-12-29T06:00:00.000Z"
+  },
+  {
+   "marketId": "highest-temperature-in-houston-on-december-28-2026",
+   "date": "2026-12-28",
+   "snapshotDay": "2026-12-27",
+   "closesAt": "2026-12-29T06:00:00.000Z"
+  },
+  {
+   "marketId": "highest-temperature-in-denver-on-december-28-2026",
+   "date": "2026-12-28",
+   "snapshotDay": "2026-12-27",
+   "closesAt": "2026-12-29T07:00:00.000Z"
+  },
+  {
+   "marketId": "highest-temperature-in-los-angeles-on-december-28-2026",
+   "date": "2026-12-28",
+   "snapshotDay": "2026-12-27",
+   "closesAt": "2026-12-29T08:00:00.000Z"
+  },
+  {
+   "marketId": "highest-temperature-in-san-francisco-on-december-28-2026",
+   "date": "2026-12-28",
+   "snapshotDay": "2026-12-27",
+   "closesAt": "2026-12-29T08:00:00.000Z"
+  },
+  {
+   "marketId": "highest-temperature-in-seattle-on-december-28-2026",
+   "date": "2026-12-28",
+   "snapshotDay": "2026-12-27",
+   "closesAt": "2026-12-29T08:00:00.000Z"
   }
  ],
  "excluded": [
@@ -3477,6 +3681,13 @@
   }
  ],
  "snapshots": [
+  {
+   "day": "2026-12-27",
+   "takenAt": "2026-12-27T12:59:46.829Z",
+   "markets": 14,
+   "predictionsHash": "sha256:a9b7fcd7fb676423f41a7e392440541d94d176c6965065af1fb91cae3b6b2e2c",
+   "file": "snapshots/2026-12-27.json"
+  },
   {
    "day": "2026-12-26",
    "takenAt": "2026-12-26T12:49:03.980Z",
