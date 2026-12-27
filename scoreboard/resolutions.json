@@ -903,5 +903,20 @@
   "winner": "8°C",
   "resolvedAt": "2026-12-26T18:20:34.309Z",
   "status": "resolved"
+ },
+ "highest-temperature-in-london-on-december-26-2026": {
+  "winner": "13°C",
+  "resolvedAt": "2026-12-27T05:28:03.551Z",
+  "status": "resolved"
+ },
+ "highest-temperature-in-paris-on-december-26-2026": {
+  "winner": "10°C",
+  "resolvedAt": "2026-12-27T05:28:03.551Z",
+  "status": "resolved"
+ },
+ "highest-temperature-in-istanbul-on-december-26-2026": {
+  "winner": "8°C",
+  "resolvedAt": "2026-12-27T05:28:03.551Z",
+  "status": "resolved"
  }
 }

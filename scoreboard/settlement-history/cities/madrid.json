@@ -2,9 +2,35 @@
  "city": "Madrid",
  "slug": "madrid",
  "station": "LEMD",
- "updatedAt": "2026-12-26T12:49:03.980Z",
- "count": 17,
+ "updatedAt": "2026-12-27T05:28:03.551Z",
+ "count": 18,
  "markets": [
+  {
+   "marketId": "highest-temperature-in-madrid-on-december-26-2026",
+   "city": "Madrid",
+   "citySlug": "madrid",
+   "date": "2026-12-26",
+   "url": "https://polymarket.com/event/highest-temperature-in-madrid-on-december-26-2026",
+   "settlementType": "metar",
+   "station": "LEMD",
+   "unit": "C",
+   "resolutionSource": "https://aviationweather.gov/api/data/metar?ids=LEMD&format=raw&date=2026-12-27T02:00:00Z&hours=30",
+   "winner": "16°C",
+   "resolution": "resolved",
+   "archivedAt": "2026-12-27T05:28:03.551Z",
+   "observed": {
+    "maxCelsius": 16,
+    "maxMarketValue": 16,
+    "maxAt": "2026-12-26T14:30:00.000Z",
+    "maxAtLocal": "2026-12-26T15:30",
+    "precision": "whole °C (body)",
+    "reportsCounted": 48,
+    "source": "aviationweather.gov METAR for LEMD (routine reports, SPECI excluded)"
+   },
+   "observedBracket": "16°C",
+   "agreesWithWinner": true,
+   "risks": []
+  },
   {
    "marketId": "highest-temperature-in-madrid-on-december-25-2026",
    "city": "Madrid",
