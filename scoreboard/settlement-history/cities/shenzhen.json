@@ -2,9 +2,35 @@
  "city": "Shenzhen",
  "slug": "shenzhen",
  "station": "ZGSZ",
- "updatedAt": "2026-12-26T18:20:34.309Z",
- "count": 17,
+ "updatedAt": "2026-12-27T18:35:08.708Z",
+ "count": 18,
  "markets": [
+  {
+   "marketId": "highest-temperature-in-shenzhen-on-december-27-2026",
+   "city": "Shenzhen",
+   "citySlug": "shenzhen",
+   "date": "2026-12-27",
+   "url": "https://polymarket.com/event/highest-temperature-in-shenzhen-on-december-27-2026",
+   "settlementType": "metar",
+   "station": "ZGSZ",
+   "unit": "C",
+   "resolutionSource": "https://aviationweather.gov/api/data/metar?ids=ZGSZ&format=raw&date=2026-12-27T19:00:00Z&hours=30",
+   "winner": "15°C",
+   "resolution": "resolved",
+   "archivedAt": "2026-12-27T18:35:08.708Z",
+   "observed": {
+    "maxCelsius": 15,
+    "maxMarketValue": 15,
+    "maxAt": "2026-12-27T07:00:00.000Z",
+    "maxAtLocal": "2026-12-27T15:00",
+    "precision": "whole °C (body)",
+    "reportsCounted": 48,
+    "source": "aviationweather.gov METAR for ZGSZ (routine reports, SPECI excluded)"
+   },
+   "observedBracket": "15°C",
+   "agreesWithWinner": true,
+   "risks": []
+  },
   {
    "marketId": "highest-temperature-in-shenzhen-on-december-26-2026",
    "city": "Shenzhen",

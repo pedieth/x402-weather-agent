@@ -968,5 +968,10 @@
   "winner": "60°F to 61°F",
   "resolvedAt": "2026-12-27T12:59:46.829Z",
   "status": "resolved"
+ },
+ "highest-temperature-in-tokyo-on-december-27-2026": {
+  "winner": "9°C",
+  "resolvedAt": "2026-12-27T18:35:08.708Z",
+  "status": "resolved"
  }
 }

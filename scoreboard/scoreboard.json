@@ -1,12 +1,12 @@
 {
- "updatedAt": "2026-12-27T12:59:46.829Z",
+ "updatedAt": "2026-12-27T18:35:08.708Z",
  "model": "station-blend-gauss-v2",
  "scoring": "Multi-category Brier score per market: sum over outcomes of (p - o)^2, 0 is perfect, 2 is worst; lower is better. Market probability = YES prices normalised to sum 1, at the same snapshot time as the agent's.",
  "totals": {
-  "markets": 185,
-  "agentBrier": 0.7035,
-  "marketBrier": 0.4825,
-  "agentWins": 42,
+  "markets": 186,
+  "agentBrier": 0.7056,
+  "marketBrier": 0.4864,
+  "agentWins": 43,
   "marketWins": 143,
   "ties": 0,
   "agentFavoriteHits": 66,
@@ -33,14 +33,22 @@
   {
    "model": "station-blend-gauss-v2",
    "calibrated": true,
-   "markets": 97,
-   "agentBrier": 0.6677,
-   "marketBrier": 0.4833,
-   "agentWins": 28,
+   "markets": 98,
+   "agentBrier": 0.6722,
+   "marketBrier": 0.4908,
+   "agentWins": 29,
    "marketWins": 69
   }
  ],
  "days": [
+  {
+   "date": "2026-12-27",
+   "markets": 1,
+   "agentBrier": 1.1108,
+   "marketBrier": 1.2183,
+   "agentWins": 1,
+   "marketWins": 0
+  },
   {
    "date": "2026-12-26",
    "markets": 14,
@@ -155,6 +163,24 @@
   }
  ],
  "resolved": [
+  {
+   "marketId": "highest-temperature-in-tokyo-on-december-27-2026",
+   "city": "Tokyo",
+   "date": "2026-12-27",
+   "snapshotDay": "2026-12-26",
+   "takenAt": "2026-12-26T12:49:03.980Z",
+   "leadHours": 26.2,
+   "winner": "9°C",
+   "agentProbability": 0.0331,
+   "marketProbability": 0.0778,
+   "agentBrier": 1.1108,
+   "marketBrier": 1.2183,
+   "agentFavorite": "6°C",
+   "marketFavorite": "8°C",
+   "better": "agent",
+   "model": "station-blend-gauss-v2",
+   "calibrated": true
+  },
   {
    "marketId": "highest-temperature-in-atlanta-on-december-26-2026",
    "city": "Atlanta",
@@ -3446,12 +3472,6 @@
   }
  ],
  "pending": [
-  {
-   "marketId": "highest-temperature-in-tokyo-on-december-27-2026",
-   "date": "2026-12-27",
-   "snapshotDay": "2026-12-26",
-   "closesAt": "2026-12-27T15:00:00.000Z"
-  },
   {
    "marketId": "highest-temperature-in-istanbul-on-december-27-2026",
    "date": "2026-12-27",
