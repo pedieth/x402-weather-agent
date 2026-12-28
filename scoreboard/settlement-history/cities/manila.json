@@ -2,9 +2,35 @@
  "city": "Manila",
  "slug": "manila",
  "station": "RPLL",
- "updatedAt": "2026-12-27T18:35:08.708Z",
- "count": 18,
+ "updatedAt": "2026-12-28T23:30:03.038Z",
+ "count": 19,
  "markets": [
+  {
+   "marketId": "highest-temperature-in-manila-on-december-28-2026",
+   "city": "Manila",
+   "citySlug": "manila",
+   "date": "2026-12-28",
+   "url": "https://polymarket.com/event/highest-temperature-in-manila-on-december-28-2026",
+   "settlementType": "metar",
+   "station": "RPLL",
+   "unit": "C",
+   "resolutionSource": "https://aviationweather.gov/api/data/metar?ids=RPLL&format=raw&date=2026-12-28T19:00:00Z&hours=30",
+   "winner": "29°C",
+   "resolution": "resolved",
+   "archivedAt": "2026-12-28T23:30:03.038Z",
+   "observed": {
+    "maxCelsius": 29,
+    "maxMarketValue": 29,
+    "maxAt": "2026-12-28T08:00:00.000Z",
+    "maxAtLocal": "2026-12-28T16:00",
+    "precision": "whole °C (body)",
+    "reportsCounted": 24,
+    "source": "aviationweather.gov METAR for RPLL (routine reports, SPECI excluded)"
+   },
+   "observedBracket": "29°C",
+   "agreesWithWinner": true,
+   "risks": []
+  },
   {
    "marketId": "highest-temperature-in-manila-on-december-27-2026",
    "city": "Manila",

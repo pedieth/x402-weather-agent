@@ -1043,5 +1043,15 @@
   "winner": "11°C",
   "resolvedAt": "2026-12-28T16:15:24.034Z",
   "status": "resolved"
+ },
+ "highest-temperature-in-paris-on-december-28-2026": {
+  "winner": "12°C",
+  "resolvedAt": "2026-12-28T23:30:03.038Z",
+  "status": "resolved"
+ },
+ "highest-temperature-in-istanbul-on-december-28-2026": {
+  "winner": "7°C",
+  "resolvedAt": "2026-12-28T23:30:03.038Z",
+  "status": "resolved"
  }
 }

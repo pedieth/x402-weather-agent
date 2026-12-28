@@ -1,11 +1,11 @@
 {
- "updatedAt": "2026-12-28T16:15:24.034Z",
+ "updatedAt": "2026-12-28T23:30:03.038Z",
  "dates": [
   {
    "date": "2026-12-28",
-   "count": 3,
-   "agree": 3,
-   "disagree": 0,
+   "count": 26,
+   "agree": 25,
+   "disagree": 1,
    "noObservation": 0
   },
   {
@@ -154,8 +154,8 @@
    "city": "Ankara",
    "slug": "ankara",
    "station": "LTAC",
-   "count": 19,
-   "latest": "2026-12-27"
+   "count": 20,
+   "latest": "2026-12-28"
   },
   {
    "city": "Atlanta",
@@ -175,8 +175,8 @@
    "city": "Beijing",
    "slug": "beijing",
    "station": "ZBAA",
-   "count": 18,
-   "latest": "2026-12-27"
+   "count": 19,
+   "latest": "2026-12-28"
   },
   {
    "city": "Buenos Aires",
@@ -189,22 +189,22 @@
    "city": "Busan",
    "slug": "busan",
    "station": "RKPK",
-   "count": 18,
-   "latest": "2026-12-27"
+   "count": 19,
+   "latest": "2026-12-28"
   },
   {
    "city": "Cape Town",
    "slug": "cape-town",
    "station": "FACT",
-   "count": 19,
-   "latest": "2026-12-27"
+   "count": 20,
+   "latest": "2026-12-28"
   },
   {
    "city": "Chengdu",
    "slug": "chengdu",
    "station": "ZUUU",
-   "count": 18,
-   "latest": "2026-12-27"
+   "count": 19,
+   "latest": "2026-12-28"
   },
   {
    "city": "Chicago",
@@ -217,8 +217,8 @@
    "city": "Chongqing",
    "slug": "chongqing",
    "station": "ZUCK",
-   "count": 18,
-   "latest": "2026-12-27"
+   "count": 19,
+   "latest": "2026-12-28"
   },
   {
    "city": "Dallas",
@@ -238,15 +238,15 @@
    "city": "Guangzhou",
    "slug": "guangzhou",
    "station": "ZGGG",
-   "count": 18,
-   "latest": "2026-12-27"
+   "count": 19,
+   "latest": "2026-12-28"
   },
   {
    "city": "Helsinki",
    "slug": "helsinki",
    "station": "EFHK",
-   "count": 19,
-   "latest": "2026-12-27"
+   "count": 20,
+   "latest": "2026-12-28"
   },
   {
    "city": "Hong Kong",
@@ -266,29 +266,29 @@
    "city": "Istanbul",
    "slug": "istanbul",
    "station": "LTFM",
-   "count": 19,
-   "latest": "2026-12-27"
+   "count": 20,
+   "latest": "2026-12-28"
   },
   {
    "city": "Jeddah",
    "slug": "jeddah",
    "station": "OEJN",
-   "count": 19,
-   "latest": "2026-12-27"
+   "count": 20,
+   "latest": "2026-12-28"
   },
   {
    "city": "Karachi",
    "slug": "karachi",
    "station": "OPKC",
-   "count": 17,
-   "latest": "2026-12-27"
+   "count": 18,
+   "latest": "2026-12-28"
   },
   {
    "city": "Kuala Lumpur",
    "slug": "kuala-lumpur",
    "station": "WMKK",
-   "count": 18,
-   "latest": "2026-12-27"
+   "count": 19,
+   "latest": "2026-12-28"
   },
   {
    "city": "London",
@@ -308,8 +308,8 @@
    "city": "Lucknow",
    "slug": "lucknow",
    "station": "VILK",
-   "count": 18,
-   "latest": "2026-12-27"
+   "count": 19,
+   "latest": "2026-12-28"
   },
   {
    "city": "Madrid",
@@ -322,8 +322,8 @@
    "city": "Manila",
    "slug": "manila",
    "station": "RPLL",
-   "count": 18,
-   "latest": "2026-12-27"
+   "count": 19,
+   "latest": "2026-12-28"
   },
   {
    "city": "Mexico City",
@@ -350,8 +350,8 @@
    "city": "Moscow",
    "slug": "moscow",
    "station": "UUWW",
-   "count": 18,
-   "latest": "2026-12-27"
+   "count": 19,
+   "latest": "2026-12-28"
   },
   {
    "city": "Munich",
@@ -385,8 +385,8 @@
    "city": "Qingdao",
    "slug": "qingdao",
    "station": "ZSQD",
-   "count": 18,
-   "latest": "2026-12-27"
+   "count": 19,
+   "latest": "2026-12-28"
   },
   {
    "city": "San Francisco",
@@ -420,36 +420,36 @@
    "city": "Shanghai",
    "slug": "shanghai",
    "station": "ZSPD",
-   "count": 18,
-   "latest": "2026-12-27"
+   "count": 19,
+   "latest": "2026-12-28"
   },
   {
    "city": "Shenzhen",
    "slug": "shenzhen",
    "station": "ZGSZ",
-   "count": 18,
-   "latest": "2026-12-27"
+   "count": 19,
+   "latest": "2026-12-28"
   },
   {
    "city": "Singapore",
    "slug": "singapore",
    "station": "WSSS",
-   "count": 18,
-   "latest": "2026-12-27"
+   "count": 19,
+   "latest": "2026-12-28"
   },
   {
    "city": "Taipei",
    "slug": "taipei",
    "station": "RCSS",
-   "count": 18,
-   "latest": "2026-12-27"
+   "count": 19,
+   "latest": "2026-12-28"
   },
   {
    "city": "Tel Aviv",
    "slug": "tel-aviv",
    "station": "LLBG",
-   "count": 19,
-   "latest": "2026-12-27"
+   "count": 20,
+   "latest": "2026-12-28"
   },
   {
    "city": "Tokyo",
@@ -469,8 +469,8 @@
    "city": "Warsaw",
    "slug": "warsaw",
    "station": "EPWA",
-   "count": 19,
-   "latest": "2026-12-27"
+   "count": 20,
+   "latest": "2026-12-28"
   },
   {
    "city": "Wellington",
@@ -483,8 +483,8 @@
    "city": "Wuhan",
    "slug": "wuhan",
    "station": "ZHHH",
-   "count": 18,
-   "latest": "2026-12-27"
+   "count": 19,
+   "latest": "2026-12-28"
   }
  ],
  "method": "winner = the bracket Polymarket resolved (official result). observed = the station's highest qualifying reading for the market's local day as read by this service (routine METAR reports at the resolution station, SPECI excluded, tenths from the T-group remark, °F converted then rounded half up, as in /settlement), recorded once after the market resolved. agreesWithWinner compares the bracket holding that reading with the winner. Markets settling on Weather Underground or the Hong Kong Observatory can differ from a METAR reading.",

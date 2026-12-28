@@ -2,9 +2,35 @@
  "city": "Shanghai",
  "slug": "shanghai",
  "station": "ZSPD",
- "updatedAt": "2026-12-27T18:35:08.708Z",
- "count": 18,
+ "updatedAt": "2026-12-28T23:30:03.038Z",
+ "count": 19,
  "markets": [
+  {
+   "marketId": "highest-temperature-in-shanghai-on-december-28-2026",
+   "city": "Shanghai",
+   "citySlug": "shanghai",
+   "date": "2026-12-28",
+   "url": "https://polymarket.com/event/highest-temperature-in-shanghai-on-december-28-2026",
+   "settlementType": "metar",
+   "station": "ZSPD",
+   "unit": "C",
+   "resolutionSource": "https://aviationweather.gov/api/data/metar?ids=ZSPD&format=raw&date=2026-12-28T19:00:00Z&hours=30",
+   "winner": "11°C",
+   "resolution": "resolved",
+   "archivedAt": "2026-12-28T23:30:03.038Z",
+   "observed": {
+    "maxCelsius": 11,
+    "maxMarketValue": 11,
+    "maxAt": "2026-12-28T06:00:00.000Z",
+    "maxAtLocal": "2026-12-28T14:00",
+    "precision": "whole °C (body)",
+    "reportsCounted": 48,
+    "source": "aviationweather.gov METAR for ZSPD (routine reports, SPECI excluded)"
+   },
+   "observedBracket": "11°C",
+   "agreesWithWinner": true,
+   "risks": []
+  },
   {
    "marketId": "highest-temperature-in-shanghai-on-december-27-2026",
    "city": "Shanghai",

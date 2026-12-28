@@ -2,9 +2,35 @@
  "city": "Moscow",
  "slug": "moscow",
  "station": "UUWW",
- "updatedAt": "2026-12-27T22:03:37.667Z",
- "count": 18,
+ "updatedAt": "2026-12-28T23:30:03.038Z",
+ "count": 19,
  "markets": [
+  {
+   "marketId": "highest-temperature-in-moscow-on-december-28-2026",
+   "city": "Moscow",
+   "citySlug": "moscow",
+   "date": "2026-12-28",
+   "url": "https://polymarket.com/event/highest-temperature-in-moscow-on-december-28-2026",
+   "settlementType": "metar",
+   "station": "UUWW",
+   "unit": "C",
+   "resolutionSource": "https://aviationweather.gov/api/data/metar?ids=UUWW&format=raw&date=2026-12-29T00:00:00Z&hours=30",
+   "winner": "-2°C",
+   "resolution": "resolved",
+   "archivedAt": "2026-12-28T23:30:03.038Z",
+   "observed": {
+    "maxCelsius": -2,
+    "maxMarketValue": -2,
+    "maxAt": "2026-12-28T07:00:00.000Z",
+    "maxAtLocal": "2026-12-28T10:00",
+    "precision": "whole °C (body)",
+    "reportsCounted": 48,
+    "source": "aviationweather.gov METAR for UUWW (routine reports, SPECI excluded)"
+   },
+   "observedBracket": "-2°C",
+   "agreesWithWinner": true,
+   "risks": []
+  },
   {
    "marketId": "highest-temperature-in-moscow-on-december-27-2026",
    "city": "Moscow",
