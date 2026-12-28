@@ -1,0 +1,89 @@
+{
+ "date": "2026-12-28",
+ "updatedAt": "2026-12-28T16:15:24.034Z",
+ "count": 3,
+ "markets": [
+  {
+   "marketId": "highest-temperature-in-seoul-on-december-28-2026",
+   "city": "Seoul (Incheon)",
+   "citySlug": "seoul",
+   "date": "2026-12-28",
+   "url": "https://polymarket.com/event/highest-temperature-in-seoul-on-december-28-2026",
+   "settlementType": "metar",
+   "station": "RKSI",
+   "unit": "C",
+   "resolutionSource": "https://aviationweather.gov/api/data/metar?ids=RKSI&format=raw&date=2026-12-28T18:00:00Z&hours=30",
+   "winner": "3°C",
+   "resolution": "resolved",
+   "archivedAt": "2026-12-28T16:15:24.034Z",
+   "observed": {
+    "maxCelsius": 3,
+    "maxMarketValue": 3,
+    "maxAt": "2026-12-27T16:00:00.000Z",
+    "maxAtLocal": "2026-12-28T01:00",
+    "precision": "whole °C (body)",
+    "reportsCounted": 24,
+    "source": "Iowa Environmental Mesonet METAR archive (routine reports)"
+   },
+   "observedBracket": "3°C",
+   "agreesWithWinner": true,
+   "risks": [
+    "fallback_source"
+   ]
+  },
+  {
+   "marketId": "highest-temperature-in-tokyo-on-december-28-2026",
+   "city": "Tokyo",
+   "citySlug": "tokyo",
+   "date": "2026-12-28",
+   "url": "https://polymarket.com/event/highest-temperature-in-tokyo-on-december-28-2026",
+   "settlementType": "metar",
+   "station": "RJTT",
+   "unit": "C",
+   "resolutionSource": "https://aviationweather.gov/api/data/metar?ids=RJTT&format=raw&date=2026-12-28T18:00:00Z&hours=30",
+   "winner": "11°C",
+   "resolution": "resolved",
+   "archivedAt": "2026-12-28T16:15:24.034Z",
+   "observed": {
+    "maxCelsius": 11,
+    "maxMarketValue": 11,
+    "maxAt": "2026-12-28T06:00:00.000Z",
+    "maxAtLocal": "2026-12-28T15:00",
+    "precision": "whole °C (body)",
+    "reportsCounted": 48,
+    "source": "aviationweather.gov METAR for RJTT (routine reports, SPECI excluded)"
+   },
+   "observedBracket": "11°C",
+   "agreesWithWinner": true,
+   "risks": []
+  },
+  {
+   "marketId": "highest-temperature-in-wellington-on-december-28-2026",
+   "city": "Wellington",
+   "citySlug": "wellington",
+   "date": "2026-12-28",
+   "url": "https://polymarket.com/event/highest-temperature-in-wellington-on-december-28-2026",
+   "settlementType": "metar",
+   "station": "NZWN",
+   "unit": "C",
+   "resolutionSource": "https://aviationweather.gov/api/data/metar?ids=NZWN&format=raw&date=2026-12-28T14:00:00Z&hours=30",
+   "winner": "22°C",
+   "resolution": "resolved",
+   "archivedAt": "2026-12-28T16:15:24.034Z",
+   "observed": {
+    "maxCelsius": 22,
+    "maxMarketValue": 22,
+    "maxAt": "2026-12-27T23:30:00.000Z",
+    "maxAtLocal": "2026-12-28T12:30",
+    "precision": "whole °C (body)",
+    "reportsCounted": 48,
+    "source": "aviationweather.gov METAR for NZWN (routine reports, SPECI excluded)"
+   },
+   "observedBracket": "22°C",
+   "agreesWithWinner": true,
+   "risks": []
+  }
+ ],
+ "method": "winner = the bracket Polymarket resolved (official result). observed = the station's highest qualifying reading for the market's local day as read by this service (routine METAR reports at the resolution station, SPECI excluded, tenths from the T-group remark, °F converted then rounded half up, as in /settlement), recorded once after the market resolved. agreesWithWinner compares the bracket holding that reading with the winner. Markets settling on Weather Underground or the Hong Kong Observatory can differ from a METAR reading.",
+ "disclaimer": "Informational only, not financial advice. Not affiliated with Polymarket. Observations are provisional and can be corrected; each market resolves on its own rules and resolution source (see settlement.resolutionSource)."
+}

@@ -2,9 +2,35 @@
  "city": "San Francisco",
  "slug": "san-francisco",
  "station": "KSFO",
- "updatedAt": "2026-12-27T12:59:46.829Z",
- "count": 18,
+ "updatedAt": "2026-12-28T16:15:24.034Z",
+ "count": 19,
  "markets": [
+  {
+   "marketId": "highest-temperature-in-san-francisco-on-december-27-2026",
+   "city": "San Francisco",
+   "citySlug": "san-francisco",
+   "date": "2026-12-27",
+   "url": "https://polymarket.com/event/highest-temperature-in-san-francisco-on-december-27-2026",
+   "settlementType": "metar",
+   "station": "KSFO",
+   "unit": "F",
+   "resolutionSource": "https://aviationweather.gov/api/data/metar?ids=KSFO&format=raw&date=2026-12-28T11:00:00Z&hours=30",
+   "winner": "54°F to 55°F",
+   "resolution": "resolved",
+   "archivedAt": "2026-12-28T16:15:24.034Z",
+   "observed": {
+    "maxCelsius": 12.2,
+    "maxMarketValue": 54,
+    "maxAt": "2026-12-27T21:56:00.000Z",
+    "maxAtLocal": "2026-12-27T13:56",
+    "precision": "tenths (T-group)",
+    "reportsCounted": 24,
+    "source": "aviationweather.gov METAR for KSFO (routine reports, SPECI excluded)"
+   },
+   "observedBracket": "54°F to 55°F",
+   "agreesWithWinner": true,
+   "risks": []
+  },
   {
    "marketId": "highest-temperature-in-san-francisco-on-december-26-2026",
    "city": "San Francisco",

@@ -993,5 +993,55 @@
   "winner": "5°C",
   "resolvedAt": "2026-12-28T05:56:47.300Z",
   "status": "resolved"
+ },
+ "highest-temperature-in-nyc-on-december-27-2026": {
+  "winner": "48°F to 49°F",
+  "resolvedAt": "2026-12-28T16:15:24.034Z",
+  "status": "resolved"
+ },
+ "highest-temperature-in-atlanta-on-december-27-2026": {
+  "winner": "42°F to 43°F",
+  "resolvedAt": "2026-12-28T16:15:24.034Z",
+  "status": "resolved"
+ },
+ "highest-temperature-in-miami-on-december-27-2026": {
+  "winner": "78°F to 79°F",
+  "resolvedAt": "2026-12-28T16:15:24.034Z",
+  "status": "resolved"
+ },
+ "highest-temperature-in-chicago-on-december-27-2026": {
+  "winner": "46°F to 47°F",
+  "resolvedAt": "2026-12-28T16:15:24.034Z",
+  "status": "resolved"
+ },
+ "highest-temperature-in-houston-on-december-27-2026": {
+  "winner": "64°F to 65°F",
+  "resolvedAt": "2026-12-28T16:15:24.034Z",
+  "status": "resolved"
+ },
+ "highest-temperature-in-seattle-on-december-27-2026": {
+  "winner": "50°F to 51°F",
+  "resolvedAt": "2026-12-28T16:15:24.034Z",
+  "status": "resolved"
+ },
+ "highest-temperature-in-denver-on-december-27-2026": {
+  "winner": "54°F to 55°F",
+  "resolvedAt": "2026-12-28T16:15:24.034Z",
+  "status": "resolved"
+ },
+ "highest-temperature-in-los-angeles-on-december-27-2026": {
+  "winner": "70°F to 71°F",
+  "resolvedAt": "2026-12-28T16:15:24.034Z",
+  "status": "resolved"
+ },
+ "highest-temperature-in-san-francisco-on-december-27-2026": {
+  "winner": "54°F to 55°F",
+  "resolvedAt": "2026-12-28T16:15:24.034Z",
+  "status": "resolved"
+ },
+ "highest-temperature-in-tokyo-on-december-28-2026": {
+  "winner": "11°C",
+  "resolvedAt": "2026-12-28T16:15:24.034Z",
+  "status": "resolved"
  }
 }
