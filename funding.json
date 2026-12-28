@@ -1,0 +1,77 @@
+{
+    "$schema": "https://fundingjson.org/schema/v1.1.1.json",
+    "version": "v1.1.1",
+    "entity": {
+        "type": "individual",
+        "role": "maintainer",
+        "name": "Pedi Reyes",
+        "email": "pedi.eth.dao@gmail.com",
+        "phone": "",
+        "description": "Independent open-source developer (GitHub: pedieth) building agent payment tools: x402 pay-per-call services, MCP servers and on-chain verification for AI agents.",
+        "webpageUrl": {
+            "url": "https://github.com/pedieth"
+        }
+    },
+    "projects": [
+        {
+            "guid": "x402-weather-agent",
+            "name": "x402 Weather Agent",
+            "description": "An open-source AI agent that sells and buys data per request over the x402 payment protocol, settled in USDC on Base (and USDC or USDT on Celo). It serves weather briefings, Polymarket temperature-market settlement data and a public model-vs-market scoreboard over HTTP and MCP, buys its own data inputs from other x402 sellers under spend caps, and publishes every payment on a public on-chain ledger. Live at https://x402-weather-agent.onrender.com. MIT licensed.",
+            "webpageUrl": {
+                "url": "https://github.com/pedieth/x402-weather-agent"
+            },
+            "repositoryUrl": {
+                "url": "https://github.com/pedieth/x402-weather-agent"
+            },
+            "licenses": [
+                "spdx:MIT"
+            ],
+            "tags": [
+                "payments",
+                "api",
+                "developer-tools",
+                "data",
+                "finance",
+                "ai-agents",
+                "stablecoins",
+                "x402"
+            ]
+        }
+    ],
+    "funding": {
+        "channels": [
+            {
+                "guid": "usdc-evm",
+                "type": "other",
+                "address": "0x05cf03eEEAa89B5F4f43faeA05264322B471Ec21",
+                "description": "USDC (or other stablecoins) on Base, Ethereum or another EVM chain, sent to this address."
+            }
+        ],
+        "plans": [
+            {
+                "guid": "maintenance-monthly",
+                "status": "active",
+                "name": "Maintenance and hosting",
+                "description": "Covers part-time maintenance, upstream data, RPC and hosting costs for the live service.",
+                "amount": 500,
+                "currency": "USD",
+                "frequency": "monthly",
+                "channels": [
+                    "usdc-evm"
+                ]
+            },
+            {
+                "guid": "goodwill",
+                "status": "active",
+                "name": "Goodwill",
+                "description": "Any amount to support the project.",
+                "amount": 0,
+                "currency": "USD",
+                "frequency": "one-time",
+                "channels": [
+                    "usdc-evm"
+                ]
+            }
+        ]
+    }
+}
