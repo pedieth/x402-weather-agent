@@ -6,6 +6,16 @@ import { THEME_CSS, THEME_HEAD_SCRIPT, THEME_TOGGLE } from "./theme.js";
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
+// One-click MCP install links. Each carries its own ref tag so /stats/sources
+// can count installs that came from the landing page.
+export function cursorInstallUrl(base: string): string {
+  const config = Buffer.from(JSON.stringify({ url: `${base}/mcp?ref=cursor` })).toString("base64");
+  return `https://cursor.com/install-mcp?name=x402-weather&config=${encodeURIComponent(config)}`;
+}
+export function vscodeInstallUrl(base: string): string {
+  return `https://insiders.vscode.dev/redirect/mcp/install?name=x402-weather&config=${encodeURIComponent(JSON.stringify({ type: "http", url: `${base}/mcp?ref=vscode` }))}`;
+}
+
 export const PAGE_CSS = `:root{--bg:#0f1115;--card:#171a21;--line:#262b35;--text:#e8eaed;--muted:#9aa3b2;--accent:#35d07f;--accent2:#fcff52;--on-accent:#0b0d10;--pre-bg:#0b0d10;--pre-text:#cfd6e0;--warn-line:#5a4a12;--warn-bg:#1f1a0b;--warn-text:#f3dc8a;--err:#ff8a80;--toggle-bg:#171a21;--toggle-line:#262b35;--toggle-icon:#e8eaed}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
@@ -113,6 +123,13 @@ ${telegram ? `<div class="card"><h3>Telegram alerts</h3><div class="price">Free<
 <h2>For agents</h2>
 <div class="card">
 <p><code>POST /mcp</code> for MCP clients. <code>get_weather_briefing</code> and <code>get_market_brief</code> are free via MCP up to a daily limit per client; the paid HTTP x402 routes above are unchanged. Discovery at <a href="/.well-known/x402"><code>/.well-known/x402</code></a>, <a href="/openapi.json"><code>/openapi.json</code></a> and <a href="/llms.txt"><code>/llms.txt</code></a>. Briefings take any city; examples: ${cities.map((c) => esc(c)).join(", ")}.</p>
+<p style="margin-top:12px"><b>Connect in one step</b> (no key, no wallet for the free tools):</p>
+<div class="cta" style="margin-top:8px">
+<a class="btn" href="${esc(cursorInstallUrl(baseUrl.replace(/\/$/, "")))}" rel="noopener">Add to Cursor</a>
+<a class="btn" href="${esc(vscodeInstallUrl(baseUrl.replace(/\/$/, "")))}" rel="noopener">Add to VS Code</a>
+<a class="btn" href="/.well-known/mcp/server-card.json">MCP server card</a>
+</div>
+<pre style="margin-top:12px">claude mcp add --transport http x402-weather ${base}/mcp?ref=landing</pre>
 <pre style="margin-top:12px">curl -s "${base}/settlement?city=London"
 curl -s "${base}/weather?city=Lagos"
 curl -si "${base}/briefing?city=NYC" | grep -i payment-required</pre>

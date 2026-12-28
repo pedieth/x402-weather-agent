@@ -13,6 +13,7 @@
 //   GET /.well-known/agent.json -> free, Open 402 agent.json v1.4 manifest (src/agent-json.ts)
 //   GET /api/manifest -> free, Entangle x402market manifest (src/agent-json.ts)
 //   GET /llms.txt        -> free, agent-readable service summary
+//   GET /.well-known/mcp/server-card.json (and /.well-known/mcp.json) -> free, MCP server card
 //   GET /openapi.json    -> free, OpenAPI schema
 //   GET /weather?city=   -> free, two-day weather for any city or lat/lon worldwide (rate limited)
 //   GET /settlement?city=&date= -> free, settlement facts for one Polymarket temperature market (rate limited)
@@ -63,7 +64,7 @@ import { readWeverProof, weverProofContentType } from "./wever-proof.js";
 import { miniPayHtml } from "./minipay-page.js";
 import { buyHtml } from "./buy-page.js";
 import { RedeemedStore, verifyMiniPayPayment, viemChainReader, type ChainReader } from "./minipay.js";
-import { x402Manifest, agentCard, llmsTxt, openApi, handleMcp } from "./discovery.js";
+import { x402Manifest, agentCard, llmsTxt, openApi, handleMcp, mcpServerCard } from "./discovery.js";
 import { buildSignals, parseMarketId, activeMarketKeys, SIGNAL_DISCLAIMER, type SignalReport } from "./signal.js";
 import { readScoreboard, yesterdayResult, type ScoreboardRead } from "./scoreboard.js";
 import { scoreboardHtml } from "./scoreboard-page.js";
@@ -456,6 +457,7 @@ export function createApp({ facilitator, basePayments = basePaymentsEnabled(), b
       "GET /api/manifest": "free - x402market manifest (tools, paths, prices)",
       "GET /.well-known/agent-registration.json": "free - ERC-8004 registration file for agent 10170",
       "GET /llms.txt": "free - agent-readable service summary",
+      "GET /.well-known/mcp/server-card.json": "free - MCP server card (endpoint, transport, tools), also at /.well-known/mcp.json",
       "GET /openapi.json": "free - OpenAPI schema",
       "POST /mcp": "MCP JSON-RPC endpoint (streamable HTTP): free tools get_settlement_status, get_settlement_alerts, get_settlement_history, list_temperature_markets, get_new_markets, get_weather, list_cities, sample_briefing, payment_info (also under their original names list-cities, sample-briefing, payment-info); x402-paid tools get_weather_briefing ($0.01) and get_market_brief ($0.03)" + (mcpFreeDaily > 0 ? `, free via MCP for up to ${mcpFreeDaily} calls a day per client (then x402); the HTTP x402 routes are unchanged` : ""),
       "GET /minipay": "free - Mini App page for the MiniPay wallet (pays with a plain $0.01 USDT or USDC transfer)",
@@ -904,6 +906,9 @@ export function createApp({ facilitator, basePayments = basePaymentsEnabled(), b
   });
   app.get("/llms.txt", (c) => c.text(llmsTxt(originOf(c), baseOn, telegram?.public, mcpFreeDaily)));
   app.get("/openapi.json", (c) => c.json(openApi(originOf(c), baseOn)));
+  const serverCard = (c: any) => c.json(mcpServerCard(originOf(c), paidMcp.tools, mcpFreeDaily), 200, { "cache-control": "public, max-age=3600", "access-control-allow-origin": "*" });
+  app.get("/.well-known/mcp/server-card.json", serverCard);
+  app.get("/.well-known/mcp.json", serverCard);
   // Streamable HTTP: this server sends no server-initiated messages, so the
   // optional GET stream is declined with 405 as the MCP spec allows.
   app.get("/mcp", (c) => c.json({ jsonrpc: "2.0", id: null, error: { code: -32000, message: "method not allowed: use POST for MCP JSON-RPC" } }, 405, { allow: "POST" }));
@@ -1071,6 +1076,9 @@ export function createApp({ facilitator, basePayments = basePaymentsEnabled(), b
       const required = JSON.parse(Buffer.from(header, "base64").toString("utf8"));
       const headers = new Headers(res.headers);
       headers.delete("content-length");
+      // Point buyers at the free preview and the docs before they pay (RFC 8288).
+      const o = new URL(c.req.url).origin;
+      headers.set("link", `<${o}/sample>; rel="example", <${o}/llms.txt>; rel="describedby"; type="text/plain", <${o}/.well-known/x402>; rel="service-desc"`);
       c.res = new Response(JSON.stringify(required), { status: 402, headers });
     } catch {
       // Leave the original response if the header cannot be decoded.
