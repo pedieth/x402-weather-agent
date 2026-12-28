@@ -1,16 +1,16 @@
 {
- "updatedAt": "2026-12-27T22:03:37.667Z",
+ "updatedAt": "2026-12-28T05:56:47.300Z",
  "model": "station-blend-gauss-v2",
  "scoring": "Multi-category Brier score per market: sum over outcomes of (p - o)^2, 0 is perfect, 2 is worst; lower is better. Market probability = YES prices normalised to sum 1, at the same snapshot time as the agent's.",
  "totals": {
-  "markets": 187,
-  "agentBrier": 0.7058,
-  "marketBrier": 0.4844,
+  "markets": 190,
+  "agentBrier": 0.7054,
+  "marketBrier": 0.4814,
   "agentWins": 43,
-  "marketWins": 144,
+  "marketWins": 147,
   "ties": 0,
-  "agentFavoriteHits": 66,
-  "marketFavoriteHits": 117
+  "agentFavoriteHits": 68,
+  "marketFavoriteHits": 120
  },
  "byModel": [
   {
@@ -33,21 +33,21 @@
   {
    "model": "station-blend-gauss-v2",
    "calibrated": true,
-   "markets": 99,
-   "agentBrier": 0.6729,
-   "marketBrier": 0.4869,
+   "markets": 102,
+   "agentBrier": 0.6731,
+   "marketBrier": 0.4813,
    "agentWins": 29,
-   "marketWins": 70
+   "marketWins": 73
   }
  ],
  "days": [
   {
    "date": "2026-12-27",
-   "markets": 2,
-   "agentBrier": 0.9255,
-   "marketBrier": 0.6613,
+   "markets": 5,
+   "agentBrier": 0.7786,
+   "marketBrier": 0.442,
    "agentWins": 1,
-   "marketWins": 1
+   "marketWins": 4
   },
   {
    "date": "2026-12-26",
@@ -182,6 +182,42 @@
    "calibrated": true
   },
   {
+   "marketId": "highest-temperature-in-london-on-december-27-2026",
+   "city": "London",
+   "date": "2026-12-27",
+   "snapshotDay": "2026-12-26",
+   "takenAt": "2026-12-26T12:49:03.980Z",
+   "leadHours": 35.2,
+   "winner": "12°C",
+   "agentProbability": 0.3718,
+   "marketProbability": 0.7254,
+   "agentBrier": 0.5418,
+   "marketBrier": 0.1105,
+   "agentFavorite": "12°C",
+   "marketFavorite": "12°C",
+   "better": "market",
+   "model": "station-blend-gauss-v2",
+   "calibrated": true
+  },
+  {
+   "marketId": "highest-temperature-in-paris-on-december-27-2026",
+   "city": "Paris",
+   "date": "2026-12-27",
+   "snapshotDay": "2026-12-26",
+   "takenAt": "2026-12-26T12:49:03.980Z",
+   "leadHours": 34.2,
+   "winner": "11°C",
+   "agentProbability": 0.2986,
+   "marketProbability": 0.6262,
+   "agentBrier": 0.6274,
+   "marketBrier": 0.2318,
+   "agentFavorite": "11°C",
+   "marketFavorite": "11°C",
+   "better": "market",
+   "model": "station-blend-gauss-v2",
+   "calibrated": true
+  },
+  {
    "marketId": "highest-temperature-in-tokyo-on-december-27-2026",
    "city": "Tokyo",
    "date": "2026-12-27",
@@ -196,6 +232,24 @@
    "agentFavorite": "6°C",
    "marketFavorite": "8°C",
    "better": "agent",
+   "model": "station-blend-gauss-v2",
+   "calibrated": true
+  },
+  {
+   "marketId": "highest-temperature-in-toronto-on-december-27-2026",
+   "city": "Toronto",
+   "date": "2026-12-27",
+   "snapshotDay": "2026-12-26",
+   "takenAt": "2026-12-26T12:49:03.980Z",
+   "leadHours": 40.2,
+   "winner": "5°C",
+   "agentProbability": 0.1667,
+   "marketProbability": 0.3727,
+   "agentBrier": 0.8727,
+   "marketBrier": 0.5451,
+   "agentFavorite": "4°C",
+   "marketFavorite": "5°C",
+   "better": "market",
    "model": "station-blend-gauss-v2",
    "calibrated": true
   },
@@ -3491,18 +3545,6 @@
  ],
  "pending": [
   {
-   "marketId": "highest-temperature-in-paris-on-december-27-2026",
-   "date": "2026-12-27",
-   "snapshotDay": "2026-12-26",
-   "closesAt": "2026-12-27T23:00:00.000Z"
-  },
-  {
-   "marketId": "highest-temperature-in-london-on-december-27-2026",
-   "date": "2026-12-27",
-   "snapshotDay": "2026-12-26",
-   "closesAt": "2026-12-28T00:00:00.000Z"
-  },
-  {
    "marketId": "highest-temperature-in-nyc-on-december-27-2026",
    "date": "2026-12-27",
    "snapshotDay": "2026-12-26",
@@ -3516,12 +3558,6 @@
   },
   {
    "marketId": "highest-temperature-in-atlanta-on-december-27-2026",
-   "date": "2026-12-27",
-   "snapshotDay": "2026-12-26",
-   "closesAt": "2026-12-28T05:00:00.000Z"
-  },
-  {
-   "marketId": "highest-temperature-in-toronto-on-december-27-2026",
    "date": "2026-12-27",
    "snapshotDay": "2026-12-26",
    "closesAt": "2026-12-28T05:00:00.000Z"

@@ -1,7 +1,7 @@
 {
  "date": "2026-12-26",
- "updatedAt": "2026-12-27T12:59:46.829Z",
- "count": 48,
+ "updatedAt": "2026-12-28T05:56:47.300Z",
+ "count": 49,
  "markets": [
   {
    "marketId": "highest-temperature-in-amsterdam-on-december-26-2026",
@@ -396,6 +396,25 @@
    "risks": [
     "fallback_source"
    ]
+  },
+  {
+   "marketId": "highest-temperature-in-hong-kong-on-december-26-2026",
+   "city": "Hong Kong",
+   "citySlug": "hong-kong",
+   "date": "2026-12-26",
+   "url": "https://polymarket.com/event/highest-temperature-in-hong-kong-on-december-26-2026",
+   "settlementType": "hko",
+   "station": "HKO",
+   "unit": "C",
+   "resolutionSource": "https://www.weather.gov.hk/en/cis/climat.htm",
+   "winner": "13°C",
+   "resolution": "resolved",
+   "archivedAt": "2026-12-28T05:56:47.300Z",
+   "observed": null,
+   "observedBracket": null,
+   "agreesWithWinner": null,
+   "risks": [],
+   "note": "Hong Kong settles on the Observatory's Daily Extract (https://www.weather.gov.hk/en/cis/climat.htm), which this service does not read; the winner is recorded without a station reading."
   },
   {
    "marketId": "highest-temperature-in-houston-on-december-26-2026",
