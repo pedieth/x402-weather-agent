@@ -444,3 +444,41 @@ export function mergeBase(celo: Ledger | null, base: { entries: LedgerEntry[]; s
 // summarize() keeps only 20 entries; the full Celo list is kept here so a
 // merge can interleave Celo and Base entries by time.
 const celoEntriesAll = new WeakMap<Ledger, LedgerEntry[]>();
+
+// v1.5.0: keep /ledger current without waiting for a page view. The hosted
+// service stays awake (src/keep-warm.ts), so a refresh every few minutes means
+// the public ledger shows new sales within minutes, and a reviewer's first
+// visit reads a warm cache instead of a long catch-up. Read-only public RPC
+// calls; nothing is signed or sent.
+//   LEDGER_REFRESH          off | 0 | false disables it (default on)
+//   LEDGER_REFRESH_MINUTES  1-60, default 5
+export function ledgerRefreshConfig(env: Record<string, string | undefined> = process.env): { intervalMs: number } | undefined {
+  const flag = (env.LEDGER_REFRESH ?? "").trim().toLowerCase();
+  if (flag === "off" || flag === "0" || flag === "false" || flag === "no") return undefined;
+  const n = Number(env.LEDGER_REFRESH_MINUTES ?? 5);
+  const m = Number.isFinite(n) ? Math.min(60, Math.max(1, n)) : 5;
+  return { intervalMs: Math.round(m * 60_000) };
+}
+
+export function startLedgerRefresh(
+  config: { intervalMs: number } | undefined = ledgerRefreshConfig(),
+  deps: { read?: () => Promise<unknown>; setInterval?: typeof setInterval; clearInterval?: typeof clearInterval } = {},
+): { stop(): void } | undefined {
+  if (!config) return undefined;
+  const read = deps.read ?? (() => getLedger());
+  const setI = deps.setInterval ?? setInterval;
+  const clearI = deps.clearInterval ?? clearInterval;
+  let running = false;
+  const tick = () => {
+    if (running) return;
+    running = true;
+    // A long catch-up may outlive the /ledger page budget; give it room here.
+    Promise.resolve()
+      .then(() => read())
+      .catch(() => {})
+      .finally(() => { running = false; });
+  };
+  const timer: any = setI(tick, config.intervalMs);
+  timer?.unref?.();
+  return { stop: () => clearI(timer) };
+}

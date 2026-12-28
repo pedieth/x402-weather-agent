@@ -2,6 +2,15 @@
 
 Additive only: every existing route, field, MCP tool name, price and payTo is unchanged. No wallet actions; nothing here signs or sends a transaction.
 
+## Grant-ready: accurate ledger, Arc USDC ready, clearer README (v1.5.0)
+
+- **Bug (ledger missed Base sales)**: Base now makes about 5 blocks a second, so `/ledger` fell behind: it read at most 12 windows of 50k blocks per page view and only when someone opened the page, and an RPC error part way through a read moved `scannedTo` forward while dropping the entries found in those windows. Live `/ledger` showed 15 sales and Base "as of 2026-12-23"; the chain has 21 sales ($0.54) and 38 purchases ($0.38). Fix (`src/base-ledger.ts`): each window is committed (entries, then `scannedTo`) before the next; a failure keeps finished windows and ends the read as incomplete; a refused range is split down to 2k blocks and retried; up to 60 windows per read. Regression tests: `test/ledger-catchup.test.ts`.
+- **Ledger refresh**: `startLedgerRefresh` (`src/ledger.ts`) re-reads the ledger every 5 minutes in the background (read-only public RPC; `LEDGER_REFRESH=off` disables), so new sales show within minutes. `data/ledger-seed.json` refreshed to 2026-12-28 (Celo block 86,572,632; Base block 76,414,962).
+- **`/stats` sales**: `/stats` now carries `ledger` (sales, purchases, USD earned/spent, per network, stale/asOf) next to the request counts; never waits more than 4 s on the ledger.
+- **Arc (Circle grant M1), off by default** (`src/arc.ts`, `docs/ARC.md`): with `ARC_PAYMENTS=testnet|mainnet` every paid route adds USDC on Arc (`eip155:5042002` / `eip155:5042`, USDC `0x3600...0000`, EIP-712 `USDC` v2) as the last x402 option, settled through Circle Facilitator Service with a per-request EIP-712 seller proof. Arc is listed only while Circle's `/supported` answers; testnet Arc is refused on a mainnet service. `scripts/arc-preflight.ts` checks readiness read-only. Tests: `test/arc.test.ts` (including a full paid request settled by a mock Arc facilitator). No transaction was sent.
+- **README**: one-line pitch, live links table, prices, a copy-paste `curl` showing the 402, an x402 client snippet, roadmap M1 to M3, reliability, credits, live and sales badges, new demo video. Landing page: Public ledger and Demo video buttons.
+- No change to prices, payTo, Base/Celo payment behaviour or MCP tools. Version 1.5.0.
+
 ## Daily Base purchase: no double payment after a restart (v1.4.3)
 
 - **Bug**: the "already paid on Base today" check assumed one Base block every 2 s and looked back `secondsToday / 2` blocks. Base now makes a block about every 0.2 s, so the lookback covered only ~1.5 h of the UTC day and a restart paid the data seller again (2026-12-24: 0xfaa4... at 06:02 UTC, duplicate 0xa18d... at 21:18 UTC, $0.01).

@@ -75,25 +75,32 @@ export function createBaseFacilitator(env: NodeJS.ProcessEnv = process.env): Fac
 }
 
 // Routes verify/settle by the payment requirement's network. getSupported
-// merges both facilitators and tolerates either one being down, so the
-// surviving network keeps selling.
-export function routingFacilitator(celo: FacilitatorClient, base: FacilitatorClient): FacilitatorClient {
-  const pick = (req: any) => (req?.network === BASE_NETWORK ? base : celo);
+// merges the facilitators and tolerates any one being down, so the surviving
+// networks keep selling. `extra` adds facilitators that own one network each
+// (Arc, src/arc.ts); only their own network's kinds are taken from them.
+// `base` may be null when only an extra network is on.
+export function routingFacilitator(celo: FacilitatorClient, base: FacilitatorClient | null, extra: { network: string; client: FacilitatorClient }[] = []): FacilitatorClient {
+  const pick = (req: any) => {
+    const x = extra.find((e) => e.network === req?.network);
+    if (x) return x.client;
+    return req?.network === BASE_NETWORK && base ? base : celo;
+  };
+  const sources: { client: FacilitatorClient; only?: string }[] = [{ client: celo }, ...(base ? [{ client: base }] : []), ...extra.map((e) => ({ client: e.client, only: e.network }))];
   return {
     async getSupported() {
-      const [a, b] = await Promise.allSettled([celo.getSupported(), base.getSupported()]);
-      if (a.status === "rejected" && b.status === "rejected") throw a.reason;
-      const ok = [a, b].filter((r): r is PromiseFulfilledResult<any> => r.status === "fulfilled").map((r) => r.value);
+      const settled = await Promise.allSettled(sources.map((s) => s.client.getSupported()));
+      if (settled.every((r) => r.status === "rejected")) throw (settled[0] as PromiseRejectedResult).reason;
       // Only kinds from facilitators that actually answered: a down CDP
       // drops Base from the 402 instead of advertising unsettleable
       // payments, while Celo keeps working.
-      const kinds = ok.flatMap((v) => v.kinds ?? []).filter(
-        (k, i, all) => all.findIndex((x) => x.scheme === k.scheme && x.network === k.network && x.x402Version === k.x402Version) === i,
-      );
+      const ok = settled.flatMap((r, i) => (r.status === "fulfilled" ? [{ v: r.value as any, only: sources[i].only }] : []));
+      const kinds = ok
+        .flatMap(({ v, only }) => (v.kinds ?? []).filter((k: any) => !only || k.network === only))
+        .filter((k: any, i: number, all: any[]) => all.findIndex((x) => x.scheme === k.scheme && x.network === k.network && x.x402Version === k.x402Version) === i);
       return {
         kinds,
-        extensions: [...new Set(ok.flatMap((v) => v.extensions ?? []))],
-        signers: Object.assign({}, ...ok.map((v) => v.signers ?? {})),
+        extensions: [...new Set(ok.flatMap(({ v }) => v.extensions ?? []))],
+        signers: Object.assign({}, ...ok.map(({ v }) => v.signers ?? {})),
       } as any;
     },
     verify: (payload: any, req: any) => pick(req).verify(payload, req),

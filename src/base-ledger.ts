@@ -104,8 +104,21 @@ export function resetBaseLedger(store: LastGoodStore = new LastGoodStore()) {
 const TTL_MS = 5 * 60_000;
 // One read never scans more than this many windows (the rest waits for the
 // next read), so a page view stays bounded even after a long restart gap.
-export const MAX_WINDOWS_PER_READ = 12;
+// v1.5.0: Base now makes about 5 blocks a second (~430k a day), so 12 windows
+// of 50k (600k blocks) no longer caught up between visits; 60 windows cover
+// about a week. Reads run behind the /ledger time budget and the background
+// refresh (src/ledger.ts startLedgerRefresh), so a long read never holds a page.
+export const MAX_WINDOWS_PER_READ = Math.max(1, Number(process.env.BASE_LEDGER_MAX_WINDOWS_PER_READ ?? 60) || 60);
+// Smallest window a failing range is split down to before the read gives up
+// for this round (a public node can refuse a busy 50k range but take halves).
+export const MIN_LOG_WINDOW = 2_000n;
 
+// v1.5.0: every window is committed (entries first, then scannedTo) before the
+// next one starts. Before, scannedTo moved forward per window while the
+// entries found were only merged after the whole loop, so an RPC error part
+// way through skipped those windows' sales and purchases for good. Now a
+// failure keeps every finished window, saves it, and ends the read as
+// incomplete; only a read that finished no window at all throws.
 async function scan(reader: BaseReader, wallet: Address, buyer: Address | null): Promise<{ entries: LedgerEntry[]; complete: boolean }> {
   const head = await reader.blockNumber();
   const buyerKey = buyer && buyer.toLowerCase() !== wallet.toLowerCase() ? buyer.toLowerCase() : "";
@@ -119,21 +132,19 @@ async function scan(reader: BaseReader, wallet: Address, buyer: Address | null):
     : kept && (kept.buyer ?? "") === buyerKey && kept.scannedTo
       ? { scannedTo: BigInt(kept.scannedTo), entries: kept.entries.map((e) => ({ ...e })), buyer: buyerKey }
       : { scannedTo: BASE_LEDGER_FROM_BLOCK - 1n, entries: [], buyer: buyerKey };
-  let windows = 0;
-  let from = s.scannedTo + 1n;
-  const found: LedgerEntry[] = [];
-  while (from <= head && windows < MAX_WINDOWS_PER_READ) {
-    const to = from + LOG_WINDOW - 1n > head ? head : from + LOG_WINDOW - 1n;
+  const seen = new Set(s.entries.map((e) => `${e.tx}:${e.kind}:${e.counterparty.toLowerCase()}`));
+  const ours = new Set([wallet.toLowerCase(), ...(buyerKey ? [buyerKey] : [])]);
+  const readWindow = async (from: bigint, to: bigint): Promise<LedgerEntry[]> => {
     const [ins, outs, buyerOuts] = await Promise.all([
       reader.transfers({ to: wallet, fromBlock: from, toBlock: to }),
       reader.transfers({ from: wallet, fromBlock: from, toBlock: to }),
       buyerKey ? reader.transfers({ from: buyer!, fromBlock: from, toBlock: to }) : Promise.resolve([]),
     ]);
+    const found: LedgerEntry[] = [];
     for (const [kind, list] of [["sale", ins], ["purchase", [...outs, ...buyerOuts]]] as const) {
       for (const t of list) {
         if (t.from.toLowerCase() === t.to.toLowerCase()) continue;
         // Internal move between the agent wallet and its buyer is not trade.
-        const ours = new Set([wallet.toLowerCase(), ...(buyerKey ? [buyerKey] : [])]);
         if (ours.has(t.from.toLowerCase()) && ours.has(t.to.toLowerCase())) continue;
         if (!(await reader.isAuthorizationTransfer(t.tx, t.from))) continue;
         found.push({
@@ -149,18 +160,41 @@ async function scan(reader: BaseReader, wallet: Address, buyer: Address | null):
         });
       }
     }
-    s.scannedTo = to;
-    from = to + 1n;
-    windows++;
+    return found;
+  };
+  const commit = (found: LedgerEntry[], to: bigint) => {
+    for (const e of found) {
+      const k = `${e.tx}:${e.kind}:${e.counterparty.toLowerCase()}`;
+      if (!seen.has(k)) (seen.add(k), s.entries.push(e));
+    }
+    s.scannedTo = to; // only after this window's entries are in
+  };
+  let windows = 0;
+  let size = LOG_WINDOW;
+  let failure: unknown = null;
+  while (s.scannedTo < head && windows < MAX_WINDOWS_PER_READ) {
+    const from = s.scannedTo + 1n;
+    const to = from + size - 1n > head ? head : from + size - 1n;
+    try {
+      commit(await readWindow(from, to), to);
+      windows++;
+    } catch (e) {
+      // Split the range and try again; give up for this read below the floor.
+      if (size / 2n >= MIN_LOG_WINDOW) {
+        size = size / 2n;
+        continue;
+      }
+      failure = e;
+      break;
+    }
   }
-  const seen = new Set(s.entries.map((e) => `${e.tx}:${e.kind}:${e.counterparty.toLowerCase()}`));
-  for (const e of found) if (!seen.has(`${e.tx}:${e.kind}:${e.counterparty.toLowerCase()}`)) s.entries.push(e);
-  state = s;
   const entries = [...s.entries].sort((a, b) => b.block - a.block);
   const complete = s.scannedTo >= head;
+  if (windows > 0 || complete) state = s;
   const prev = ledgerStore().get("base", wallet);
   const asOf = complete || !prev || (prev.buyer ?? "") !== buyerKey ? new Date().toISOString() : prev.asOf;
-  ledgerStore().put("base", { wallet, buyer: buyerKey, scannedTo: s.scannedTo.toString(), asOf, entries });
+  if (windows > 0 || complete) ledgerStore().put("base", { wallet, buyer: buyerKey, scannedTo: s.scannedTo.toString(), asOf, entries });
+  if (failure && windows === 0) throw failure instanceof Error ? failure : new Error(String(failure));
   return { entries, complete };
 }
 
