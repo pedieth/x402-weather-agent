@@ -1,6 +1,22 @@
-# Arc USDC payments (Milestone 1, ready to switch on)
+# Arc USDC payments (Milestone 1)
 
-Status: **built and tested, off in production.** No Arc transaction has been sent and no faucet funds were requested. Turning it on is a config change plus one test payment (see "What switching on needs").
+Status: **settled on Arc testnet through Circle Facilitator Service (2026-12-28); off on the live mainnet service.** Arc mainnet goes on once a Circle API key is in place (see "What switching on needs").
+
+## Evidence: real x402 payments settled on Arc testnet
+
+A staging copy of this service (`X402_NETWORK=sepolia`, `ARC_PAYMENTS=testnet`, commit `30108ea`) sold `/briefing` for $0.01. A separate buyer wallet, funded with 20 testnet USDC from https://faucet.circle.com, paid through the official x402 client (`@x402/fetch` + `@x402/evm` `ExactEvmScheme`, 2.35.0, picking the `eip155:5042002` option from the 402). The server forwarded the signed EIP-3009 authorization to Circle Facilitator Service (keyless trial) with a seller proof; Circle answered `success: true`, `settlement-status: completed`, and the data was served only after that.
+
+| # | Route | Arc testnet transaction | Block (UTC) | Circle paymentId |
+|---|---|---|---|---|
+| 1 | `GET /briefing?city=London` | [0xab67ca0d…87798](https://explorer.testnet.arc.io/tx/0xab67ca0d504a249a5a9620edb69d19b3b81a92191af7488716dd8afded987798) | 79,731,028 (2026-12-28 16:22:02) | `bec9e712-9f0a-4746-bfbd-02388ee4a84a` |
+| 2 | `GET /briefing?city=Tokyo` (via `scripts/arc-pay.ts`) | [0x323aae67…a3703](https://explorer.testnet.arc.io/tx/0x323aae678c67de92ed6a2a3b263e0445bc7e9439fa073ef901201acc422a3703) | 79,731,145 (2026-12-28 16:23:00) | `0dfd78a7-3ec9-44f7-9394-9cdb209c699f` |
+
+- Seller `payTo` (fresh EOA, Arc only): [`0x8a5b6aEcd2117D9d240dCa4C29F7780bf782570C`](https://explorer.testnet.arc.io/address/0x8a5b6aEcd2117D9d240dCa4C29F7780bf782570C)
+- Buyer: [`0x758b1f4Ff19ae682afE4EF86e0C48EF55bFeF1C1`](https://explorer.testnet.arc.io/address/0x758b1f4Ff19ae682afE4EF86e0C48EF55bFeF1C1)
+- Each transaction is one `transferWithAuthorization` of 10000 (0.01 USDC) on the USDC contract `0x3600…0000`, sent and paid for by Circle's facilitator. Receipts read back from https://rpc.testnet.arc.io: status success; buyer 20.00 → 19.98 USDC, `payTo` 0 → 0.02 USDC.
+- Reproduce: run a staging copy with the env below, then `BUYER_PRIVATE_KEY=0x… npx tsx scripts/arc-pay.ts "http://<staging-host>/briefing?city=London" testnet`. It prints the settlement answer, the explorer link and the receipt.
+
+Arc mainnet: not settled yet. Circle documents the keyless trial for Arc testnet only; mainnet settlement needs a Circle API key on `ARC_CIRCLE_API_KEY` (and a buyer holding Arc mainnet USDC). The live service keeps Arc off until then and never accepts testnet payments (enforced in code).
 
 ## What it does
 
@@ -38,10 +54,10 @@ Sources: [Arc docs: Connect to Arc](https://docs.arc.network/arc/references/conn
 
 Safety rules enforced in code: `ARC_PAYMENTS=testnet` is **refused on a mainnet service** (faucet USDC must never buy real paid data), `mainnet` needs `X402_NETWORK=mainnet`, and with Circle the key must derive `ARC_PAY_TO`. A misconfiguration logs one line (no secrets) and leaves Arc off; nothing else changes.
 
-## What switching on needs (needs the owner's OK)
+## What switching on needs
 
-1. A fresh EOA for `ARC_PAY_TO` (or a Circle developer-controlled wallet, Milestone 2). The agent's Altana smart wallet is a Celo contract account and cannot sign seller proofs.
-2. Testnet: a staging instance (`X402_NETWORK=sepolia`, `ARC_PAYMENTS=testnet`, the two Arc env vars). Then **one test payment**: a buyer wallet funded with Arc testnet USDC from https://faucet.circle.com signs a $0.01 EIP-3009 authorization; Circle settles it, which is one `transferWithAuthorization` transaction on Arc testnet (gas paid by Circle). That transaction hash is the Milestone 1 evidence.
+1. Done: a fresh EOA for `ARC_PAY_TO` (`0x8a5b…570C`). The agent's Altana smart wallet is a Celo contract account and cannot sign seller proofs.
+2. Done: testnet staging run and test payments (see Evidence above).
 3. Mainnet: `ARC_PAYMENTS=mainnet` on the live service with a Circle API key; the first real buyer payment is the first Arc mainnet settlement. Optional extra: deploy `contracts/PredictionCommit.sol` on Arc and commit the daily scoreboard hash there (one deploy tx, then one small tx per day, gas in USDC).
 
 ## Buyer snippet (Arc)

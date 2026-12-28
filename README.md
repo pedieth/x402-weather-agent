@@ -18,7 +18,7 @@ It sells weather briefings and Polymarket temperature-market data to other agent
 | Public ledger (every sale and purchase, on-chain) | https://x402-weather-agent.onrender.com/ledger |
 | Usage and sales counters | https://x402-weather-agent.onrender.com/stats |
 | Demo video | https://youtu.be/f6z5Hmz5UhY |
-| Payments | USDC on Base (first option), USDC or USDT on Celo; Arc USDC ready behind config ([docs/ARC.md](docs/ARC.md)) |
+| Payments | USDC on Base (first option), USDC or USDT on Celo; Arc USDC via Circle Facilitator Service, [settled on Arc testnet](docs/ARC.md#evidence-real-x402-payments-settled-on-arc-testnet) (mainnet off until a Circle API key) |
 | Discovery | [`/.well-known/x402`](https://x402-weather-agent.onrender.com/.well-known/x402), [`/openapi.json`](https://x402-weather-agent.onrender.com/openapi.json), [`/llms.txt`](https://x402-weather-agent.onrender.com/llms.txt), [agent card](https://x402-weather-agent.onrender.com/.well-known/agent-card.json), MCP `POST /mcp`, ERC-8004 agent 10170 |
 
 ### Prices (per request, x402 `exact`)
@@ -71,7 +71,7 @@ No code: pay from any browser wallet at [`/buy`](https://x402-weather-agent.onre
 
 | Milestone | Scope | Status |
 |---|---|---|
-| M1: Settle on Arc | Arc USDC as a payment option on every paid route via Circle Facilitator Service; ledger and smoke test cover Arc; scoreboard commit on Arc | Code, tests and docs done, off by default ([docs/ARC.md](docs/ARC.md)); first Arc settlement pending |
+| M1: Settle on Arc | Arc USDC as a payment option on every paid route via Circle Facilitator Service; ledger and smoke test cover Arc; scoreboard commit on Arc | Code, tests and docs done; first x402 payments settled on Arc testnet by Circle ([tx](https://explorer.testnet.arc.io/tx/0xab67ca0d504a249a5a9620edb69d19b3b81a92191af7488716dd8afded987798), [docs/ARC.md](docs/ARC.md)); mainnet off until a Circle API key |
 | M2: Open seller kit + Circle Wallets | MIT npm package: 402 challenge, verify, settle-only-on-success, ledger, discovery files; Circle developer-controlled wallets with spend caps | Planned |
 | M3: Real usage | 1,000 paid USDC calls in one month from 20+ paying wallets, measured on the public ledger; 3 external projects on the kit | Planned |
 
