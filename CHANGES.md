@@ -2,6 +2,12 @@
 
 Additive only: every existing route, field, MCP tool name, price and payTo is unchanged. No wallet actions; nothing here signs or sends a transaction.
 
+## Arc testnet settlement evidence (Circle grant M1)
+
+- Two $0.01 x402 payments for `/briefing` settled on Arc testnet through Circle Facilitator Service from a staging copy of v1.5.0: [0xab67ca0d…](https://explorer.testnet.arc.io/tx/0xab67ca0d504a249a5a9620edb69d19b3b81a92191af7488716dd8afded987798) and [0x323aae67…](https://explorer.testnet.arc.io/tx/0x323aae678c67de92ed6a2a3b263e0445bc7e9439fa073ef901201acc422a3703). Details in `docs/ARC.md`.
+- New `scripts/arc-pay.ts`: pays one route with Arc USDC through the official x402 client and prints the settlement, explorer link and receipt (key from env, never printed).
+- Live service unchanged: Arc stays off on mainnet (needs a Circle API key); no code path, price or payTo changed.
+
 ## Grant-ready: accurate ledger, Arc USDC ready, clearer README (v1.5.0)
 
 - **Bug (ledger missed Base sales)**: Base now makes about 5 blocks a second, so `/ledger` fell behind: it read at most 12 windows of 50k blocks per page view and only when someone opened the page, and an RPC error part way through a read moved `scannedTo` forward while dropping the entries found in those windows. Live `/ledger` showed 15 sales and Base "as of 2026-12-23"; the chain has 21 sales ($0.54) and 38 purchases ($0.38). Fix (`src/base-ledger.ts`): each window is committed (entries, then `scannedTo`) before the next; a failure keeps finished windows and ends the read as incomplete; a refused range is split down to 2k blocks and retried; up to 60 windows per read. Regression tests: `test/ledger-catchup.test.ts`.
