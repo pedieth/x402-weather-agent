@@ -9,7 +9,7 @@ import { createApp } from "./app.js";
 import { getAgentStatus } from "./agent-status.js";
 import { startDailyJob } from "./agent-job.js";
 import { startCommitJob } from "./commit.js";
-import { getLedger } from "./ledger.js";
+import { getLedger, startLedgerRefresh } from "./ledger.js";
 import { RedeemedStore, REDEEM_WINDOW_MS, MAX_REDEEMED } from "./minipay.js";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
@@ -64,6 +64,8 @@ serve({ fetch: app.fetch, port, hostname }, (info) => {
 // Warm the status and ledger caches so the first page view after a cold start has them.
 getAgentStatus().catch(() => {});
 getLedger().catch(() => {});
+// Keep the public ledger current between page views (read-only RPC calls; LEDGER_REFRESH=off disables).
+startLedgerRefresh();
 // And the settlement checker's market list, so the first /settlement call is fast.
 settlementToday().catch(() => {});
 

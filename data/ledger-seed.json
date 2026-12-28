@@ -1,9 +1,64 @@
 {
  "celo": {
   "wallet": "0x604052C4C5E1b179B24F470aC9eBdFcC2E8ADc51",
-  "asOf": "2026-12-23T08:32:13.486Z",
-  "scannedTo": "86113919",
+  "asOf": "2026-12-28T15:56:43.180Z",
+  "scannedTo": "86572632",
   "entries": [
+   {
+    "kind": "purchase",
+    "token": "USDT",
+    "amount": "0.01",
+    "counterparty": "0x20faAca5F980E29639A0FCC6dcA6988E18ed333B",
+    "label": "Chainstack Celo RPC via buy",
+    "via": "x402",
+    "tx": "0x94c8e3713c0f77529ce53c14ba78ce4d89aa5629c9a61f3c68bcb304a68d9a54",
+    "block": 86536860,
+    "at": "2026-12-28T06:00:18.000Z"
+   },
+   {
+    "kind": "purchase",
+    "token": "USDT",
+    "amount": "0.01",
+    "counterparty": "0x20faAca5F980E29639A0FCC6dcA6988E18ed333B",
+    "label": "Chainstack Celo RPC via buy",
+    "via": "x402",
+    "tx": "0xe72b0dd6d5dabc35c9b8b34b9c44202bb5ca6aad5c6e4d40416d20d07be32966",
+    "block": 86450499,
+    "at": "2026-12-27T06:00:57.000Z"
+   },
+   {
+    "kind": "purchase",
+    "token": "USDT",
+    "amount": "0.01",
+    "counterparty": "0x20faAca5F980E29639A0FCC6dcA6988E18ed333B",
+    "label": "Chainstack Celo RPC via buy",
+    "via": "x402",
+    "tx": "0x680aae4ad3bc975021dbe6901ba07eabe9c2e66e13274319d8193c5bae03f354",
+    "block": 86364098,
+    "at": "2026-12-26T06:00:56.000Z"
+   },
+   {
+    "kind": "purchase",
+    "token": "USDT",
+    "amount": "0.01",
+    "counterparty": "0x20faAca5F980E29639A0FCC6dcA6988E18ed333B",
+    "label": "Chainstack Celo RPC via buy",
+    "via": "x402",
+    "tx": "0x636823da50db6377479630d4b8f5df9bc736f8c14a3679635bd5e0fee14fb52b",
+    "block": 86277836,
+    "at": "2026-12-25T06:03:14.000Z"
+   },
+   {
+    "kind": "purchase",
+    "token": "USDT",
+    "amount": "0.01",
+    "counterparty": "0x20faAca5F980E29639A0FCC6dcA6988E18ed333B",
+    "label": "Chainstack Celo RPC via buy",
+    "via": "x402",
+    "tx": "0xbdef17306b9fa0ff815390384e7dff99b1120ee07cf1790e79786847da6b8af1",
+    "block": 86191361,
+    "at": "2026-12-24T06:01:59.000Z"
+   },
    {
     "kind": "purchase",
     "token": "USDT",
@@ -278,9 +333,141 @@
  "base": {
   "wallet": "0x604052C4C5E1b179B24F470aC9eBdFcC2E8ADc51",
   "buyer": "0x9d89d33aaa660a4f938c0f5b396348deea978a61",
-  "scannedTo": "74121941",
-  "asOf": "2026-12-23T08:32:47.984Z",
+  "scannedTo": "76414962",
+  "asOf": "2026-12-28T15:56:23.288Z",
   "entries": [
+   {
+    "kind": "sale",
+    "token": "USDC",
+    "amount": "0.01",
+    "counterparty": "0xc9c7b38C0942914fC8EA12063BC92dcd3b581670",
+    "via": "x402",
+    "network": "base",
+    "tx": "0xd5fafe8ba82680c0c3c3a106de2b6a1242299c5bc193e451cb3c8f386ba72fc7",
+    "block": 76344704,
+    "at": "2026-12-28T12:01:56.000Z"
+   },
+   {
+    "kind": "sale",
+    "token": "USDC",
+    "amount": "0.01",
+    "counterparty": "0x54E163e9B8eDDa194D83F46AdD921bfA5fc5f4E0",
+    "via": "x402",
+    "network": "base",
+    "tx": "0xc08941aed6e4821d7c8d3ecdddeb892b681c75047c0df566d8cf7f348820812f",
+    "block": 76311665,
+    "at": "2026-12-28T10:11:48.000Z"
+   },
+   {
+    "kind": "sale",
+    "token": "USDC",
+    "amount": "0.05",
+    "counterparty": "0xc9c7b38C0942914fC8EA12063BC92dcd3b581670",
+    "via": "x402",
+    "network": "base",
+    "tx": "0xc605cb632f1bb958c5289f90a1252a5a8d9705ad3b0ce460edf793ee90aaac81",
+    "block": 76236601,
+    "at": "2026-12-28T06:01:35.000Z"
+   },
+   {
+    "kind": "purchase",
+    "token": "USDC",
+    "amount": "0.01",
+    "counterparty": "0x20faAca5F980E29639A0FCC6dcA6988E18ed333B",
+    "via": "x402",
+    "network": "base",
+    "tx": "0x56893a8bec9824419b2525d6fa025117b419e320a857f013e63868284a8a15ff",
+    "block": 76236245,
+    "at": "2026-12-28T06:00:24.000Z"
+   },
+   {
+    "kind": "purchase",
+    "token": "USDC",
+    "amount": "0.01",
+    "counterparty": "0x20faAca5F980E29639A0FCC6dcA6988E18ed333B",
+    "via": "x402",
+    "network": "base",
+    "tx": "0x54f0efcf401420f140c0a5b043b5f56b4e4281eeb053094b6f050f2636f970d9",
+    "block": 75804437,
+    "at": "2026-12-27T06:01:03.000Z"
+   },
+   {
+    "kind": "sale",
+    "token": "USDC",
+    "amount": "0.03",
+    "counterparty": "0xc9c7b38C0942914fC8EA12063BC92dcd3b581670",
+    "via": "x402",
+    "network": "base",
+    "tx": "0xf9f7b08e84b344f7a2c68be362481c8f733b37b72f9c5a8b98ad031692d8439a",
+    "block": 75415752,
+    "at": "2026-12-26T08:25:26.000Z"
+   },
+   {
+    "kind": "sale",
+    "token": "USDC",
+    "amount": "0.01",
+    "counterparty": "0xc9c7b38C0942914fC8EA12063BC92dcd3b581670",
+    "via": "x402",
+    "network": "base",
+    "tx": "0x1dedf77726bbf1112a585f7f489280417d06bbf61d74039537c8130826938412",
+    "block": 75415715,
+    "at": "2026-12-26T08:25:18.000Z"
+   },
+   {
+    "kind": "sale",
+    "token": "USDC",
+    "amount": "0.05",
+    "counterparty": "0xc9c7b38C0942914fC8EA12063BC92dcd3b581670",
+    "via": "x402",
+    "network": "base",
+    "tx": "0xb2c37ea5ef953c36ebfd910592041bafc8fe366af9ad0907e03837d4c9c8d3dd",
+    "block": 75398071,
+    "at": "2026-12-26T07:26:29.000Z"
+   },
+   {
+    "kind": "purchase",
+    "token": "USDC",
+    "amount": "0.01",
+    "counterparty": "0x20faAca5F980E29639A0FCC6dcA6988E18ed333B",
+    "via": "x402",
+    "network": "base",
+    "tx": "0xfe3f145732d93015598e43711bad3bdb7567364107765adc8a11cf65d9b97063",
+    "block": 75372434,
+    "at": "2026-12-26T06:01:02.000Z"
+   },
+   {
+    "kind": "purchase",
+    "token": "USDC",
+    "amount": "0.01",
+    "counterparty": "0x20faAca5F980E29639A0FCC6dcA6988E18ed333B",
+    "via": "x402",
+    "network": "base",
+    "tx": "0xacec47ebd70856b72b1f55f8409ca9d388adddd6a8532c824aaf00fa54863e02",
+    "block": 74941126,
+    "at": "2026-12-25T06:03:20.000Z"
+   },
+   {
+    "kind": "purchase",
+    "token": "USDC",
+    "amount": "0.01",
+    "counterparty": "0x20faAca5F980E29639A0FCC6dcA6988E18ed333B",
+    "via": "x402",
+    "network": "base",
+    "tx": "0xa18dfce7971a0d7944d4e77298893a33815113f4d517d2e8069af6b23f88a087",
+    "block": 74783678,
+    "at": "2026-12-24T21:18:31.000Z"
+   },
+   {
+    "kind": "purchase",
+    "token": "USDC",
+    "amount": "0.01",
+    "counterparty": "0x20faAca5F980E29639A0FCC6dcA6988E18ed333B",
+    "via": "x402",
+    "network": "base",
+    "tx": "0xfaa442733365e1602907a1c2f9fae2100b080f3cad09d549c4e25168bcb0b5aa",
+    "block": 74508744,
+    "at": "2026-12-24T06:02:04.000Z"
+   },
    {
     "kind": "purchase",
     "token": "USDC",

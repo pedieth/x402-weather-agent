@@ -41,6 +41,7 @@ import { builderCodeResourceServerExtension, declareBuilderCodeExtension } from 
 import { readFileSync } from "node:fs";
 import { NETWORK, USDC, USDT, USDC_DOMAIN, USDT_DOMAIN, BRIEFING_PRICE, MARKET_BRIEF_PRICE, SIGNAL_ALL_PRICE, SIGNAL_MARKET_PRICE, BUILDER_CODE, BASE_BUILDER_CODE, CANONICAL_ORIGIN, SELLER_PAY_TO, IS_MAINNET, BASE_NETWORK, BASE_USDC, BASE_USDC_DOMAIN, BASE_PAY_TO, basePaymentsEnabled } from "./config.js";
 import { createBaseFacilitator, routingFacilitator } from "./facilitator.js";
+import { arcConfig, arcAccept, createArcFacilitator, arcPublicInfo, type ArcConfig } from "./arc.js";
 import { buildBriefing, CITIES, resolveCity, resolvePlace } from "./briefing.js";
 import { buildWeather, WeatherInputError } from "./weather.js";
 import { settlementFor, settlementToday, settlementCities, SettlementNotFound, SETTLEMENT_DISCLAIMER, type SettlementReport, type CityListing } from "./settlement.js";
@@ -220,8 +221,10 @@ function acceptsFor(payTo: string, amount: string) {
 // (primary), then the Celo options, when BASE_PAYMENTS is on. Flag off:
 // exactly the Celo accepts as before. payTo on Base is pinned in config,
 // never taken from the request.
-function acceptsWithBase(payTo: string, amount: string, basePayments: boolean) {
-  const celo = acceptsFor(payTo, amount);
+// Arc (src/arc.ts, off unless ARC_PAYMENTS is set) is added last, so the
+// existing options keep their order and the default stays Base.
+function acceptsWithBase(payTo: string, amount: string, basePayments: boolean, arc?: ArcConfig | null) {
+  const celo = [...acceptsFor(payTo, amount), ...(arc ? [arcAccept(arc, amount)] : [])];
   if (!basePayments) return celo;
   return [
     {
@@ -234,41 +237,42 @@ function acceptsWithBase(payTo: string, amount: string, basePayments: boolean) {
   ];
 }
 
-export function buildRoutes(payTo: string = SELLER_PAY_TO, basePayments: boolean = basePaymentsEnabled()) {
+export function buildRoutes(payTo: string = SELLER_PAY_TO, basePayments: boolean = basePaymentsEnabled(), arc?: ArcConfig | null) {
   const BUILDER_CODE_EXTENSION = builderCodeExtension(basePayments);
+  const arcTags = arc ? ["arc", "usdc"] : [];
   return {
     "GET /briefing": {
-      accepts: acceptsWithBase(payTo, BRIEFING_PRICE, basePayments),
+      accepts: acceptsWithBase(payTo, BRIEFING_PRICE, basePayments, arc),
       description: BRIEFING_DESCRIPTION,
       mimeType: "application/json",
       ...SERVICE_META,
-      tags: basePayments ? ["weather", "forecast", "base", "celo", "x402"] : ["weather", "forecast", "celo", "x402"],
+      tags: (basePayments ? ["weather", "forecast", "base", "celo", "x402"] : ["weather", "forecast", "celo", "x402"]).concat(arcTags),
       extensions: { ...BRIEFING_DISCOVERY, ...BUILDER_CODE_EXTENSION },
     },
     "GET /market-brief": {
-      accepts: acceptsWithBase(payTo, MARKET_BRIEF_PRICE, basePayments),
+      accepts: acceptsWithBase(payTo, MARKET_BRIEF_PRICE, basePayments, arc),
       description: MARKET_BRIEF_DESCRIPTION,
       mimeType: "application/json",
       ...SERVICE_META,
-      tags: basePayments ? ["weather", "polymarket", "metar", "base", "celo", "x402"] : ["weather", "polymarket", "metar", "celo", "x402"],
+      tags: (basePayments ? ["weather", "polymarket", "metar", "base", "celo", "x402"] : ["weather", "polymarket", "metar", "celo", "x402"]).concat(arcTags),
       extensions: { ...MARKET_BRIEF_DISCOVERY, ...BUILDER_CODE_EXTENSION },
     },
     // Order matters: the first matching pattern sets the price, so the fixed
     // path comes before the per-market pattern.
     "GET /signal/weather-markets": {
-      accepts: acceptsWithBase(payTo, SIGNAL_ALL_PRICE, basePayments),
+      accepts: acceptsWithBase(payTo, SIGNAL_ALL_PRICE, basePayments, arc),
       description: SIGNAL_ALL_DESCRIPTION,
       mimeType: "application/json",
       ...SERVICE_META,
-      tags: basePayments ? ["weather", "polymarket", "probability", "base", "celo", "x402"] : ["weather", "polymarket", "probability", "celo", "x402"],
+      tags: (basePayments ? ["weather", "polymarket", "probability", "base", "celo", "x402"] : ["weather", "polymarket", "probability", "celo", "x402"]).concat(arcTags),
       extensions: { ...SIGNAL_ALL_DISCOVERY, ...BUILDER_CODE_EXTENSION },
     },
     "GET /signal/:marketId": {
-      accepts: acceptsWithBase(payTo, SIGNAL_MARKET_PRICE, basePayments),
+      accepts: acceptsWithBase(payTo, SIGNAL_MARKET_PRICE, basePayments, arc),
       description: SIGNAL_MARKET_DESCRIPTION,
       mimeType: "application/json",
       ...SERVICE_META,
-      tags: basePayments ? ["weather", "polymarket", "probability", "base", "celo", "x402"] : ["weather", "polymarket", "probability", "celo", "x402"],
+      tags: (basePayments ? ["weather", "polymarket", "probability", "base", "celo", "x402"] : ["weather", "polymarket", "probability", "celo", "x402"]).concat(arcTags),
       extensions: { ...SIGNAL_MARKET_DISCOVERY, ...BUILDER_CODE_EXTENSION },
     },
   };
@@ -338,6 +342,10 @@ export interface AppOptions {
   // get_market_brief over MCP (src/mcp-paid.ts). Default MCP_FREE_DAILY_LIMIT
   // (env, default 50); 0 keeps them paid only. HTTP x402 routes are unaffected.
   mcpFreeDailyLimit?: number;
+  // Arc USDC payments (src/arc.ts, Circle grant M1). Off unless ARC_PAYMENTS
+  // is set; arcFacilitator is injectable for tests.
+  arc?: ArcConfig | null;
+  arcFacilitator?: FacilitatorClient | null;
 }
 
 // /.well-known/glama.json for the Glama connector claim, from GLAMA_CLAIM_TOKEN.
@@ -379,9 +387,12 @@ export function mcpUsageKey(body: any): string {
 const SETTLEMENT_KEYS: Record<string, string> = { "/settlement": "settlement", "/settlement/today": "settlement/today", "/settlement/cities": "settlement/cities", "/settlement/history": "settlement/history", "/settlement/alerts": "settlement/alerts" };
 export const settlementUsageKey = (path: string) => SETTLEMENT_KEYS[path.replace(/\/+$/, "")] ?? "settlement/other";
 
-export function createApp({ facilitator, basePayments = basePaymentsEnabled(), baseFacilitator, payTo = SELLER_PAY_TO, briefing = buildBriefing, marketBrief = (city: string) => buildMarketBrief(city), signals = (only?: { city: string; date: string }) => buildSignals({}, only), scoreboard = () => readScoreboard(), status, ledger, chain, commitEnabled = process.env.COMMIT_ONCHAIN === "true", readCommit = readOnchainCommit, verify = verifyDay, redeemed = new RedeemedStore(), now = Date.now, weather = (q) => buildWeather(q), settlement = (q) => settlementFor(q), settlementAll = () => settlementToday(), settlementCityList = () => settlementCities(), settlementHistory = createHistoryReader(), newMarkets = (q: NewMarketsQuery) => newMarketsList(q), usage = new UsageStats(), telegram, mcpFreeDailyLimit: mcpFreeDaily = MCP_FREE_DAILY_LIMIT }: AppOptions) {
+export function createApp({ facilitator, basePayments = basePaymentsEnabled(), baseFacilitator, payTo = SELLER_PAY_TO, briefing = buildBriefing, marketBrief = (city: string) => buildMarketBrief(city), signals = (only?: { city: string; date: string }) => buildSignals({}, only), scoreboard = () => readScoreboard(), status, ledger, chain, commitEnabled = process.env.COMMIT_ONCHAIN === "true", readCommit = readOnchainCommit, verify = verifyDay, redeemed = new RedeemedStore(), now = Date.now, weather = (q) => buildWeather(q), settlement = (q) => settlementFor(q), settlementAll = () => settlementToday(), settlementCityList = () => settlementCities(), settlementHistory = createHistoryReader(), newMarkets = (q: NewMarketsQuery) => newMarketsList(q), usage = new UsageStats(), telegram, mcpFreeDailyLimit: mcpFreeDaily = MCP_FREE_DAILY_LIMIT, arc = arcConfig(), arcFacilitator }: AppOptions) {
   const baseFac = basePayments ? (baseFacilitator ?? createBaseFacilitator()) : null;
   const baseOn = !!(basePayments && baseFac);
+  const arcFac = arc ? (arcFacilitator ?? createArcFacilitator(arc)) : null;
+  const arcOn = !!(arc && arcFac);
+  const arcNets = arcOn ? [arc!.network] : [];
   const server = new x402ResourceServer(baseOn ? routingFacilitator(facilitator, baseFac!) : facilitator);
   server.register("eip155:*", new ExactEvmScheme());
   server.registerExtension(bazaarResourceServerExtension);
@@ -395,7 +406,7 @@ export function createApp({ facilitator, basePayments = basePaymentsEnabled(), b
   app.get("/terms", (c) => c.html(termsHtml()));
   // Same network fields as GET /: `network` is the primary payment network
   // (Base when Base payments are on), `networks` lists every one accepted.
-  app.get("/health", (c) => c.json({ ok: true, service: "x402-weather-agent", network: baseOn ? BASE_NETWORK : NETWORK, networks: baseOn ? [BASE_NETWORK, NETWORK] : [NETWORK] }));
+  app.get("/health", (c) => c.json({ ok: true, service: "x402-weather-agent", network: baseOn ? BASE_NETWORK : NETWORK, networks: [...(baseOn ? [BASE_NETWORK, NETWORK] : [NETWORK]), ...arcNets], arc: arcPublicInfo(arcOn ? arc! : undefined) }));
   const image = (body: Buffer | null, type: string) => (c: any) =>
     body ? c.body(body, 200, { "content-type": type, "cache-control": "public, max-age=86400" }) : c.json({ error: "not found" }, 404);
   app.get("/logo.png", image(LOGO_PNG, "image/png"));
@@ -407,7 +418,8 @@ export function createApp({ facilitator, basePayments = basePaymentsEnabled(), b
   const info = () => ({
     service: "x402-weather-agent",
     network: baseOn ? BASE_NETWORK : NETWORK,
-    networks: baseOn ? [BASE_NETWORK, NETWORK] : [NETWORK],
+    networks: [...(baseOn ? [BASE_NETWORK, NETWORK] : [NETWORK]), ...arcNets],
+    arc: arcPublicInfo(arcOn ? arc! : undefined),
     price: baseOn ? "$0.01 USDC on Base, or USDC or USDT on Celo, per briefing" : IS_MAINNET ? "$0.01 USDC or USDT per briefing" : "$0.01 USDC per briefing",
     prices: {
       "/briefing": baseOn ? "$0.01 USDC on Base, or USDC or USDT on Celo" : IS_MAINNET ? "$0.01 USDC or USDT" : "$0.01 USDC",
@@ -584,8 +596,23 @@ export function createApp({ facilitator, basePayments = basePaymentsEnabled(), b
   });
   app.use("/stats", async (c, next) => (limited(c) ? c.json({ error: "rate limited, try again in a minute" }, 429) : next()));
   app.get("/stats", async (c) => {
-    const s: any = await usage.stats();
-    return c.json((telegram?.stats ? { ...s, telegram: telegram.stats() } : s) as any, 200, { "cache-control": "public, max-age=60" });
+    const [s, l]: [any, Ledger | null] = await Promise.all([usage.stats(), readLedger()]);
+    // v1.5.0: paid x402 sales and purchases from the public on-chain ledger
+    // next to the request counts, so one call answers "is anyone paying".
+    const sales = l
+      ? {
+          sales: l.totals.sales,
+          purchases: l.totals.purchases,
+          earnedUsd: l.totals.earned,
+          spentUsd: l.totals.spent,
+          byNetwork: Object.fromEntries(Object.entries(l.byNetwork ?? {}).map(([k, v]: [string, any]) => [k, { sales: v.sales, purchases: v.purchases, earnedUsd: v.earned, spentUsd: v.spent, stale: !!v.stale }])),
+          stale: l.stale,
+          ...(l.asOf ? { asOf: l.asOf } : {}),
+          source: "on-chain x402 settlements (EIP-3009), see /ledger",
+        }
+      : null;
+    const body = { ...s, ...(ledger ? { ledger: sales } : {}), ...(telegram?.stats ? { telegram: telegram.stats() } : {}) };
+    return c.json(body as any, 200, { "cache-control": "public, max-age=60" });
   });
   // Per-directory attribution only (src/attribution.ts): which listing sends
   // MCP handshakes, tool calls and visitors. Read-only, no IPs.
@@ -1055,7 +1082,46 @@ export function createApp({ facilitator, basePayments = basePaymentsEnabled(), b
 
   // Paid paths that list Base USDC first when Base payments are on.
   const BASE_PAID_PATHS = /^\/(briefing|market-brief|signal)(\/|$)/;
-  if (!baseOn) {
+  if (arcOn) {
+    // Arc on (src/arc.ts): each optional network (Base, Arc) is listed only
+    // while its facilitator answers getSupported with its kind, checked per
+    // network and cached 60s, so one facilitator being down never blocks the
+    // others. Celo is always listed. One middleware per combination, built
+    // lazily (building one initializes its routes against getSupported).
+    const PAID_PATHS = BASE_PAID_PATHS;
+    const checks = new Map<string, { at: number; ok: boolean }>();
+    const kindUp = async (fac: FacilitatorClient, network: string) => {
+      const hit = checks.get(network);
+      if (hit && Date.now() - hit.at < 60_000) return hit.ok;
+      let ok = false;
+      try {
+        const supported: any = await fac.getSupported();
+        ok = (supported.kinds ?? []).some((k: any) => k.scheme === "exact" && k.network === network);
+      } catch { ok = false; }
+      checks.set(network, { at: Date.now(), ok });
+      return ok;
+    };
+    const variants = new Map<string, ReturnType<typeof paymentMiddleware>>();
+    const variant = (useBase: boolean, useArc: boolean) => {
+      const key = `${useBase ? "b" : ""}${useArc ? "a" : ""}`;
+      let mw = variants.get(key);
+      if (!mw) {
+        const fac = useBase || useArc ? routingFacilitator(facilitator, useBase ? baseFac : null, useArc ? [{ network: arc!.network, client: arcFac! }] : []) : facilitator;
+        const srv = new x402ResourceServer(fac);
+        srv.register("eip155:*", new ExactEvmScheme());
+        srv.registerExtension(bazaarResourceServerExtension);
+        srv.registerExtension(builderCodeResourceServerExtension);
+        mw = paymentMiddleware(buildRoutes(payTo, useBase, useArc ? arc : null), srv);
+        variants.set(key, mw);
+      }
+      return mw;
+    };
+    app.use(async (c, next) => {
+      const paid = PAID_PATHS.test(c.req.path);
+      const [useBase, useArc] = paid ? await Promise.all([baseOn ? kindUp(baseFac!, BASE_NETWORK) : false, kindUp(arcFac!, arc!.network)]) : [false, false];
+      return variant(useBase, useArc)(c, next);
+    });
+  } else if (!baseOn) {
     app.use(paymentMiddleware(buildRoutes(payTo, false), server));
   } else {
     // Base is advertised only while CDP actually answers getSupported

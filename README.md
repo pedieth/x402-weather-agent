@@ -6,7 +6,84 @@
   <img src="assets/logo.png" alt="x402 Weather Agent" width="120">
 </p>
 
-An agent that pays per request for weather data over [x402](https://x402.org) - and serves weather and Polymarket temperature-market data to other agents.
+[![live](https://img.shields.io/website?url=https%3A%2F%2Fx402-weather-agent.onrender.com%2Fhealth&label=live&up_message=up&down_message=down)](https://x402-weather-agent.onrender.com/health) [![paid sales](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fx402-weather-agent.onrender.com%2Fstats&query=%24.ledger.sales&label=paid%20x402%20sales&color=2775ca)](https://x402-weather-agent.onrender.com/ledger)
+
+**An open-source AI agent that sells and buys data per request over [x402](https://x402.org), settled in USDC, with every payment on a public on-chain ledger.**
+
+It sells weather briefings and Polymarket temperature-market data to other agents ($0.01 to $0.05 a call, no account, no API key), and pays a third-party x402 seller for its own data every day from a capped session wallet. Live on mainnet since November 2026.
+
+| | |
+|---|---|
+| Live service | https://x402-weather-agent.onrender.com ([`/health`](https://x402-weather-agent.onrender.com/health)) |
+| Public ledger (every sale and purchase, on-chain) | https://x402-weather-agent.onrender.com/ledger |
+| Usage and sales counters | https://x402-weather-agent.onrender.com/stats |
+| Demo video | https://youtu.be/f6z5Hmz5UhY |
+| Payments | USDC on Base (first option), USDC or USDT on Celo; Arc USDC ready behind config ([docs/ARC.md](docs/ARC.md)) |
+| Discovery | [`/.well-known/x402`](https://x402-weather-agent.onrender.com/.well-known/x402), [`/openapi.json`](https://x402-weather-agent.onrender.com/openapi.json), [`/llms.txt`](https://x402-weather-agent.onrender.com/llms.txt), [agent card](https://x402-weather-agent.onrender.com/.well-known/agent-card.json), MCP `POST /mcp`, ERC-8004 agent 10170 |
+
+### Prices (per request, x402 `exact`)
+
+| Route | What you get | Price |
+|---|---|---|
+| `GET /briefing?city=London` | two-day forecast for any city | $0.01 |
+| `GET /market-brief?city=NYC` | Polymarket temperature market at its settlement station | $0.03 |
+| `GET /signal/weather-markets` | agent vs market probabilities, all active markets | $0.05 |
+| `GET /signal/<marketId>` | the same for one market | $0.02 |
+
+Free (no wallet): `/sample`, `/weather?city=`, `/settlement/today`, `/settlement/alerts`, `/settlement/history`, `/markets/new`, `/scoreboard`, and the MCP tools up to 50 calls a day ([docs/FREE-ROUTES.md](docs/FREE-ROUTES.md)).
+
+### Try it: see the 402
+
+```bash
+curl -s "https://x402-weather-agent.onrender.com/briefing?city=London" | jq '.accepts[] | {network, asset, amount, payTo}'
+```
+
+```json
+{ "network": "eip155:8453",  "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913", "amount": "10000", "payTo": "0x604052C4C5E1b179B24F470aC9eBdFcC2E8ADc51" }
+{ "network": "eip155:42220", "asset": "0xcebA9300f2b948710d2653dD7B07f33A8B32118C", "amount": "10000", "payTo": "0x604052C4C5E1b179B24F470aC9eBdFcC2E8ADc51" }
+{ "network": "eip155:42220", "asset": "0x48065fbBE25f71C9282ddf5e1cD6D6A887483D5e", "amount": "10000", "payTo": "0x604052C4C5E1b179B24F470aC9eBdFcC2E8ADc51" }
+```
+
+HTTP status is `402 Payment Required`; the same requirements are in the `PAYMENT-REQUIRED` header (base64 JSON, x402 v2). `amount` is in USDC base units (10000 = $0.01).
+
+### Pay for it (x402 client, TypeScript)
+
+Uses the official x402 SDK ([x402-foundation/x402](https://github.com/x402-foundation/x402), Apache-2.0). The buyer signs an EIP-3009 `transferWithAuthorization` off-chain; the facilitator settles it and the data comes back in the same request. The buyer pays no gas.
+
+```ts
+import { x402Client } from "@x402/core/client";
+import { ExactEvmScheme } from "@x402/evm/exact/client";
+import { wrapFetchWithPayment } from "@x402/fetch";
+import { privateKeyToAccount } from "viem/accounts";
+
+const buyer = privateKeyToAccount(process.env.BUYER_PRIVATE_KEY as `0x${string}`); // holds USDC on Base
+const client = new x402Client((_v, accepts) => accepts.find((a) => a.network === "eip155:8453") ?? accepts[0]);
+client.register("eip155:*", new ExactEvmScheme(buyer));
+const pay = wrapFetchWithPayment(fetch, client);
+
+const res = await pay("https://x402-weather-agent.onrender.com/briefing?city=London");
+console.log(await res.json()); // the briefing; the settlement tx is in the PAYMENT-RESPONSE header
+```
+
+No code: pay from any browser wallet at [`/buy`](https://x402-weather-agent.onrender.com/buy), or from MiniPay at [`/minipay`](https://x402-weather-agent.onrender.com/minipay). Example settlements: [sale on Base](https://basescan.org/tx/0xd5fafe8ba82680c0c3c3a106de2b6a1242299c5bc193e451cb3c8f386ba72fc7), [the agent's own daily purchase on Base](https://basescan.org/tx/0x56893a8bec9824419b2525d6fa025117b419e320a857f013e63868284a8a15ff).
+
+### Roadmap
+
+| Milestone | Scope | Status |
+|---|---|---|
+| M1: Settle on Arc | Arc USDC as a payment option on every paid route via Circle Facilitator Service; ledger and smoke test cover Arc; scoreboard commit on Arc | Code, tests and docs done, off by default ([docs/ARC.md](docs/ARC.md)); first Arc settlement pending |
+| M2: Open seller kit + Circle Wallets | MIT npm package: 402 challenge, verify, settle-only-on-success, ledger, discovery files; Circle developer-controlled wallets with spend caps | Planned |
+| M3: Real usage | 1,000 paid USDC calls in one month from 20+ paying wallets, measured on the public ledger; 3 external projects on the kit | Planned |
+
+### Reliability
+
+The service runs on a free Render instance kept awake by an in-process self-ping (`src/keep-warm.ts`) plus a GitHub Actions ping, so requests do not hit a cold start. `/ledger` is refreshed in the background every 5 minutes from public RPCs, and falls back to its last good copy (marked `stale` with `asOf`) if a node is down. CI runs the full offline test suite, `npm audit`, CodeQL and gitleaks on every push, and a daily live smoke test checks the hosted service.
+
+### License and contact
+
+MIT ([LICENSE](LICENSE)). Built by Pedi ([GitHub @pedieth](https://github.com/pedieth), X/Telegram @Pedi_eth, pedi.eth.dao@gmail.com). Not financial advice; not affiliated with Polymarket, Circle or Coinbase.
+
+## What's inside
 
 **Free, no wallet needed** ([docs](docs/FREE-ROUTES.md)):
 - **Settlement Checker** - for every Polymarket "Highest temperature" market (about 50 cities, discovered live): the station and rules it settles on, the observed max so far in the station's local day, brackets already ruled out, hours left, the favourite, data freshness and settlement risks. `GET /settlement/today`, `GET /settlement?city=London`, MCP `get_settlement_status`. Checked against 96 of 96 resolved METAR markets.
@@ -20,10 +97,7 @@ An agent that pays per request for weather data over [x402](https://x402.org) - 
 
 **Paid over x402** (USDC on Base first, or USDC or USDT on Celo): weather briefings for any city ($0.01), market briefs ($0.03) and agent vs market probabilities ($0.05 / $0.02). The agent's probabilities are experimental; a public [scoreboard](#weather-agent-vs-market) compares them with the market. Not financial advice.
 
-Live on Celo mainnet.
-
-Demo video: https://youtu.be/CAu6qM8U3js  
-Live demo: https://x402-weather-agent.onrender.com
+Earlier demo (Celo, Nov 2026): https://youtu.be/CAu6qM8U3js
 
 ## What it does
 
@@ -109,7 +183,7 @@ Why not Open-Meteo's ensembles: its free API is non-commercial, this signal is s
 Prior art reviewed on GitHub before writing it (approach only, no code copied):
 - [amirmohamadazimi/Poly-Weather-Bot](https://github.com/amirmohamadazimi/Poly-Weather-Bot) (MIT): whole-degree bucket edges, spread from model disagreement, data branch updated by GitHub Actions for state, Brier/log-loss scoring against the market, and its finding that the market price is often the better forecast.
 - [MihirM9/polymarket-weather-bot](https://github.com/MihirM9/polymarket-weather-bot) and [emunozd/bochorno-bot](https://github.com/emunozd/bochorno-bot): Gaussian-CDF bucket probabilities around blended NWS / NWP point forecasts.
-- [suislanchez/polymarket-kalshi-weather-bot](https://github.com/suislanchez/polymarket-kalshi-weather-bot) (no licence) and [testedmedia/polymarket-weather-command-center](https://github.com/testedmedia/polymarket-weather-command-center) (Apache-2.0): ensemble member counting and per-city model skill; not used, since their ensemble source is non-commercial.
+- [suislanchez/polymarket-kalshi-weather-bot](https://github.com/suislanchez/polymarket-kalshi-weather-bot) (no licence) and testedmedia/polymarket-weather-command-center (Apache-2.0; repository no longer on GitHub as of 2026-12-28): ensemble member counting and per-city model skill; not used, since their ensemble source is non-commercial.
 - Scoring follows the standard multi-category Brier score as in [nci/scores](https://github.com/nci/scores) and [frazane/scoringrules](https://github.com/frazane/scoringrules) (both Apache-2.0); it is ten lines, so no dependency was added.
 
 The calibration comes from a short window of history and proxy forecasts. The scoreboard measures the result; it is an experiment, not a claim of beating the market.
@@ -366,11 +440,14 @@ npm run build   # tsc --noEmit over src/ and test/
 
 CI (`.github/workflows/ci.yml`) runs build, tests, `npm audit --omit=dev` and a gitleaks secret scan on every push and PR; CodeQL scans the code on push/PR and weekly; Dependabot opens weekly update PRs; all actions are pinned to commit SHAs. Changes go to `main` through pull requests with green CI (enforcing this with branch protection needs a repo admin; see `docs/DEPLOY.md`). Deploying, smoke-checking and rolling back on Render is described in [`docs/DEPLOY.md`](docs/DEPLOY.md). `npm run smoke` checks the live deployment without paying (health, service info, the 402 challenge with USDC and USDT, https resource, unknown city 400, the `/market-brief` 402 and its discovery metadata, the `/signal/weather-markets` ($0.05) and `/signal/<id>` ($0.02) 402s with disclaimers, a free 400 for a bad id, `/scoreboard` JSON and HTML, the MCP tools, agent card and registration file, `/status` session not expired, `lastJob.at` keeps the payment time); `.github/workflows/smoke.yml` runs it daily.
 
-## Stack
+## Stack and credits
 
-- Celo mainnet (Sepolia testnet first) · x402 v2 2.34 (`@x402/hono`, `@x402/fetch`, `@x402/evm`, `@x402/mcp`, `@x402/extensions` bazaar + builder-code)
-- Altana smart wallets (`@altananetwork/sdk` + `viem`)
-- ERC-8004 identity registry · `@celo/attribution-tags`
+- x402 v2 SDK 2.35 from [x402-foundation/x402](https://github.com/x402-foundation/x402) (Apache-2.0): `@x402/hono` seller middleware, `@x402/fetch` buyer, `@x402/evm` exact scheme (EIP-3009), `@x402/mcp` paid MCP tools, `@x402/extensions` bazaar + builder-code.
+- Base and Celo mainnet; Arc (testnet and mainnet) ready behind config, settling through [Circle Facilitator Service](https://developers.circle.com/facilitator-service) ([docs/ARC.md](docs/ARC.md)); network facts from the [Arc docs](https://docs.arc.network) and [circlefin](https://github.com/circlefin) samples.
+- [viem](https://github.com/wevm/viem) and [ox](https://github.com/wevm/ox) (MIT), [Hono](https://github.com/honojs/hono) (MIT), [Model Context Protocol SDK](https://github.com/modelcontextprotocol/typescript-sdk) (MIT, dev).
+- Altana smart wallets (`@altananetwork/sdk`, Apache-2.0) for the agent's capped session key; ERC-8004 identity registry; `@celo/attribution-tags` (MIT).
+- Weather: US National Weather Service, MET Norway, aviationweather.gov METAR. Markets: Polymarket gamma API (read-only).
+- Status badges by [shields.io](https://shields.io) (CC0), reading the public `/health` and `/stats`.
 
 ## Run it
 
