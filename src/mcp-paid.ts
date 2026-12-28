@@ -54,7 +54,7 @@ export function paidMcpTools(freeLimit: number = MCP_FREE_DAILY_LIMIT) {
   {
     name: "get_weather_briefing",
     description: free
-      ? `${freeNote(freeLimit)} Two-day weather briefing for any city worldwide: current temperature, today's and tomorrow's high and low, chance of rain or expected rain. Paid HTTP route still available: GET /briefing ($0.01 USDC or USDT via x402). Beyond the free calls: $0.01 per call over x402, charged only if the briefing is delivered.`
+      ? `${freeNote(freeLimit)} Two-day weather briefing for any city worldwide: current temperature, today's and tomorrow's high and low, chance of rain or expected rain. Same fields as the free get_weather tool, which is the default; use this one when get_weather answers rate limited. Paid HTTP route still available: GET /briefing ($0.01 USDC or USDT via x402). Beyond the free calls: $0.01 per call over x402, charged only if the briefing is delivered.`
       : PAID_TOOL_DESCRIPTIONS.get_weather_briefing,
     title: free ? "Two-day weather briefing (free via MCP)" : "Paid two-day weather briefing (x402, $0.01)",
     annotations: { title: free ? "Two-day weather briefing (free via MCP)" : "Paid two-day weather briefing (x402, $0.01)", readOnlyHint: true, destructiveHint: false, idempotentHint: false, openWorldHint: true },
@@ -68,7 +68,7 @@ export function paidMcpTools(freeLimit: number = MCP_FREE_DAILY_LIMIT) {
   {
     name: "get_market_brief",
     description: free
-      ? `${freeNote(freeLimit)} Polymarket daily highest-temperature brief for one city, at the station the market settles on: observed high so far today from METAR, forecast high, the brackets with current prices, and which bracket each falls in. Paid HTTP route still available: GET /market-brief ($0.03 via x402). Not financial advice. Cities: ${MARKET_CITIES.join(", ")}.`
+      ? `${freeNote(freeLimit)} Polymarket daily highest-temperature brief for one city, at the station the market settles on: observed high so far today from METAR, forecast high, the brackets with current prices, and which bracket each falls in. Adds the forecast and prices to get_settlement_status, which gives settlement facts only. Paid HTTP route still available: GET /market-brief ($0.03 via x402). Not financial advice. Cities: ${MARKET_CITIES.join(", ")}.`
       : PAID_TOOL_DESCRIPTIONS.get_market_brief,
     title: free ? "Polymarket temperature market brief (free via MCP)" : "Paid Polymarket temperature market brief (x402, $0.03)",
     annotations: { title: free ? "Polymarket temperature market brief (free via MCP)" : "Paid Polymarket temperature market brief (x402, $0.03)", readOnlyHint: true, destructiveHint: false, idempotentHint: false, openWorldHint: true },

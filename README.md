@@ -233,6 +233,8 @@ const result = await paid.callTool("get_market_brief", { city: "NYC" });
 
 The hosted endpoint needs no install, no key and no wallet for its free tools: `https://x402-weather-agent.onrender.com/mcp` (Streamable HTTP). The free Render instance can take up to a minute to wake on the first call.
 
+One click: [Add to Cursor](https://cursor.com/install-mcp?name=x402-weather&config=eyJ1cmwiOiJodHRwczovL3g0MDItd2VhdGhlci1hZ2VudC5vbnJlbmRlci5jb20vbWNwP3JlZj1jdXJzb3IifQ%3D%3D) · [Add to VS Code](https://insiders.vscode.dev/redirect/mcp/install?name=x402-weather&config=%7B%22type%22%3A%22http%22%2C%22url%22%3A%22https%3A//x402-weather-agent.onrender.com/mcp%3Fref%3Dvscode%22%7D) · [MCP server card](https://x402-weather-agent.onrender.com/.well-known/mcp/server-card.json)
+
 Claude Code:
 
 ```bash

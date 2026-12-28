@@ -191,6 +191,11 @@ export function llmsTxt(origin: string, basePayments = false, telegram?: Telegra
       ? `> Weather and Polymarket temperature-market data for agents. Free: settlement checker for every Polymarket highest-temperature market and two-day weather for any city. Paid per request over x402, ${PAY_BASE}: briefings $0.01, market briefs $0.03, agent vs market probabilities $0.05/$0.02.`
       : "> Weather and Polymarket temperature-market data for agents. Free: settlement checker for every Polymarket highest-temperature market and two-day weather for any city. Paid per request over x402 on Celo for $0.01 USDC or USDT and up.",
     "",
+    "## Quick start",
+    `- MCP, no key and no wallet: \`claude mcp add --transport http x402-weather ${origin}/mcp?ref=llms\`, or give any MCP client the URL ${origin}/mcp?ref=llms (Streamable HTTP). Server card: ${origin}/.well-known/mcp/server-card.json.`,
+    `- Try it free over HTTP: \`curl "${origin}/settlement?city=London"\` (settlement facts) and \`curl "${origin}/weather?city=Lagos"\` (any-city weather). Paid shape preview: ${origin}/sample.`,
+    `- Pay per call: \`curl -i "${origin}/briefing?city=NYC"\` answers 402 with the x402 v2 terms (also base64 in the PAYMENT-REQUIRED header). Any x402 client pays and retries in one step, e.g. @x402/fetch wrapFetchWithPayment; the buyer signs an EIP-3009 authorization and pays no gas. Code: https://github.com/pedieth/x402-weather-agent#pay-for-it-x402-client-typescript . No code: ${origin}/buy (any browser wallet).`,
+    "",
     "## Free (no payment, 30 requests a minute per client)",
     `- [Settlement checker, all markets today](${origin}/settlement/today): for every Polymarket "Highest temperature in <city>" market whose local day is today (about 50 cities): settlement station and rules (unit, rounding), observed max so far and when, hours left in the local day, brackets already ruled out ("dead"), the market's favourite, last observation time, data freshness, and settlement risks.`,
     `- [Settlement checker, one market](${origin}/settlement?city=London): ?city=<name or station id>&date=YYYY-MM-DD (default: the station's local today), or ?market=<event slug>.`,
@@ -216,13 +221,37 @@ export function llmsTxt(origin: string, basePayments = false, telegram?: Telegra
     `- MCP endpoint: POST ${origin}/mcp (JSON-RPC). Free tools: get_settlement_status, get_settlement_alerts, get_settlement_history, list_temperature_markets, get_new_markets, get_weather, list_cities, sample_briefing, payment_info (also under their original names list-cities, sample-briefing, payment-info). ${mcpFreeLimit > 0 ? `Free via MCP, up to ${mcpFreeLimit} calls a day per client, then x402` : "Paid tools"}: get_weather_briefing $0.01, get_market_brief $0.03.`,
     `- [ERC-8004 registration](${origin}${REGISTRATION_PATH}): agent 10170 on Celo.`,
     `- [Agent status](${origin}/status): wallet balances${basePayments ? " on Celo and Base" : ""}, ERC-8004 identity, session limits, daily job.`,
-    `- [x402 discovery manifest](${origin}/.well-known/x402), [agent card](${origin}/.well-known/agent-card.json), [agent.json](${origin}/.well-known/agent.json), [OpenAPI](${origin}/openapi.json).`,
+    `- [x402 discovery manifest](${origin}/.well-known/x402), [agent card](${origin}/.well-known/agent-card.json), [agent.json](${origin}/.well-known/agent.json), [OpenAPI](${origin}/openapi.json), [MCP server card](${origin}/.well-known/mcp/server-card.json).`,
     "- Data: Polymarket gamma API, aviationweather.gov METAR, Iowa Environmental Mesonet (fallback), Hong Kong Observatory open data, MET Norway (CC BY 4.0), US National Weather Service, GeoNames (CC BY 4.0).",
     "",
     "## Source",
     "- [GitHub](https://github.com/pedieth/x402-weather-agent)",
     "",
   ].join("\n");
+}
+
+// MCP server card (draft SEP-1649, /.well-known/mcp/server-card.json): lets
+// crawlers and clients learn the endpoint, transport and tools without an MCP
+// handshake. Static, public, no secrets.
+export function mcpServerCard(origin: string, paidTools: readonly { name: string; description: string }[] = [], mcpFreeLimit: number = MCP_FREE_DAILY_LIMIT) {
+  const free = MCP_TOOLS.filter((t) => !t.name.includes("-")).map((t: any) => ({ name: t.name, title: t.title, description: t.description, inputSchema: t.inputSchema }));
+  return {
+    $schema: "https://static.modelcontextprotocol.io/schemas/mcp-server-card/v1.json",
+    version: "1.0",
+    protocolVersion: "2025-06-18",
+    serverInfo: { name: "io.github.pedieth/x402-weather-agent", title: "x402 Weather Agent", version: "1.5.0" },
+    description: "Polymarket highest-temperature settlement facts and any-city weather for agents. Free tools need no key and no wallet; briefings are free over MCP up to a daily limit, then paid per call over x402.",
+    iconUrl: `${origin}/logo.png`,
+    documentationUrl: `${origin}/llms.txt`,
+    websiteUrl: origin,
+    repository: { url: "https://github.com/pedieth/x402-weather-agent", source: "github" },
+    transport: { type: "streamable-http", endpoint: `${origin}/mcp` },
+    remotes: [{ type: "streamable-http", url: `${origin}/mcp` }],
+    authentication: { required: false, schemes: [] },
+    capabilities: { tools: { listChanged: false }, resources: {} },
+    payments: { protocol: "x402", version: 2, freeCallsPerDay: mcpFreeLimit, manifest: `${origin}/.well-known/x402` },
+    tools: [...free, ...paidTools.map((t) => ({ name: t.name, description: t.description }))],
+  };
 }
 
 // JSON schemas shared by the OpenAPI document and the MCP tool descriptions.
@@ -589,7 +618,7 @@ export const MCP_TOOLS = [
   {
     name: "get_settlement_status",
     description:
-      "Free. Settlement facts for Polymarket 'Highest temperature in <city>' markets: the station and rules a market settles on, the highest qualifying observation so far in the station's local day and when, hours left, brackets already ruled out, the market's favourite, data freshness and settlement risks. Give a city (or station id) and optionally a date (YYYY-MM-DD, default the station's local today); give no city to get every market whose local day is today. Not financial advice.",
+      "Free. Settlement facts for Polymarket 'Highest temperature in <city>' markets: the station and rules a market settles on, the highest qualifying observation so far in the station's local day and when, hours left, brackets already ruled out, the market's favourite, data freshness and settlement risks. Give a city (or station id) and optionally a date (YYYY-MM-DD, default the station's local today); give no city to get every market whose local day is today. Settlement facts only, no prices or forecast: for the forecast high and live bracket prices in one of the 14 big cities, use get_market_brief. Not financial advice.",
     inputSchema: {
       type: "object",
       properties: {
@@ -641,7 +670,7 @@ export const MCP_TOOLS = [
   },
   {
     name: "get_weather",
-    description: "Free. Two-day weather for any city name or lat/lon worldwide: current temperature, today's and tomorrow's high and low, rain chance or expected rain. MET Norway, with the US National Weather Service first for US places. Free and rate limited per client; use this by default. get_weather_briefing is the paid version of the same data for agents that pay per call.",
+    description: "Free. Two-day weather for any city name or lat/lon worldwide: current temperature, today's and tomorrow's high and low, rain chance or expected rain. MET Norway, with the US National Weather Service first for US places. Free and rate limited per client; use this by default. get_weather_briefing returns the same fields; use it only when this tool answers rate limited or you want a metered call.",
     inputSchema: {
       type: "object",
       properties: {
@@ -761,8 +790,8 @@ export async function handleMcp(body: any, origin: string, payTo: string, briefi
         capabilities: { tools: {}, resources: {} },
         serverInfo: { name: "x402-weather-agent", version: "1.5.0" },
         instructions: paid?.freeDailyLimit
-          ? `Free tools: get_settlement_status (Polymarket temperature settlement facts), get_settlement_alerts (what changed since a time), get_settlement_history (resolved markets archive), list_temperature_markets, get_new_markets (markets opened this week), get_weather (any city). Free via MCP, up to ${paid.freeDailyLimit} calls a day per client: get_weather_briefing, get_market_brief (x402 payment after that; the paid HTTP x402 routes /briefing and /market-brief are unchanged). Not financial advice.`
-          : "Free tools: get_settlement_status (Polymarket temperature settlement facts), get_settlement_alerts (what changed since a time), get_settlement_history (resolved markets archive), list_temperature_markets, get_new_markets (markets opened this week), get_weather (any city). Paid x402 tools: get_weather_briefing, get_market_brief. Not financial advice.",
+          ? `Start here: list_temperature_markets (cities with an open market), then get_settlement_status with a city; get_weather for any city's forecast. Free tools: get_settlement_status (Polymarket temperature settlement facts), get_settlement_alerts (what changed since a time), get_settlement_history (resolved markets archive), list_temperature_markets, get_new_markets (markets opened this week), get_weather (any city). Free via MCP, up to ${paid.freeDailyLimit} calls a day per client: get_weather_briefing, get_market_brief (x402 payment after that; the paid HTTP x402 routes /briefing and /market-brief are unchanged). Not financial advice.`
+          : "Start here: list_temperature_markets (cities with an open market), then get_settlement_status with a city; get_weather for any city's forecast. Free tools: get_settlement_status (Polymarket temperature settlement facts), get_settlement_alerts (what changed since a time), get_settlement_history (resolved markets archive), list_temperature_markets, get_new_markets (markets opened this week), get_weather (any city). Paid x402 tools: get_weather_briefing, get_market_brief. Not financial advice.",
       });
     case "ping":
       return reply({});
