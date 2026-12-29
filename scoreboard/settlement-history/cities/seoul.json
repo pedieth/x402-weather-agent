@@ -2,9 +2,35 @@
  "city": "Seoul (Incheon)",
  "slug": "seoul",
  "station": "RKSI",
- "updatedAt": "2026-12-28T16:15:24.034Z",
- "count": 19,
+ "updatedAt": "2026-12-29T20:56:55.153Z",
+ "count": 20,
  "markets": [
+  {
+   "marketId": "highest-temperature-in-seoul-on-december-29-2026",
+   "city": "Seoul (Incheon)",
+   "citySlug": "seoul",
+   "date": "2026-12-29",
+   "url": "https://polymarket.com/event/highest-temperature-in-seoul-on-december-29-2026",
+   "settlementType": "metar",
+   "station": "RKSI",
+   "unit": "C",
+   "resolutionSource": "https://aviationweather.gov/api/data/metar?ids=RKSI&format=raw&date=2026-12-29T18:00:00Z&hours=30",
+   "winner": "4°C",
+   "resolution": "resolved",
+   "archivedAt": "2026-12-29T20:56:55.153Z",
+   "observed": {
+    "maxCelsius": 4,
+    "maxMarketValue": 4,
+    "maxAt": "2026-12-29T06:00:00.000Z",
+    "maxAtLocal": "2026-12-29T15:00",
+    "precision": "whole °C (body)",
+    "reportsCounted": 48,
+    "source": "aviationweather.gov METAR for RKSI (routine reports, SPECI excluded)"
+   },
+   "observedBracket": "4°C",
+   "agreesWithWinner": true,
+   "risks": []
+  },
   {
    "marketId": "highest-temperature-in-seoul-on-december-28-2026",
    "city": "Seoul (Incheon)",
