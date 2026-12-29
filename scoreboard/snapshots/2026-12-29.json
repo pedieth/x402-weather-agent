@@ -1,0 +1,1148 @@
+{
+ "version": 1,
+ "day": "2026-12-29",
+ "takenAt": "2026-12-29T14:52:56.410Z",
+ "timeSource": "server",
+ "model": "station-blend-gauss-v2",
+ "markets": [
+  {
+   "marketId": "highest-temperature-in-nyc-on-december-30-2026",
+   "city": "NYC",
+   "date": "2026-12-30",
+   "unit": "F",
+   "closesAt": "2026-12-31T05:00:00.000Z",
+   "leadHours": 38.1,
+   "observedHigh": null,
+   "forecastSources": {
+    "MET Norway": 40.6,
+    "NWS": 42
+   },
+   "outcomes": [
+    {
+     "label": "33°F or below",
+     "agent": 0.001,
+     "market": 0.0015,
+     "yesPrice": 0.0015
+    },
+    {
+     "label": "34°F to 35°F",
+     "agent": 0.001,
+     "market": 0.0005,
+     "yesPrice": 0.0005
+    },
+    {
+     "label": "36°F to 37°F",
+     "agent": 0.0105,
+     "market": 0.0005,
+     "yesPrice": 0.0005
+    },
+    {
+     "label": "38°F to 39°F",
+     "agent": 0.0873,
+     "market": 0.0005,
+     "yesPrice": 0.0005
+    },
+    {
+     "label": "40°F to 41°F",
+     "agent": 0.2866,
+     "market": 0.0167,
+     "yesPrice": 0.017
+    },
+    {
+     "label": "42°F to 43°F",
+     "agent": 0.374,
+     "market": 0.314,
+     "yesPrice": 0.32
+    },
+    {
+     "label": "44°F to 45°F",
+     "agent": 0.1943,
+     "market": 0.6133,
+     "yesPrice": 0.625
+    },
+    {
+     "label": "46°F to 47°F",
+     "agent": 0.04,
+     "market": 0.0515,
+     "yesPrice": 0.0525
+    },
+    {
+     "label": "48°F to 49°F",
+     "agent": 0.0032,
+     "market": 0.0005,
+     "yesPrice": 0.0005
+    },
+    {
+     "label": "50°F to 51°F",
+     "agent": 0.001,
+     "market": 0.0005,
+     "yesPrice": 0.0005
+    },
+    {
+     "label": "52°F or higher",
+     "agent": 0.001,
+     "market": 0.0005,
+     "yesPrice": 0.0005
+    }
+   ]
+  },
+  {
+   "marketId": "highest-temperature-in-chicago-on-december-30-2026",
+   "city": "Chicago",
+   "date": "2026-12-30",
+   "unit": "F",
+   "closesAt": "2026-12-31T06:00:00.000Z",
+   "leadHours": 39.1,
+   "observedHigh": null,
+   "forecastSources": {
+    "MET Norway": 40.6,
+    "NWS": 44
+   },
+   "outcomes": [
+    {
+     "label": "35°F or below",
+     "agent": 0.001,
+     "market": 0.0034,
+     "yesPrice": 0.0035
+    },
+    {
+     "label": "36°F to 37°F",
+     "agent": 0.0049,
+     "market": 0.0054,
+     "yesPrice": 0.0055
+    },
+    {
+     "label": "38°F to 39°F",
+     "agent": 0.0385,
+     "market": 0.0162,
+     "yesPrice": 0.0165
+    },
+    {
+     "label": "40°F to 41°F",
+     "agent": 0.156,
+     "market": 0.1176,
+     "yesPrice": 0.12
+    },
+    {
+     "label": "42°F to 43°F",
+     "agent": 0.3196,
+     "market": 0.441,
+     "yesPrice": 0.45
+    },
+    {
+     "label": "44°F to 45°F",
+     "agent": 0.3131,
+     "market": 0.3381,
+     "yesPrice": 0.345
+    },
+    {
+     "label": "46°F to 47°F",
+     "agent": 0.1373,
+     "market": 0.0637,
+     "yesPrice": 0.065
+    },
+    {
+     "label": "48°F to 49°F",
+     "agent": 0.0257,
+     "market": 0.0073,
+     "yesPrice": 0.0075
+    },
+    {
+     "label": "50°F to 51°F",
+     "agent": 0.002,
+     "market": 0.0049,
+     "yesPrice": 0.005
+    },
+    {
+     "label": "52°F to 53°F",
+     "agent": 0.001,
+     "market": 0.002,
+     "yesPrice": 0.002
+    },
+    {
+     "label": "54°F or higher",
+     "agent": 0.001,
+     "market": 0.0005,
+     "yesPrice": 0.0005
+    }
+   ]
+  },
+  {
+   "marketId": "highest-temperature-in-miami-on-december-30-2026",
+   "city": "Miami",
+   "date": "2026-12-30",
+   "unit": "F",
+   "closesAt": "2026-12-31T05:00:00.000Z",
+   "leadHours": 38.1,
+   "observedHigh": null,
+   "forecastSources": {
+    "MET Norway": 68.7,
+    "NWS": 69
+   },
+   "outcomes": [
+    {
+     "label": "61°F or below",
+     "agent": 0.001,
+     "market": 0.0044,
+     "yesPrice": 0.0045
+    },
+    {
+     "label": "62°F to 63°F",
+     "agent": 0.001,
+     "market": 0.1021,
+     "yesPrice": 0.105
+    },
+    {
+     "label": "64°F to 65°F",
+     "agent": 0.0077,
+     "market": 0.1993,
+     "yesPrice": 0.205
+    },
+    {
+     "label": "66°F to 67°F",
+     "agent": 0.0937,
+     "market": 0.2431,
+     "yesPrice": 0.25
+    },
+    {
+     "label": "68°F to 69°F",
+     "agent": 0.3149,
+     "market": 0.2625,
+     "yesPrice": 0.27
+    },
+    {
+     "label": "70°F to 71°F",
+     "agent": 0.3596,
+     "market": 0.1264,
+     "yesPrice": 0.13
+    },
+    {
+     "label": "72°F to 73°F",
+     "agent": 0.1781,
+     "market": 0.0486,
+     "yesPrice": 0.05
+    },
+    {
+     "label": "74°F to 75°F",
+     "agent": 0.0389,
+     "market": 0.0078,
+     "yesPrice": 0.008
+    },
+    {
+     "label": "76°F to 77°F",
+     "agent": 0.0032,
+     "market": 0.0049,
+     "yesPrice": 0.005
+    },
+    {
+     "label": "78°F to 79°F",
+     "agent": 0.001,
+     "market": 0.0005,
+     "yesPrice": 0.0005
+    },
+    {
+     "label": "80°F or higher",
+     "agent": 0.001,
+     "market": 0.0005,
+     "yesPrice": 0.0005
+    }
+   ]
+  },
+  {
+   "marketId": "highest-temperature-in-houston-on-december-30-2026",
+   "city": "Houston",
+   "date": "2026-12-30",
+   "unit": "F",
+   "closesAt": "2026-12-31T06:00:00.000Z",
+   "leadHours": 39.1,
+   "observedHigh": null,
+   "forecastSources": {
+    "MET Norway": 61.9,
+    "NWS": 65
+   },
+   "outcomes": [
+    {
+     "label": "55°F or below",
+     "agent": 0.001,
+     "market": 0.0005,
+     "yesPrice": 0.0005
+    },
+    {
+     "label": "56°F to 57°F",
+     "agent": 0.0076,
+     "market": 0.0049,
+     "yesPrice": 0.005
+    },
+    {
+     "label": "58°F to 59°F",
+     "agent": 0.0415,
+     "market": 0.0024,
+     "yesPrice": 0.0025
+    },
+    {
+     "label": "60°F to 61°F",
+     "agent": 0.1307,
+     "market": 0.0024,
+     "yesPrice": 0.0025
+    },
+    {
+     "label": "62°F to 63°F",
+     "agent": 0.2431,
+     "market": 0.3346,
+     "yesPrice": 0.344
+    },
+    {
+     "label": "64°F to 65°F",
+     "agent": 0.2735,
+     "market": 0.5593,
+     "yesPrice": 0.575
+    },
+    {
+     "label": "66°F to 67°F",
+     "agent": 0.1907,
+     "market": 0.0875,
+     "yesPrice": 0.09
+    },
+    {
+     "label": "68°F to 69°F",
+     "agent": 0.0837,
+     "market": 0.0044,
+     "yesPrice": 0.0045
+    },
+    {
+     "label": "70°F to 71°F",
+     "agent": 0.0232,
+     "market": 0.0029,
+     "yesPrice": 0.003
+    },
+    {
+     "label": "72°F to 73°F",
+     "agent": 0.004,
+     "market": 0.0005,
+     "yesPrice": 0.0005
+    },
+    {
+     "label": "74°F or higher",
+     "agent": 0.001,
+     "market": 0.0005,
+     "yesPrice": 0.0005
+    }
+   ]
+  },
+  {
+   "marketId": "highest-temperature-in-los-angeles-on-december-30-2026",
+   "city": "LA",
+   "date": "2026-12-30",
+   "unit": "F",
+   "closesAt": "2026-12-31T08:00:00.000Z",
+   "leadHours": 41.1,
+   "observedHigh": null,
+   "forecastSources": {
+    "MET Norway": 64.2,
+    "NWS": 64
+   },
+   "outcomes": [
+    {
+     "label": "53°F or below",
+     "agent": 0.0082,
+     "market": 0.0005,
+     "yesPrice": 0.0005
+    },
+    {
+     "label": "54°F to 55°F",
+     "agent": 0.0175,
+     "market": 0.0049,
+     "yesPrice": 0.005
+    },
+    {
+     "label": "56°F to 57°F",
+     "agent": 0.0424,
+     "market": 0.0054,
+     "yesPrice": 0.0055
+    },
+    {
+     "label": "58°F to 59°F",
+     "agent": 0.0883,
+     "market": 0.0025,
+     "yesPrice": 0.0025
+    },
+    {
+     "label": "60°F to 61°F",
+     "agent": 0.1562,
+     "market": 0.0277,
+     "yesPrice": 0.028
+    },
+    {
+     "label": "62°F to 63°F",
+     "agent": 0.2169,
+     "market": 0.5339,
+     "yesPrice": 0.54
+    },
+    {
+     "label": "64°F to 65°F",
+     "agent": 0.2176,
+     "market": 0.4004,
+     "yesPrice": 0.405
+    },
+    {
+     "label": "66°F to 67°F",
+     "agent": 0.1505,
+     "market": 0.0158,
+     "yesPrice": 0.016
+    },
+    {
+     "label": "68°F to 69°F",
+     "agent": 0.0712,
+     "market": 0.0044,
+     "yesPrice": 0.0045
+    },
+    {
+     "label": "70°F to 71°F",
+     "agent": 0.0238,
+     "market": 0.004,
+     "yesPrice": 0.004
+    },
+    {
+     "label": "72°F or higher",
+     "agent": 0.0075,
+     "market": 0.0005,
+     "yesPrice": 0.0005
+    }
+   ]
+  },
+  {
+   "marketId": "highest-temperature-in-san-francisco-on-december-30-2026",
+   "city": "SF",
+   "date": "2026-12-30",
+   "unit": "F",
+   "closesAt": "2026-12-31T08:00:00.000Z",
+   "leadHours": 41.1,
+   "observedHigh": null,
+   "forecastSources": {
+    "MET Norway": 57.2,
+    "NWS": 59
+   },
+   "outcomes": [
+    {
+     "label": "47°F or below",
+     "agent": 0.0055,
+     "market": 0.0005,
+     "yesPrice": 0.0005
+    },
+    {
+     "label": "48°F to 49°F",
+     "agent": 0.015,
+     "market": 0.0005,
+     "yesPrice": 0.0005
+    },
+    {
+     "label": "50°F to 51°F",
+     "agent": 0.0404,
+     "market": 0.0005,
+     "yesPrice": 0.0005
+    },
+    {
+     "label": "52°F to 53°F",
+     "agent": 0.0857,
+     "market": 0.003,
+     "yesPrice": 0.003
+    },
+    {
+     "label": "54°F to 55°F",
+     "agent": 0.1456,
+     "market": 0.002,
+     "yesPrice": 0.002
+    },
+    {
+     "label": "56°F to 57°F",
+     "agent": 0.1965,
+     "market": 0.0336,
+     "yesPrice": 0.034
+    },
+    {
+     "label": "58°F to 59°F",
+     "agent": 0.2056,
+     "market": 0.479,
+     "yesPrice": 0.485
+    },
+    {
+     "label": "60°F to 61°F",
+     "agent": 0.1615,
+     "market": 0.4296,
+     "yesPrice": 0.435
+    },
+    {
+     "label": "62°F to 63°F",
+     "agent": 0.0926,
+     "market": 0.0459,
+     "yesPrice": 0.0465
+    },
+    {
+     "label": "64°F to 65°F",
+     "agent": 0.038,
+     "market": 0.002,
+     "yesPrice": 0.002
+    },
+    {
+     "label": "66°F or higher",
+     "agent": 0.0136,
+     "market": 0.0035,
+     "yesPrice": 0.0035
+    }
+   ]
+  },
+  {
+   "marketId": "highest-temperature-in-denver-on-december-30-2026",
+   "city": "Denver",
+   "date": "2026-12-30",
+   "unit": "F",
+   "closesAt": "2026-12-31T07:00:00.000Z",
+   "leadHours": 40.1,
+   "observedHigh": null,
+   "forecastSources": {
+    "MET Norway": 52.9,
+    "NWS": 54
+   },
+   "outcomes": [
+    {
+     "label": "43°F or below",
+     "agent": 0.001,
+     "market": 0.0005,
+     "yesPrice": 0.0005
+    },
+    {
+     "label": "44°F to 45°F",
+     "agent": 0.001,
+     "market": 0.0082,
+     "yesPrice": 0.0085
+    },
+    {
+     "label": "46°F to 47°F",
+     "agent": 0.0107,
+     "market": 0.0168,
+     "yesPrice": 0.0175
+    },
+    {
+     "label": "48°F to 49°F",
+     "agent": 0.0594,
+     "market": 0.0159,
+     "yesPrice": 0.0165
+    },
+    {
+     "label": "50°F to 51°F",
+     "agent": 0.1786,
+     "market": 0.0183,
+     "yesPrice": 0.019
+    },
+    {
+     "label": "52°F to 53°F",
+     "agent": 0.2943,
+     "market": 0.0577,
+     "yesPrice": 0.06
+    },
+    {
+     "label": "54°F to 55°F",
+     "agent": 0.2696,
+     "market": 0.3175,
+     "yesPrice": 0.33
+    },
+    {
+     "label": "56°F to 57°F",
+     "agent": 0.1384,
+     "market": 0.4521,
+     "yesPrice": 0.47
+    },
+    {
+     "label": "58°F to 59°F",
+     "agent": 0.0397,
+     "market": 0.1058,
+     "yesPrice": 0.11
+    },
+    {
+     "label": "60°F to 61°F",
+     "agent": 0.0063,
+     "market": 0.0067,
+     "yesPrice": 0.007
+    },
+    {
+     "label": "62°F or higher",
+     "agent": 0.001,
+     "market": 0.0005,
+     "yesPrice": 0.0005
+    }
+   ]
+  },
+  {
+   "marketId": "highest-temperature-in-seattle-on-december-30-2026",
+   "city": "Seattle",
+   "date": "2026-12-30",
+   "unit": "F",
+   "closesAt": "2026-12-31T08:00:00.000Z",
+   "leadHours": 41.1,
+   "observedHigh": null,
+   "forecastSources": {
+    "MET Norway": 45.9,
+    "NWS": 48
+   },
+   "outcomes": [
+    {
+     "label": "37°F or below",
+     "agent": 0.001,
+     "market": 0.0048,
+     "yesPrice": 0.005
+    },
+    {
+     "label": "38°F to 39°F",
+     "agent": 0.001,
+     "market": 0.0082,
+     "yesPrice": 0.0085
+    },
+    {
+     "label": "40°F to 41°F",
+     "agent": 0.0037,
+     "market": 0.0053,
+     "yesPrice": 0.0055
+    },
+    {
+     "label": "42°F to 43°F",
+     "agent": 0.0347,
+     "market": 0.0174,
+     "yesPrice": 0.018
+    },
+    {
+     "label": "44°F to 45°F",
+     "agent": 0.1535,
+     "market": 0.1401,
+     "yesPrice": 0.145
+    },
+    {
+     "label": "46°F to 47°F",
+     "agent": 0.3129,
+     "market": 0.5266,
+     "yesPrice": 0.545
+    },
+    {
+     "label": "48°F to 49°F",
+     "agent": 0.3008,
+     "market": 0.2464,
+     "yesPrice": 0.255
+    },
+    {
+     "label": "50°F to 51°F",
+     "agent": 0.146,
+     "market": 0.0386,
+     "yesPrice": 0.04
+    },
+    {
+     "label": "52°F to 53°F",
+     "agent": 0.0393,
+     "market": 0.0053,
+     "yesPrice": 0.0055
+    },
+    {
+     "label": "54°F to 55°F",
+     "agent": 0.0062,
+     "market": 0.0068,
+     "yesPrice": 0.007
+    },
+    {
+     "label": "56°F or higher",
+     "agent": 0.001,
+     "market": 0.0005,
+     "yesPrice": 0.0005
+    }
+   ]
+  },
+  {
+   "marketId": "highest-temperature-in-atlanta-on-december-30-2026",
+   "city": "Atlanta",
+   "date": "2026-12-30",
+   "unit": "F",
+   "closesAt": "2026-12-31T05:00:00.000Z",
+   "leadHours": 38.1,
+   "observedHigh": null,
+   "forecastSources": {
+    "MET Norway": 49.5,
+    "NWS": 50
+   },
+   "outcomes": [
+    {
+     "label": "41°F or below",
+     "agent": 0.001,
+     "market": 0.0025,
+     "yesPrice": 0.0025
+    },
+    {
+     "label": "42°F to 43°F",
+     "agent": 0.001,
+     "market": 0.0035,
+     "yesPrice": 0.0035
+    },
+    {
+     "label": "44°F to 45°F",
+     "agent": 0.0127,
+     "market": 0.0084,
+     "yesPrice": 0.0085
+    },
+    {
+     "label": "46°F to 47°F",
+     "agent": 0.0775,
+     "market": 0.0153,
+     "yesPrice": 0.0155
+    },
+    {
+     "label": "48°F to 49°F",
+     "agent": 0.2369,
+     "market": 0.1683,
+     "yesPrice": 0.17
+    },
+    {
+     "label": "50°F to 51°F",
+     "agent": 0.3489,
+     "market": 0.6485,
+     "yesPrice": 0.655
+    },
+    {
+     "label": "52°F to 53°F",
+     "agent": 0.2378,
+     "market": 0.1337,
+     "yesPrice": 0.135
+    },
+    {
+     "label": "54°F to 55°F",
+     "agent": 0.0726,
+     "market": 0.0045,
+     "yesPrice": 0.0045
+    },
+    {
+     "label": "56°F to 57°F",
+     "agent": 0.0097,
+     "market": 0.0109,
+     "yesPrice": 0.011
+    },
+    {
+     "label": "58°F to 59°F",
+     "agent": 0.001,
+     "market": 0.004,
+     "yesPrice": 0.004
+    },
+    {
+     "label": "60°F or higher",
+     "agent": 0.001,
+     "market": 0.0005,
+     "yesPrice": 0.0005
+    }
+   ]
+  },
+  {
+   "marketId": "highest-temperature-in-london-on-december-30-2026",
+   "city": "London",
+   "date": "2026-12-30",
+   "unit": "C",
+   "closesAt": "2026-12-31T00:00:00.000Z",
+   "leadHours": 33.1,
+   "observedHigh": null,
+   "forecastSources": {
+    "MET Norway": 10.4
+   },
+   "outcomes": [
+    {
+     "label": "5°C or below",
+     "agent": 0.001,
+     "market": 0.0005,
+     "yesPrice": 0.0005
+    },
+    {
+     "label": "6°C",
+     "agent": 0.001,
+     "market": 0.0005,
+     "yesPrice": 0.0005
+    },
+    {
+     "label": "7°C",
+     "agent": 0.001,
+     "market": 0.0005,
+     "yesPrice": 0.0005
+    },
+    {
+     "label": "8°C",
+     "agent": 0.0015,
+     "market": 0.0005,
+     "yesPrice": 0.0005
+    },
+    {
+     "label": "9°C",
+     "agent": 0.0274,
+     "market": 0.0005,
+     "yesPrice": 0.0005
+    },
+    {
+     "label": "10°C",
+     "agent": 0.172,
+     "market": 0.007,
+     "yesPrice": 0.007
+    },
+    {
+     "label": "11°C",
+     "agent": 0.3854,
+     "market": 0.5765,
+     "yesPrice": 0.58
+    },
+    {
+     "label": "12°C",
+     "agent": 0.3107,
+     "market": 0.4076,
+     "yesPrice": 0.41
+    },
+    {
+     "label": "13°C",
+     "agent": 0.0899,
+     "market": 0.0055,
+     "yesPrice": 0.0055
+    },
+    {
+     "label": "14°C",
+     "agent": 0.0092,
+     "market": 0.0005,
+     "yesPrice": 0.0005
+    },
+    {
+     "label": "15°C or higher",
+     "agent": 0.001,
+     "market": 0.0005,
+     "yesPrice": 0.0005
+    }
+   ]
+  },
+  {
+   "marketId": "highest-temperature-in-toronto-on-december-30-2026",
+   "city": "Toronto",
+   "date": "2026-12-30",
+   "unit": "C",
+   "closesAt": "2026-12-31T05:00:00.000Z",
+   "leadHours": 38.1,
+   "observedHigh": null,
+   "forecastSources": {
+    "MET Norway": 2.9
+   },
+   "outcomes": [
+    {
+     "label": "-3°C or below",
+     "agent": 0.001,
+     "market": 0.0005,
+     "yesPrice": 0.0005
+    },
+    {
+     "label": "-2°C",
+     "agent": 0.001,
+     "market": 0.0005,
+     "yesPrice": 0.0005
+    },
+    {
+     "label": "-1°C",
+     "agent": 0.001,
+     "market": 0.0005,
+     "yesPrice": 0.0005
+    },
+    {
+     "label": "0°C",
+     "agent": 0.0067,
+     "market": 0.0034,
+     "yesPrice": 0.0035
+    },
+    {
+     "label": "1°C",
+     "agent": 0.0382,
+     "market": 0.0133,
+     "yesPrice": 0.0135
+    },
+    {
+     "label": "2°C",
+     "agent": 0.1278,
+     "market": 0.0462,
+     "yesPrice": 0.047
+    },
+    {
+     "label": "3°C",
+     "agent": 0.2502,
+     "market": 0.3096,
+     "yesPrice": 0.315
+    },
+    {
+     "label": "4°C",
+     "agent": 0.2866,
+     "market": 0.4668,
+     "yesPrice": 0.475
+    },
+    {
+     "label": "5°C",
+     "agent": 0.1922,
+     "market": 0.1327,
+     "yesPrice": 0.135
+    },
+    {
+     "label": "6°C",
+     "agent": 0.0754,
+     "market": 0.0187,
+     "yesPrice": 0.019
+    },
+    {
+     "label": "7°C or higher",
+     "agent": 0.0198,
+     "market": 0.0079,
+     "yesPrice": 0.008
+    }
+   ]
+  },
+  {
+   "marketId": "highest-temperature-in-paris-on-december-30-2026",
+   "city": "Paris",
+   "date": "2026-12-30",
+   "unit": "C",
+   "closesAt": "2026-12-30T23:00:00.000Z",
+   "leadHours": 32.1,
+   "observedHigh": null,
+   "forecastSources": {
+    "MET Norway": 10.2
+   },
+   "outcomes": [
+    {
+     "label": "4°C or below",
+     "agent": 0.001,
+     "market": 0.0005,
+     "yesPrice": 0.0005
+    },
+    {
+     "label": "5°C",
+     "agent": 0.001,
+     "market": 0.0005,
+     "yesPrice": 0.0005
+    },
+    {
+     "label": "6°C",
+     "agent": 0.001,
+     "market": 0.0005,
+     "yesPrice": 0.0005
+    },
+    {
+     "label": "7°C",
+     "agent": 0.0028,
+     "market": 0.0025,
+     "yesPrice": 0.0025
+    },
+    {
+     "label": "8°C",
+     "agent": 0.0239,
+     "market": 0.0025,
+     "yesPrice": 0.0025
+    },
+    {
+     "label": "9°C",
+     "agent": 0.1073,
+     "market": 0.0044,
+     "yesPrice": 0.0045
+    },
+    {
+     "label": "10°C",
+     "agent": 0.2534,
+     "market": 0.2753,
+     "yesPrice": 0.28
+    },
+    {
+     "label": "11°C",
+     "agent": 0.3157,
+     "market": 0.649,
+     "yesPrice": 0.66
+    },
+    {
+     "label": "12°C",
+     "agent": 0.2076,
+     "market": 0.061,
+     "yesPrice": 0.062
+    },
+    {
+     "label": "13°C",
+     "agent": 0.0719,
+     "market": 0.001,
+     "yesPrice": 0.001
+    },
+    {
+     "label": "14°C or higher",
+     "agent": 0.0144,
+     "market": 0.0029,
+     "yesPrice": 0.003
+    }
+   ]
+  },
+  {
+   "marketId": "highest-temperature-in-tokyo-on-december-30-2026",
+   "city": "Tokyo",
+   "date": "2026-12-30",
+   "unit": "C",
+   "closesAt": "2026-12-30T15:00:00.000Z",
+   "leadHours": 24.1,
+   "observedHigh": null,
+   "forecastSources": {
+    "MET Norway": 8.9
+   },
+   "outcomes": [
+    {
+     "label": "4°C or below",
+     "agent": 0.001,
+     "market": 0.0005,
+     "yesPrice": 0.0005
+    },
+    {
+     "label": "5°C",
+     "agent": 0.0039,
+     "market": 0.0005,
+     "yesPrice": 0.0005
+    },
+    {
+     "label": "6°C",
+     "agent": 0.0197,
+     "market": 0.0005,
+     "yesPrice": 0.0005
+    },
+    {
+     "label": "7°C",
+     "agent": 0.0665,
+     "market": 0.0005,
+     "yesPrice": 0.0005
+    },
+    {
+     "label": "8°C",
+     "agent": 0.1518,
+     "market": 0.0085,
+     "yesPrice": 0.0085
+    },
+    {
+     "label": "9°C",
+     "agent": 0.2334,
+     "market": 0.0621,
+     "yesPrice": 0.062
+    },
+    {
+     "label": "10°C",
+     "agent": 0.2422,
+     "market": 0.5809,
+     "yesPrice": 0.58
+    },
+    {
+     "label": "11°C",
+     "agent": 0.1696,
+     "market": 0.3305,
+     "yesPrice": 0.33
+    },
+    {
+     "label": "12°C",
+     "agent": 0.0801,
+     "market": 0.011,
+     "yesPrice": 0.011
+    },
+    {
+     "label": "13°C",
+     "agent": 0.0255,
+     "market": 0.002,
+     "yesPrice": 0.002
+    },
+    {
+     "label": "14°C or higher",
+     "agent": 0.0063,
+     "market": 0.003,
+     "yesPrice": 0.003
+    }
+   ]
+  },
+  {
+   "marketId": "highest-temperature-in-istanbul-on-december-30-2026",
+   "city": "Istanbul",
+   "date": "2026-12-30",
+   "unit": "C",
+   "closesAt": "2026-12-30T21:00:00.000Z",
+   "leadHours": 30.1,
+   "observedHigh": null,
+   "forecastSources": {
+    "MET Norway": 11.2
+   },
+   "outcomes": [
+    {
+     "label": "5°C or below",
+     "agent": 0.001,
+     "market": 0.0005,
+     "yesPrice": 0.0005
+    },
+    {
+     "label": "6°C",
+     "agent": 0.001,
+     "market": 0.0005,
+     "yesPrice": 0.0005
+    },
+    {
+     "label": "7°C",
+     "agent": 0.001,
+     "market": 0.0053,
+     "yesPrice": 0.0055
+    },
+    {
+     "label": "8°C",
+     "agent": 0.0016,
+     "market": 0.0124,
+     "yesPrice": 0.013
+    },
+    {
+     "label": "9°C",
+     "agent": 0.0214,
+     "market": 0.0158,
+     "yesPrice": 0.0165
+    },
+    {
+     "label": "10°C",
+     "agent": 0.124,
+     "market": 0.011,
+     "yesPrice": 0.0115
+    },
+    {
+     "label": "11°C",
+     "agent": 0.3116,
+     "market": 0.3771,
+     "yesPrice": 0.395
+    },
+    {
+     "label": "12°C",
+     "agent": 0.3404,
+     "market": 0.5155,
+     "yesPrice": 0.54
+    },
+    {
+     "label": "13°C",
+     "agent": 0.1617,
+     "market": 0.0525,
+     "yesPrice": 0.055
+    },
+    {
+     "label": "14°C",
+     "agent": 0.0333,
+     "market": 0.0019,
+     "yesPrice": 0.002
+    },
+    {
+     "label": "15°C or higher",
+     "agent": 0.0031,
+     "market": 0.0076,
+     "yesPrice": 0.008
+    }
+   ]
+  }
+ ],
+ "predictionsHash": "sha256:fae210b18048f2790ed27a9f076f7ca136d1a5581deb60e1defd6d82524133a4",
+ "disclaimer": "Not financial advice. Not affiliated with Polymarket. Model probabilities are experimental, calibrated only on a short window of history; markets resolve on their own rules and resolution source.",
+ "calibration": {
+  "generatedAt": "2026-12-14T19:14:12.867Z",
+  "window": {
+   "start": "2026-10-01",
+   "end": "2026-11-30"
+  },
+  "stations": 14
+ }
+}
