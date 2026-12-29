@@ -2,9 +2,35 @@
  "city": "Warsaw",
  "slug": "warsaw",
  "station": "EPWA",
- "updatedAt": "2026-12-28T23:30:03.038Z",
- "count": 20,
+ "updatedAt": "2026-12-29T23:25:14.445Z",
+ "count": 21,
  "markets": [
+  {
+   "marketId": "highest-temperature-in-warsaw-on-december-29-2026",
+   "city": "Warsaw",
+   "citySlug": "warsaw",
+   "date": "2026-12-29",
+   "url": "https://polymarket.com/event/highest-temperature-in-warsaw-on-december-29-2026",
+   "settlementType": "metar",
+   "station": "EPWA",
+   "unit": "C",
+   "resolutionSource": "https://aviationweather.gov/api/data/metar?ids=EPWA&format=raw&date=2026-12-30T02:00:00Z&hours=30",
+   "winner": "6°C",
+   "resolution": "resolved",
+   "archivedAt": "2026-12-29T23:25:14.445Z",
+   "observed": {
+    "maxCelsius": 6,
+    "maxMarketValue": 6,
+    "maxAt": "2026-12-29T09:00:00.000Z",
+    "maxAtLocal": "2026-12-29T10:00",
+    "precision": "whole °C (body)",
+    "reportsCounted": 48,
+    "source": "aviationweather.gov METAR for EPWA (routine reports, SPECI excluded)"
+   },
+   "observedBracket": "6°C",
+   "agreesWithWinner": true,
+   "risks": []
+  },
   {
    "marketId": "highest-temperature-in-warsaw-on-december-28-2026",
    "city": "Warsaw",

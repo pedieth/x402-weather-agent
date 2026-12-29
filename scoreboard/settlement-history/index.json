@@ -1,10 +1,10 @@
 {
- "updatedAt": "2026-12-29T20:56:55.153Z",
+ "updatedAt": "2026-12-29T23:25:14.445Z",
  "dates": [
   {
    "date": "2026-12-29",
-   "count": 14,
-   "agree": 14,
+   "count": 23,
+   "agree": 23,
    "disagree": 0,
    "noObservation": 0
   },
@@ -161,8 +161,8 @@
    "city": "Ankara",
    "slug": "ankara",
    "station": "LTAC",
-   "count": 20,
-   "latest": "2026-12-28"
+   "count": 21,
+   "latest": "2026-12-29"
   },
   {
    "city": "Atlanta",
@@ -196,15 +196,15 @@
    "city": "Busan",
    "slug": "busan",
    "station": "RKPK",
-   "count": 19,
-   "latest": "2026-12-28"
+   "count": 20,
+   "latest": "2026-12-29"
   },
   {
    "city": "Cape Town",
    "slug": "cape-town",
    "station": "FACT",
-   "count": 20,
-   "latest": "2026-12-28"
+   "count": 21,
+   "latest": "2026-12-29"
   },
   {
    "city": "Chengdu",
@@ -252,8 +252,8 @@
    "city": "Helsinki",
    "slug": "helsinki",
    "station": "EFHK",
-   "count": 20,
-   "latest": "2026-12-28"
+   "count": 21,
+   "latest": "2026-12-29"
   },
   {
    "city": "Hong Kong",
@@ -280,8 +280,8 @@
    "city": "Jeddah",
    "slug": "jeddah",
    "station": "OEJN",
-   "count": 20,
-   "latest": "2026-12-28"
+   "count": 21,
+   "latest": "2026-12-29"
   },
   {
    "city": "Karachi",
@@ -385,8 +385,8 @@
    "city": "Paris",
    "slug": "paris",
    "station": "LFPB",
-   "count": 20,
-   "latest": "2026-12-28"
+   "count": 21,
+   "latest": "2026-12-29"
   },
   {
    "city": "Qingdao",
@@ -462,8 +462,8 @@
    "city": "Tokyo",
    "slug": "tokyo",
    "station": "RJTT",
-   "count": 19,
-   "latest": "2026-12-28"
+   "count": 20,
+   "latest": "2026-12-29"
   },
   {
    "city": "Toronto",
@@ -476,15 +476,15 @@
    "city": "Warsaw",
    "slug": "warsaw",
    "station": "EPWA",
-   "count": 20,
-   "latest": "2026-12-28"
+   "count": 21,
+   "latest": "2026-12-29"
   },
   {
    "city": "Wellington",
    "slug": "wellington",
    "station": "NZWN",
-   "count": 19,
-   "latest": "2026-12-28"
+   "count": 20,
+   "latest": "2026-12-29"
   },
   {
    "city": "Wuhan",

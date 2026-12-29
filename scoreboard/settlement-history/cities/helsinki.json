@@ -2,9 +2,35 @@
  "city": "Helsinki",
  "slug": "helsinki",
  "station": "EFHK",
- "updatedAt": "2026-12-28T23:30:03.038Z",
- "count": 20,
+ "updatedAt": "2026-12-29T23:25:14.445Z",
+ "count": 21,
  "markets": [
+  {
+   "marketId": "highest-temperature-in-helsinki-on-december-29-2026",
+   "city": "Helsinki",
+   "citySlug": "helsinki",
+   "date": "2026-12-29",
+   "url": "https://polymarket.com/event/highest-temperature-in-helsinki-on-december-29-2026",
+   "settlementType": "metar",
+   "station": "EFHK",
+   "unit": "C",
+   "resolutionSource": "https://aviationweather.gov/api/data/metar?ids=EFHK&format=raw&date=2026-12-30T01:00:00Z&hours=30",
+   "winner": "4°C",
+   "resolution": "resolved",
+   "archivedAt": "2026-12-29T23:25:14.445Z",
+   "observed": {
+    "maxCelsius": 4,
+    "maxMarketValue": 4,
+    "maxAt": "2026-12-29T10:50:00.000Z",
+    "maxAtLocal": "2026-12-29T12:50",
+    "precision": "whole °C (body)",
+    "reportsCounted": 48,
+    "source": "aviationweather.gov METAR for EFHK (routine reports, SPECI excluded)"
+   },
+   "observedBracket": "4°C",
+   "agreesWithWinner": true,
+   "risks": []
+  },
   {
    "marketId": "highest-temperature-in-helsinki-on-december-28-2026",
    "city": "Helsinki",
