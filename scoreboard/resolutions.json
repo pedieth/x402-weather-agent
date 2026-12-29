@@ -1053,5 +1053,10 @@
   "winner": "7°C",
   "resolvedAt": "2026-12-28T23:30:03.038Z",
   "status": "resolved"
+ },
+ "highest-temperature-in-london-on-december-28-2026": {
+  "winner": "12°C",
+  "resolvedAt": "2026-12-29T01:44:52.668Z",
+  "status": "resolved"
  }
 }

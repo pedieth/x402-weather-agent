@@ -1,16 +1,16 @@
 {
- "updatedAt": "2026-12-28T23:30:03.038Z",
+ "updatedAt": "2026-12-29T01:44:52.668Z",
  "model": "station-blend-gauss-v2",
  "scoring": "Multi-category Brier score per market: sum over outcomes of (p - o)^2, 0 is perfect, 2 is worst; lower is better. Market probability = YES prices normalised to sum 1, at the same snapshot time as the agent's.",
  "totals": {
-  "markets": 202,
-  "agentBrier": 0.7122,
-  "marketBrier": 0.4843,
+  "markets": 203,
+  "agentBrier": 0.711,
+  "marketBrier": 0.4822,
   "agentWins": 44,
-  "marketWins": 158,
+  "marketWins": 159,
   "ties": 0,
-  "agentFavoriteHits": 69,
-  "marketFavoriteHits": 125
+  "agentFavoriteHits": 70,
+  "marketFavoriteHits": 126
  },
  "byModel": [
   {
@@ -33,21 +33,21 @@
   {
    "model": "station-blend-gauss-v2",
    "calibrated": true,
-   "markets": 114,
-   "agentBrier": 0.6885,
-   "marketBrier": 0.4864,
+   "markets": 115,
+   "agentBrier": 0.6867,
+   "marketBrier": 0.4827,
    "agentWins": 30,
-   "marketWins": 84
+   "marketWins": 85
   }
  ],
  "days": [
   {
    "date": "2026-12-28",
-   "markets": 3,
-   "agentBrier": 0.7256,
-   "marketBrier": 0.3714,
+   "markets": 4,
+   "agentBrier": 0.664,
+   "marketBrier": 0.2962,
    "agentWins": 1,
-   "marketWins": 2
+   "marketWins": 3
   },
   {
    "date": "2026-12-27",
@@ -185,6 +185,24 @@
    "marketBrier": 0.1419,
    "agentFavorite": "7°C",
    "marketFavorite": "7°C",
+   "better": "market",
+   "model": "station-blend-gauss-v2",
+   "calibrated": true
+  },
+  {
+   "marketId": "highest-temperature-in-london-on-december-28-2026",
+   "city": "London",
+   "date": "2026-12-28",
+   "snapshotDay": "2026-12-27",
+   "takenAt": "2026-12-27T12:59:46.829Z",
+   "leadHours": 35,
+   "winner": "12°C",
+   "agentProbability": 0.4021,
+   "marketProbability": 0.7806,
+   "agentBrier": 0.4793,
+   "marketBrier": 0.0704,
+   "agentFavorite": "12°C",
+   "marketFavorite": "12°C",
    "better": "market",
    "model": "station-blend-gauss-v2",
    "calibrated": true
@@ -3768,12 +3786,6 @@
   }
  ],
  "pending": [
-  {
-   "marketId": "highest-temperature-in-london-on-december-28-2026",
-   "date": "2026-12-28",
-   "snapshotDay": "2026-12-27",
-   "closesAt": "2026-12-29T00:00:00.000Z"
-  },
   {
    "marketId": "highest-temperature-in-nyc-on-december-28-2026",
    "date": "2026-12-28",
