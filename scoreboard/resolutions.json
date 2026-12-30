@@ -1123,5 +1123,15 @@
   "winner": "9°C",
   "resolvedAt": "2026-12-29T23:25:14.445Z",
   "status": "resolved"
+ },
+ "highest-temperature-in-london-on-december-29-2026": {
+  "winner": "12°C",
+  "resolvedAt": "2026-12-30T05:58:46.823Z",
+  "status": "resolved"
+ },
+ "highest-temperature-in-toronto-on-december-29-2026": {
+  "winner": "5°C",
+  "resolvedAt": "2026-12-30T05:58:46.823Z",
+  "status": "resolved"
  }
 }

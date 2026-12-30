@@ -1,7 +1,7 @@
 {
  "date": "2026-12-28",
- "updatedAt": "2026-12-29T14:52:56.410Z",
- "count": 48,
+ "updatedAt": "2026-12-30T05:58:46.823Z",
+ "count": 49,
  "markets": [
   {
    "marketId": "highest-temperature-in-amsterdam-on-december-28-2026",
@@ -830,6 +830,34 @@
    "observedBracket": "48°F to 49°F",
    "agreesWithWinner": true,
    "risks": []
+  },
+  {
+   "marketId": "highest-temperature-in-panama-city-on-december-28-2026",
+   "city": "Panama City",
+   "citySlug": "panama-city",
+   "date": "2026-12-28",
+   "url": "https://polymarket.com/event/highest-temperature-in-panama-city-on-december-28-2026",
+   "settlementType": "metar",
+   "station": "MPMG",
+   "unit": "C",
+   "resolutionSource": "https://aviationweather.gov/api/data/metar?ids=MPMG&format=raw&date=2026-12-29T08:00:00Z&hours=30",
+   "winner": "33°C",
+   "resolution": "resolved",
+   "archivedAt": "2026-12-30T05:58:46.823Z",
+   "observed": {
+    "maxCelsius": 33,
+    "maxMarketValue": 33,
+    "maxAt": "2026-12-28T20:00:00.000Z",
+    "maxAtLocal": "2026-12-28T15:00",
+    "precision": "whole °C (body)",
+    "reportsCounted": 23,
+    "source": "aviationweather.gov METAR for MPMG (routine reports, SPECI excluded)"
+   },
+   "observedBracket": "33°C",
+   "agreesWithWinner": true,
+   "risks": [
+    "observation_gap"
+   ]
   },
   {
    "marketId": "highest-temperature-in-paris-on-december-28-2026",
