@@ -1,16 +1,16 @@
 {
- "updatedAt": "2026-12-30T20:25:21.866Z",
+ "updatedAt": "2026-12-30T23:29:16.618Z",
  "model": "station-blend-gauss-v2",
  "scoring": "Multi-category Brier score per market: sum over outcomes of (p - o)^2, 0 is perfect, 2 is worst; lower is better. Market probability = YES prices normalised to sum 1, at the same snapshot time as the agent's.",
  "totals": {
-  "markets": 228,
-  "agentBrier": 0.7177,
-  "marketBrier": 0.4958,
-  "agentWins": 50,
-  "marketWins": 178,
+  "markets": 230,
+  "agentBrier": 0.7168,
+  "marketBrier": 0.4952,
+  "agentWins": 51,
+  "marketWins": 179,
   "ties": 0,
-  "agentFavoriteHits": 77,
-  "marketFavoriteHits": 141
+  "agentFavoriteHits": 78,
+  "marketFavoriteHits": 142
  },
  "byModel": [
   {
@@ -33,21 +33,21 @@
   {
    "model": "station-blend-gauss-v2",
    "calibrated": true,
-   "markets": 140,
-   "agentBrier": 0.7019,
-   "marketBrier": 0.5048,
-   "agentWins": 36,
-   "marketWins": 104
+   "markets": 142,
+   "agentBrier": 0.7006,
+   "marketBrier": 0.5037,
+   "agentWins": 37,
+   "marketWins": 105
   }
  ],
  "days": [
   {
    "date": "2026-12-30",
-   "markets": 1,
-   "agentBrier": 0.6925,
-   "marketBrier": 0.2889,
-   "agentWins": 0,
-   "marketWins": 1
+   "markets": 3,
+   "agentBrier": 0.6395,
+   "marketBrier": 0.3829,
+   "agentWins": 1,
+   "marketWins": 2
   },
   {
    "date": "2026-12-29",
@@ -187,6 +187,42 @@
   }
  ],
  "resolved": [
+  {
+   "marketId": "highest-temperature-in-istanbul-on-december-30-2026",
+   "city": "Istanbul",
+   "date": "2026-12-30",
+   "snapshotDay": "2026-12-29",
+   "takenAt": "2026-12-29T14:52:56.410Z",
+   "leadHours": 30.1,
+   "winner": "11°C",
+   "agentProbability": 0.3116,
+   "marketProbability": 0.3771,
+   "agentBrier": 0.6329,
+   "marketBrier": 0.6571,
+   "agentFavorite": "12°C",
+   "marketFavorite": "12°C",
+   "better": "agent",
+   "model": "station-blend-gauss-v2",
+   "calibrated": true
+  },
+  {
+   "marketId": "highest-temperature-in-paris-on-december-30-2026",
+   "city": "Paris",
+   "date": "2026-12-30",
+   "snapshotDay": "2026-12-29",
+   "takenAt": "2026-12-29T14:52:56.410Z",
+   "leadHours": 32.1,
+   "winner": "11°C",
+   "agentProbability": 0.3157,
+   "marketProbability": 0.649,
+   "agentBrier": 0.593,
+   "marketBrier": 0.2028,
+   "agentFavorite": "11°C",
+   "marketFavorite": "11°C",
+   "better": "market",
+   "model": "station-blend-gauss-v2",
+   "calibrated": true
+  },
   {
    "marketId": "highest-temperature-in-tokyo-on-december-30-2026",
    "city": "Tokyo",
@@ -4252,18 +4288,6 @@
   }
  ],
  "pending": [
-  {
-   "marketId": "highest-temperature-in-istanbul-on-december-30-2026",
-   "date": "2026-12-30",
-   "snapshotDay": "2026-12-29",
-   "closesAt": "2026-12-30T21:00:00.000Z"
-  },
-  {
-   "marketId": "highest-temperature-in-paris-on-december-30-2026",
-   "date": "2026-12-30",
-   "snapshotDay": "2026-12-29",
-   "closesAt": "2026-12-30T23:00:00.000Z"
-  },
   {
    "marketId": "highest-temperature-in-london-on-december-30-2026",
    "date": "2026-12-30",
