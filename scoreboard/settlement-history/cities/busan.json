@@ -2,9 +2,35 @@
  "city": "Busan",
  "slug": "busan",
  "station": "RKPK",
- "updatedAt": "2026-12-29T23:25:14.445Z",
- "count": 20,
+ "updatedAt": "2026-12-30T20:25:21.866Z",
+ "count": 21,
  "markets": [
+  {
+   "marketId": "highest-temperature-in-busan-on-december-30-2026",
+   "city": "Busan",
+   "citySlug": "busan",
+   "date": "2026-12-30",
+   "url": "https://polymarket.com/event/highest-temperature-in-busan-on-december-30-2026",
+   "settlementType": "metar",
+   "station": "RKPK",
+   "unit": "C",
+   "resolutionSource": "https://aviationweather.gov/api/data/metar?ids=RKPK&format=raw&date=2026-12-30T18:00:00Z&hours=30",
+   "winner": "9°C",
+   "resolution": "resolved",
+   "archivedAt": "2026-12-30T20:25:21.866Z",
+   "observed": {
+    "maxCelsius": 9,
+    "maxMarketValue": 9,
+    "maxAt": "2026-12-30T06:00:00.000Z",
+    "maxAtLocal": "2026-12-30T15:00",
+    "precision": "whole °C (body)",
+    "reportsCounted": 24,
+    "source": "aviationweather.gov METAR for RKPK (routine reports, SPECI excluded)"
+   },
+   "observedBracket": "9°C",
+   "agreesWithWinner": true,
+   "risks": []
+  },
   {
    "marketId": "highest-temperature-in-busan-on-december-29-2026",
    "city": "Busan",
