@@ -1,8 +1,34 @@
 {
  "date": "2026-12-31",
- "updatedAt": "2026-12-31T20:41:06.479Z",
- "count": 17,
+ "updatedAt": "2026-12-31T23:24:28.554Z",
+ "count": 21,
  "markets": [
+  {
+   "marketId": "highest-temperature-in-ankara-on-december-31-2026",
+   "city": "Ankara",
+   "citySlug": "ankara",
+   "date": "2026-12-31",
+   "url": "https://polymarket.com/event/highest-temperature-in-ankara-on-december-31-2026",
+   "settlementType": "metar",
+   "station": "LTAC",
+   "unit": "C",
+   "resolutionSource": "https://aviationweather.gov/api/data/metar?ids=LTAC&format=raw&date=2027-01-01T00:00:00Z&hours=30",
+   "winner": "6°C",
+   "resolution": "resolved",
+   "archivedAt": "2026-12-31T23:24:28.554Z",
+   "observed": {
+    "maxCelsius": 6,
+    "maxMarketValue": 6,
+    "maxAt": "2026-12-31T10:50:00.000Z",
+    "maxAtLocal": "2026-12-31T13:50",
+    "precision": "whole °C (body)",
+    "reportsCounted": 48,
+    "source": "aviationweather.gov METAR for LTAC (routine reports, SPECI excluded)"
+   },
+   "observedBracket": "6°C",
+   "agreesWithWinner": true,
+   "risks": []
+  },
   {
    "marketId": "highest-temperature-in-beijing-on-december-31-2026",
    "city": "Beijing",
@@ -106,6 +132,86 @@
     "source": "aviationweather.gov METAR for ZGGG (routine reports, SPECI excluded)"
    },
    "observedBracket": "23°C",
+   "agreesWithWinner": true,
+   "risks": []
+  },
+  {
+   "marketId": "highest-temperature-in-helsinki-on-december-31-2026",
+   "city": "Helsinki",
+   "citySlug": "helsinki",
+   "date": "2026-12-31",
+   "url": "https://polymarket.com/event/highest-temperature-in-helsinki-on-december-31-2026",
+   "settlementType": "metar",
+   "station": "EFHK",
+   "unit": "C",
+   "resolutionSource": "https://aviationweather.gov/api/data/metar?ids=EFHK&format=raw&date=2027-01-01T01:00:00Z&hours=30",
+   "winner": "5°C",
+   "resolution": "resolved",
+   "archivedAt": "2026-12-31T23:24:28.554Z",
+   "observed": {
+    "maxCelsius": 5,
+    "maxMarketValue": 5,
+    "maxAt": "2026-12-31T17:50:00.000Z",
+    "maxAtLocal": "2026-12-31T19:50",
+    "precision": "whole °C (body)",
+    "reportsCounted": 24,
+    "source": "Iowa Environmental Mesonet METAR archive (routine reports)"
+   },
+   "observedBracket": "5°C",
+   "agreesWithWinner": true,
+   "risks": [
+    "fallback_source"
+   ]
+  },
+  {
+   "marketId": "highest-temperature-in-istanbul-on-december-31-2026",
+   "city": "Istanbul",
+   "citySlug": "istanbul",
+   "date": "2026-12-31",
+   "url": "https://polymarket.com/event/highest-temperature-in-istanbul-on-december-31-2026",
+   "settlementType": "metar",
+   "station": "LTFM",
+   "unit": "C",
+   "resolutionSource": "https://aviationweather.gov/api/data/metar?ids=LTFM&format=raw&date=2027-01-01T00:00:00Z&hours=30",
+   "winner": "12°C",
+   "resolution": "resolved",
+   "archivedAt": "2026-12-31T23:24:28.554Z",
+   "observed": {
+    "maxCelsius": 12,
+    "maxMarketValue": 12,
+    "maxAt": "2026-12-31T10:20:00.000Z",
+    "maxAtLocal": "2026-12-31T13:20",
+    "precision": "whole °C (body)",
+    "reportsCounted": 48,
+    "source": "aviationweather.gov METAR for LTFM (routine reports, SPECI excluded)"
+   },
+   "observedBracket": "12°C",
+   "agreesWithWinner": true,
+   "risks": []
+  },
+  {
+   "marketId": "highest-temperature-in-jeddah-on-december-31-2026",
+   "city": "Jeddah",
+   "citySlug": "jeddah",
+   "date": "2026-12-31",
+   "url": "https://polymarket.com/event/highest-temperature-in-jeddah-on-december-31-2026",
+   "settlementType": "metar",
+   "station": "OEJN",
+   "unit": "C",
+   "resolutionSource": "https://aviationweather.gov/api/data/metar?ids=OEJN&format=raw&date=2027-01-01T00:00:00Z&hours=30",
+   "winner": "27°C",
+   "resolution": "resolved",
+   "archivedAt": "2026-12-31T23:24:28.554Z",
+   "observed": {
+    "maxCelsius": 27,
+    "maxMarketValue": 27,
+    "maxAt": "2026-12-31T11:00:00.000Z",
+    "maxAtLocal": "2026-12-31T14:00",
+    "precision": "whole °C (body)",
+    "reportsCounted": 24,
+    "source": "aviationweather.gov METAR for OEJN (routine reports, SPECI excluded)"
+   },
+   "observedBracket": "27°C",
    "agreesWithWinner": true,
    "risks": []
   },

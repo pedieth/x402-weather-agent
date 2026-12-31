@@ -1,10 +1,10 @@
 {
- "updatedAt": "2026-12-31T20:41:06.479Z",
+ "updatedAt": "2026-12-31T23:24:28.554Z",
  "dates": [
   {
    "date": "2026-12-31",
-   "count": 17,
-   "agree": 17,
+   "count": 21,
+   "agree": 21,
    "disagree": 0,
    "noObservation": 0
   },
@@ -175,8 +175,8 @@
    "city": "Ankara",
    "slug": "ankara",
    "station": "LTAC",
-   "count": 22,
-   "latest": "2026-12-30"
+   "count": 23,
+   "latest": "2026-12-31"
   },
   {
    "city": "Atlanta",
@@ -266,8 +266,8 @@
    "city": "Helsinki",
    "slug": "helsinki",
    "station": "EFHK",
-   "count": 22,
-   "latest": "2026-12-30"
+   "count": 23,
+   "latest": "2026-12-31"
   },
   {
    "city": "Hong Kong",
@@ -287,15 +287,15 @@
    "city": "Istanbul",
    "slug": "istanbul",
    "station": "LTFM",
-   "count": 22,
-   "latest": "2026-12-30"
+   "count": 23,
+   "latest": "2026-12-31"
   },
   {
    "city": "Jeddah",
    "slug": "jeddah",
    "station": "OEJN",
-   "count": 22,
-   "latest": "2026-12-30"
+   "count": 23,
+   "latest": "2026-12-31"
   },
   {
    "city": "Karachi",

@@ -1,16 +1,16 @@
 {
- "updatedAt": "2026-12-31T20:41:06.479Z",
+ "updatedAt": "2026-12-31T23:24:28.554Z",
  "model": "station-blend-gauss-v2",
  "scoring": "Multi-category Brier score per market: sum over outcomes of (p - o)^2, 0 is perfect, 2 is worst; lower is better. Market probability = YES prices normalised to sum 1, at the same snapshot time as the agent's.",
  "totals": {
-  "markets": 242,
-  "agentBrier": 0.7203,
-  "marketBrier": 0.5053,
+  "markets": 243,
+  "agentBrier": 0.72,
+  "marketBrier": 0.5039,
   "agentWins": 58,
-  "marketWins": 184,
+  "marketWins": 185,
   "ties": 0,
   "agentFavoriteHits": 80,
-  "marketFavoriteHits": 146
+  "marketFavoriteHits": 147
  },
  "byModel": [
   {
@@ -33,21 +33,21 @@
   {
    "model": "station-blend-gauss-v2",
    "calibrated": true,
-   "markets": 154,
-   "agentBrier": 0.7074,
-   "marketBrier": 0.5189,
+   "markets": 155,
+   "agentBrier": 0.7069,
+   "marketBrier": 0.5166,
    "agentWins": 44,
-   "marketWins": 110
+   "marketWins": 111
   }
  ],
  "days": [
   {
    "date": "2026-12-31",
-   "markets": 1,
-   "agentBrier": 0.8543,
-   "marketBrier": 0.9703,
+   "markets": 2,
+   "agentBrier": 0.7436,
+   "marketBrier": 0.5681,
    "agentWins": 1,
-   "marketWins": 0
+   "marketWins": 1
   },
   {
    "date": "2026-12-30",
@@ -195,6 +195,24 @@
   }
  ],
  "resolved": [
+  {
+   "marketId": "highest-temperature-in-istanbul-on-december-31-2026",
+   "city": "Istanbul",
+   "date": "2026-12-31",
+   "snapshotDay": "2026-12-30",
+   "takenAt": "2026-12-30T14:00:13.448Z",
+   "leadHours": 31,
+   "winner": "12°C",
+   "agentProbability": 0.3116,
+   "marketProbability": 0.6898,
+   "agentBrier": 0.6329,
+   "marketBrier": 0.1658,
+   "agentFavorite": "13°C",
+   "marketFavorite": "12°C",
+   "better": "market",
+   "model": "station-blend-gauss-v2",
+   "calibrated": true
+  },
   {
    "marketId": "highest-temperature-in-tokyo-on-december-31-2026",
    "city": "Tokyo",
@@ -4512,12 +4530,6 @@
   }
  ],
  "pending": [
-  {
-   "marketId": "highest-temperature-in-istanbul-on-december-31-2026",
-   "date": "2026-12-31",
-   "snapshotDay": "2026-12-30",
-   "closesAt": "2026-12-31T21:00:00.000Z"
-  },
   {
    "marketId": "highest-temperature-in-paris-on-december-31-2026",
    "date": "2026-12-31",
