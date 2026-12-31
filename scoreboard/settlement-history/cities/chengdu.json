@@ -2,9 +2,37 @@
  "city": "Chengdu",
  "slug": "chengdu",
  "station": "ZUUU",
- "updatedAt": "2026-12-30T20:25:21.866Z",
- "count": 21,
+ "updatedAt": "2026-12-31T20:41:06.479Z",
+ "count": 22,
  "markets": [
+  {
+   "marketId": "highest-temperature-in-chengdu-on-december-31-2026",
+   "city": "Chengdu",
+   "citySlug": "chengdu",
+   "date": "2026-12-31",
+   "url": "https://polymarket.com/event/highest-temperature-in-chengdu-on-december-31-2026",
+   "settlementType": "metar",
+   "station": "ZUUU",
+   "unit": "C",
+   "resolutionSource": "https://aviationweather.gov/api/data/metar?ids=ZUUU&format=raw&date=2026-12-31T19:00:00Z&hours=30",
+   "winner": "14°C",
+   "resolution": "resolved",
+   "archivedAt": "2026-12-31T20:41:06.479Z",
+   "observed": {
+    "maxCelsius": 14,
+    "maxMarketValue": 14,
+    "maxAt": "2026-12-31T07:00:00.000Z",
+    "maxAtLocal": "2026-12-31T15:00",
+    "precision": "whole °C (body)",
+    "reportsCounted": 24,
+    "source": "Iowa Environmental Mesonet METAR archive (routine reports)"
+   },
+   "observedBracket": "14°C",
+   "agreesWithWinner": true,
+   "risks": [
+    "fallback_source"
+   ]
+  },
   {
    "marketId": "highest-temperature-in-chengdu-on-december-30-2026",
    "city": "Chengdu",

@@ -2,9 +2,35 @@
  "city": "Qingdao",
  "slug": "qingdao",
  "station": "ZSQD",
- "updatedAt": "2026-12-30T20:25:21.866Z",
- "count": 21,
+ "updatedAt": "2026-12-31T20:41:06.479Z",
+ "count": 22,
  "markets": [
+  {
+   "marketId": "highest-temperature-in-qingdao-on-december-31-2026",
+   "city": "Qingdao",
+   "citySlug": "qingdao",
+   "date": "2026-12-31",
+   "url": "https://polymarket.com/event/highest-temperature-in-qingdao-on-december-31-2026",
+   "settlementType": "metar",
+   "station": "ZSQD",
+   "unit": "C",
+   "resolutionSource": "https://aviationweather.gov/api/data/metar?ids=ZSQD&format=raw&date=2026-12-31T19:00:00Z&hours=30",
+   "winner": "4°C",
+   "resolution": "resolved",
+   "archivedAt": "2026-12-31T20:41:06.479Z",
+   "observed": {
+    "maxCelsius": 4,
+    "maxMarketValue": 4,
+    "maxAt": "2026-12-30T19:00:00.000Z",
+    "maxAtLocal": "2026-12-31T03:00",
+    "precision": "whole °C (body)",
+    "reportsCounted": 24,
+    "source": "aviationweather.gov METAR for ZSQD (routine reports, SPECI excluded)"
+   },
+   "observedBracket": "4°C",
+   "agreesWithWinner": true,
+   "risks": []
+  },
   {
    "marketId": "highest-temperature-in-qingdao-on-december-30-2026",
    "city": "Qingdao",
