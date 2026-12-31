@@ -2,9 +2,35 @@
  "city": "Toronto",
  "slug": "toronto",
  "station": "CYYZ",
- "updatedAt": "2026-12-30T05:58:46.823Z",
- "count": 21,
+ "updatedAt": "2026-12-31T05:59:12.898Z",
+ "count": 22,
  "markets": [
+  {
+   "marketId": "highest-temperature-in-toronto-on-december-30-2026",
+   "city": "Toronto",
+   "citySlug": "toronto",
+   "date": "2026-12-30",
+   "url": "https://polymarket.com/event/highest-temperature-in-toronto-on-december-30-2026",
+   "settlementType": "metar",
+   "station": "CYYZ",
+   "unit": "C",
+   "resolutionSource": "https://aviationweather.gov/api/data/metar?ids=CYYZ&format=raw&date=2026-12-31T08:00:00Z&hours=30",
+   "winner": "5°C",
+   "resolution": "resolved",
+   "archivedAt": "2026-12-31T05:59:12.898Z",
+   "observed": {
+    "maxCelsius": 5,
+    "maxMarketValue": 5,
+    "maxAt": "2026-12-30T19:00:00.000Z",
+    "maxAtLocal": "2026-12-30T14:00",
+    "precision": "whole °C (body)",
+    "reportsCounted": 24,
+    "source": "aviationweather.gov METAR for CYYZ (routine reports, SPECI excluded)"
+   },
+   "observedBracket": "5°C",
+   "agreesWithWinner": true,
+   "risks": []
+  },
   {
    "marketId": "highest-temperature-in-toronto-on-december-29-2026",
    "city": "Toronto",

@@ -1,12 +1,12 @@
 {
- "updatedAt": "2026-12-30T23:29:16.618Z",
+ "updatedAt": "2026-12-31T05:59:12.898Z",
  "model": "station-blend-gauss-v2",
  "scoring": "Multi-category Brier score per market: sum over outcomes of (p - o)^2, 0 is perfect, 2 is worst; lower is better. Market probability = YES prices normalised to sum 1, at the same snapshot time as the agent's.",
  "totals": {
-  "markets": 230,
-  "agentBrier": 0.7168,
-  "marketBrier": 0.4952,
-  "agentWins": 51,
+  "markets": 232,
+  "agentBrier": 0.717,
+  "marketBrier": 0.4985,
+  "agentWins": 53,
   "marketWins": 179,
   "ties": 0,
   "agentFavoriteHits": 78,
@@ -33,20 +33,20 @@
   {
    "model": "station-blend-gauss-v2",
    "calibrated": true,
-   "markets": 142,
-   "agentBrier": 0.7006,
-   "marketBrier": 0.5037,
-   "agentWins": 37,
+   "markets": 144,
+   "agentBrier": 0.7012,
+   "marketBrier": 0.5089,
+   "agentWins": 39,
    "marketWins": 105
   }
  ],
  "days": [
   {
    "date": "2026-12-30",
-   "markets": 3,
-   "agentBrier": 0.6395,
-   "marketBrier": 0.3829,
-   "agentWins": 1,
+   "markets": 5,
+   "agentBrier": 0.6804,
+   "marketBrier": 0.5802,
+   "agentWins": 3,
    "marketWins": 2
   },
   {
@@ -206,6 +206,24 @@
    "calibrated": true
   },
   {
+   "marketId": "highest-temperature-in-london-on-december-30-2026",
+   "city": "London",
+   "date": "2026-12-30",
+   "snapshotDay": "2026-12-29",
+   "takenAt": "2026-12-29T14:52:56.410Z",
+   "leadHours": 33.1,
+   "winner": "12°C",
+   "agentProbability": 0.3107,
+   "marketProbability": 0.4076,
+   "agentBrier": 0.6622,
+   "marketBrier": 0.6834,
+   "agentFavorite": "11°C",
+   "marketFavorite": "11°C",
+   "better": "agent",
+   "model": "station-blend-gauss-v2",
+   "calibrated": true
+  },
+  {
    "marketId": "highest-temperature-in-paris-on-december-30-2026",
    "city": "Paris",
    "date": "2026-12-30",
@@ -238,6 +256,24 @@
    "agentFavorite": "10°C",
    "marketFavorite": "10°C",
    "better": "market",
+   "model": "station-blend-gauss-v2",
+   "calibrated": true
+  },
+  {
+   "marketId": "highest-temperature-in-toronto-on-december-30-2026",
+   "city": "Toronto",
+   "date": "2026-12-30",
+   "snapshotDay": "2026-12-29",
+   "takenAt": "2026-12-29T14:52:56.410Z",
+   "leadHours": 38.1,
+   "winner": "5°C",
+   "agentProbability": 0.1922,
+   "marketProbability": 0.1327,
+   "agentBrier": 0.8212,
+   "marketBrier": 1.0687,
+   "agentFavorite": "4°C",
+   "marketFavorite": "4°C",
+   "better": "agent",
    "model": "station-blend-gauss-v2",
    "calibrated": true
   },
@@ -4289,12 +4325,6 @@
  ],
  "pending": [
   {
-   "marketId": "highest-temperature-in-london-on-december-30-2026",
-   "date": "2026-12-30",
-   "snapshotDay": "2026-12-29",
-   "closesAt": "2026-12-31T00:00:00.000Z"
-  },
-  {
    "marketId": "highest-temperature-in-nyc-on-december-30-2026",
    "date": "2026-12-30",
    "snapshotDay": "2026-12-29",
@@ -4308,12 +4338,6 @@
   },
   {
    "marketId": "highest-temperature-in-atlanta-on-december-30-2026",
-   "date": "2026-12-30",
-   "snapshotDay": "2026-12-29",
-   "closesAt": "2026-12-31T05:00:00.000Z"
-  },
-  {
-   "marketId": "highest-temperature-in-toronto-on-december-30-2026",
    "date": "2026-12-30",
    "snapshotDay": "2026-12-29",
    "closesAt": "2026-12-31T05:00:00.000Z"

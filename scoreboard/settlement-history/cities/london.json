@@ -2,9 +2,35 @@
  "city": "London",
  "slug": "london",
  "station": "EGLC",
- "updatedAt": "2026-12-30T05:58:46.823Z",
- "count": 21,
+ "updatedAt": "2026-12-31T05:59:12.898Z",
+ "count": 22,
  "markets": [
+  {
+   "marketId": "highest-temperature-in-london-on-december-30-2026",
+   "city": "London",
+   "citySlug": "london",
+   "date": "2026-12-30",
+   "url": "https://polymarket.com/event/highest-temperature-in-london-on-december-30-2026",
+   "settlementType": "metar",
+   "station": "EGLC",
+   "unit": "C",
+   "resolutionSource": "https://aviationweather.gov/api/data/metar?ids=EGLC&format=raw&date=2026-12-31T03:00:00Z&hours=30",
+   "winner": "12°C",
+   "resolution": "resolved",
+   "archivedAt": "2026-12-31T05:59:12.898Z",
+   "observed": {
+    "maxCelsius": 12,
+    "maxMarketValue": 12,
+    "maxAt": "2026-12-30T00:20:00.000Z",
+    "maxAtLocal": "2026-12-30T00:20",
+    "precision": "whole °C (body)",
+    "reportsCounted": 48,
+    "source": "aviationweather.gov METAR for EGLC (routine reports, SPECI excluded)"
+   },
+   "observedBracket": "12°C",
+   "agreesWithWinner": true,
+   "risks": []
+  },
   {
    "marketId": "highest-temperature-in-london-on-december-29-2026",
    "city": "London",
