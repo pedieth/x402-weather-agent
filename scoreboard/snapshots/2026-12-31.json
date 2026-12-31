@@ -1,0 +1,1148 @@
+{
+ "version": 1,
+ "day": "2026-12-31",
+ "takenAt": "2026-12-31T14:16:29.306Z",
+ "timeSource": "server",
+ "model": "station-blend-gauss-v2",
+ "markets": [
+  {
+   "marketId": "highest-temperature-in-nyc-on-january-1-2027",
+   "city": "NYC",
+   "date": "2027-01-01",
+   "unit": "F",
+   "closesAt": "2027-01-02T05:00:00.000Z",
+   "leadHours": 38.7,
+   "observedHigh": null,
+   "forecastSources": {
+    "MET Norway": 41.9,
+    "NWS": 44
+   },
+   "outcomes": [
+    {
+     "label": "35°F or below",
+     "agent": 0.001,
+     "market": 0.0005,
+     "yesPrice": 0.0005
+    },
+    {
+     "label": "36°F to 37°F",
+     "agent": 0.001,
+     "market": 0.0005,
+     "yesPrice": 0.0005
+    },
+    {
+     "label": "38°F to 39°F",
+     "agent": 0.0174,
+     "market": 0.0155,
+     "yesPrice": 0.0155
+    },
+    {
+     "label": "40°F to 41°F",
+     "agent": 0.1182,
+     "market": 0.0105,
+     "yesPrice": 0.0105
+    },
+    {
+     "label": "42°F to 43°F",
+     "agent": 0.3211,
+     "market": 0.0551,
+     "yesPrice": 0.055
+    },
+    {
+     "label": "44°F to 45°F",
+     "agent": 0.3524,
+     "market": 0.6617,
+     "yesPrice": 0.66
+    },
+    {
+     "label": "46°F to 47°F",
+     "agent": 0.1567,
+     "market": 0.2456,
+     "yesPrice": 0.245
+    },
+    {
+     "label": "48°F to 49°F",
+     "agent": 0.0281,
+     "market": 0.007,
+     "yesPrice": 0.007
+    },
+    {
+     "label": "50°F to 51°F",
+     "agent": 0.002,
+     "market": 0.0025,
+     "yesPrice": 0.0025
+    },
+    {
+     "label": "52°F to 53°F",
+     "agent": 0.001,
+     "market": 0.0005,
+     "yesPrice": 0.0005
+    },
+    {
+     "label": "54°F or higher",
+     "agent": 0.001,
+     "market": 0.0005,
+     "yesPrice": 0.0005
+    }
+   ]
+  },
+  {
+   "marketId": "highest-temperature-in-chicago-on-january-1-2027",
+   "city": "Chicago",
+   "date": "2027-01-01",
+   "unit": "F",
+   "closesAt": "2027-01-02T06:00:00.000Z",
+   "leadHours": 39.7,
+   "observedHigh": null,
+   "forecastSources": {
+    "MET Norway": 40.8,
+    "NWS": 46
+   },
+   "outcomes": [
+    {
+     "label": "39°F or below",
+     "agent": 0.0325,
+     "market": 0.0071,
+     "yesPrice": 0.0075
+    },
+    {
+     "label": "40°F to 41°F",
+     "agent": 0.107,
+     "market": 0.1236,
+     "yesPrice": 0.13
+    },
+    {
+     "label": "42°F to 43°F",
+     "agent": 0.2168,
+     "market": 0.3232,
+     "yesPrice": 0.34
+    },
+    {
+     "label": "44°F to 45°F",
+     "agent": 0.2824,
+     "market": 0.3992,
+     "yesPrice": 0.42
+    },
+    {
+     "label": "46°F to 47°F",
+     "agent": 0.2359,
+     "market": 0.1188,
+     "yesPrice": 0.125
+    },
+    {
+     "label": "48°F to 49°F",
+     "agent": 0.1017,
+     "market": 0.019,
+     "yesPrice": 0.02
+    },
+    {
+     "label": "50°F to 51°F",
+     "agent": 0.0191,
+     "market": 0.0019,
+     "yesPrice": 0.002
+    },
+    {
+     "label": "52°F to 53°F",
+     "agent": 0.0015,
+     "market": 0.0057,
+     "yesPrice": 0.006
+    },
+    {
+     "label": "54°F to 55°F",
+     "agent": 0.001,
+     "market": 0.0005,
+     "yesPrice": 0.0005
+    },
+    {
+     "label": "56°F to 57°F",
+     "agent": 0.001,
+     "market": 0.0005,
+     "yesPrice": 0.0005
+    },
+    {
+     "label": "58°F or higher",
+     "agent": 0.001,
+     "market": 0.0005,
+     "yesPrice": 0.0005
+    }
+   ]
+  },
+  {
+   "marketId": "highest-temperature-in-miami-on-january-1-2027",
+   "city": "Miami",
+   "date": "2027-01-01",
+   "unit": "F",
+   "closesAt": "2027-01-02T05:00:00.000Z",
+   "leadHours": 38.7,
+   "observedHigh": null,
+   "forecastSources": {
+    "MET Norway": 72.7,
+    "NWS": 74
+   },
+   "outcomes": [
+    {
+     "label": "65°F or below",
+     "agent": 0.001,
+     "market": 0.0005,
+     "yesPrice": 0.0005
+    },
+    {
+     "label": "66°F to 67°F",
+     "agent": 0.001,
+     "market": 0.0089,
+     "yesPrice": 0.009
+    },
+    {
+     "label": "68°F to 69°F",
+     "agent": 0.002,
+     "market": 0.0005,
+     "yesPrice": 0.0005
+    },
+    {
+     "label": "70°F to 71°F",
+     "agent": 0.0429,
+     "market": 0.002,
+     "yesPrice": 0.002
+    },
+    {
+     "label": "72°F to 73°F",
+     "agent": 0.2525,
+     "market": 0.2967,
+     "yesPrice": 0.3
+    },
+    {
+     "label": "74°F to 75°F",
+     "agent": 0.4253,
+     "market": 0.6677,
+     "yesPrice": 0.675
+    },
+    {
+     "label": "76°F to 77°F",
+     "agent": 0.227,
+     "market": 0.0218,
+     "yesPrice": 0.022
+    },
+    {
+     "label": "78°F to 79°F",
+     "agent": 0.0433,
+     "market": 0.0005,
+     "yesPrice": 0.0005
+    },
+    {
+     "label": "80°F to 81°F",
+     "agent": 0.0031,
+     "market": 0.0005,
+     "yesPrice": 0.0005
+    },
+    {
+     "label": "82°F to 83°F",
+     "agent": 0.001,
+     "market": 0.0005,
+     "yesPrice": 0.0005
+    },
+    {
+     "label": "84°F or higher",
+     "agent": 0.001,
+     "market": 0.0005,
+     "yesPrice": 0.0005
+    }
+   ]
+  },
+  {
+   "marketId": "highest-temperature-in-houston-on-january-1-2027",
+   "city": "Houston",
+   "date": "2027-01-01",
+   "unit": "F",
+   "closesAt": "2027-01-02T06:00:00.000Z",
+   "leadHours": 39.7,
+   "observedHigh": null,
+   "forecastSources": {
+    "MET Norway": 73.4,
+    "NWS": 76
+   },
+   "outcomes": [
+    {
+     "label": "65°F or below",
+     "agent": 0.001,
+     "market": 0.0005,
+     "yesPrice": 0.0005
+    },
+    {
+     "label": "66°F to 67°F",
+     "agent": 0.0016,
+     "market": 0.0025,
+     "yesPrice": 0.0025
+    },
+    {
+     "label": "68°F to 69°F",
+     "agent": 0.0136,
+     "market": 0.003,
+     "yesPrice": 0.003
+    },
+    {
+     "label": "70°F to 71°F",
+     "agent": 0.0639,
+     "market": 0.0074,
+     "yesPrice": 0.0075
+    },
+    {
+     "label": "72°F to 73°F",
+     "agent": 0.1735,
+     "market": 0.0045,
+     "yesPrice": 0.0045
+    },
+    {
+     "label": "74°F to 75°F",
+     "agent": 0.2754,
+     "market": 0.1286,
+     "yesPrice": 0.13
+    },
+    {
+     "label": "76°F to 77°F",
+     "agent": 0.2595,
+     "market": 0.4797,
+     "yesPrice": 0.485
+    },
+    {
+     "label": "78°F to 79°F",
+     "agent": 0.1476,
+     "market": 0.3412,
+     "yesPrice": 0.345
+    },
+    {
+     "label": "80°F to 81°F",
+     "agent": 0.0514,
+     "market": 0.0302,
+     "yesPrice": 0.0305
+    },
+    {
+     "label": "82°F to 83°F",
+     "agent": 0.011,
+     "market": 0.002,
+     "yesPrice": 0.002
+    },
+    {
+     "label": "84°F or higher",
+     "agent": 0.0016,
+     "market": 0.0005,
+     "yesPrice": 0.0005
+    }
+   ]
+  },
+  {
+   "marketId": "highest-temperature-in-los-angeles-on-january-1-2027",
+   "city": "LA",
+   "date": "2027-01-01",
+   "unit": "F",
+   "closesAt": "2027-01-02T08:00:00.000Z",
+   "leadHours": 41.7,
+   "observedHigh": null,
+   "forecastSources": {
+    "MET Norway": 61.7,
+    "NWS": 64
+   },
+   "outcomes": [
+    {
+     "label": "53°F or below",
+     "agent": 0.0324,
+     "market": 0.0005,
+     "yesPrice": 0.0005
+    },
+    {
+     "label": "54°F to 55°F",
+     "agent": 0.0448,
+     "market": 0.0005,
+     "yesPrice": 0.0005
+    },
+    {
+     "label": "56°F to 57°F",
+     "agent": 0.0775,
+     "market": 0.0005,
+     "yesPrice": 0.0005
+    },
+    {
+     "label": "58°F to 59°F",
+     "agent": 0.1168,
+     "market": 0.0035,
+     "yesPrice": 0.0035
+    },
+    {
+     "label": "60°F to 61°F",
+     "agent": 0.1619,
+     "market": 0.0942,
+     "yesPrice": 0.095
+    },
+    {
+     "label": "62°F to 63°F",
+     "agent": 0.1963,
+     "market": 0.4561,
+     "yesPrice": 0.46
+    },
+    {
+     "label": "64°F to 65°F",
+     "agent": 0.183,
+     "market": 0.3718,
+     "yesPrice": 0.375
+    },
+    {
+     "label": "66°F to 67°F",
+     "agent": 0.1188,
+     "market": 0.0714,
+     "yesPrice": 0.072
+    },
+    {
+     "label": "68°F to 69°F",
+     "agent": 0.0511,
+     "market": 0.0005,
+     "yesPrice": 0.0005
+    },
+    {
+     "label": "70°F to 71°F",
+     "agent": 0.0144,
+     "market": 0.0005,
+     "yesPrice": 0.0005
+    },
+    {
+     "label": "72°F or higher",
+     "agent": 0.0031,
+     "market": 0.0005,
+     "yesPrice": 0.0005
+    }
+   ]
+  },
+  {
+   "marketId": "highest-temperature-in-san-francisco-on-january-1-2027",
+   "city": "SF",
+   "date": "2027-01-01",
+   "unit": "F",
+   "closesAt": "2027-01-02T08:00:00.000Z",
+   "leadHours": 41.7,
+   "observedHigh": null,
+   "forecastSources": {
+    "MET Norway": 52.2,
+    "NWS": 53
+   },
+   "outcomes": [
+    {
+     "label": "43°F or below",
+     "agent": 0.0118,
+     "market": 0.0028,
+     "yesPrice": 0.003
+    },
+    {
+     "label": "44°F to 45°F",
+     "agent": 0.0282,
+     "market": 0.0052,
+     "yesPrice": 0.0055
+    },
+    {
+     "label": "46°F to 47°F",
+     "agent": 0.0694,
+     "market": 0.0075,
+     "yesPrice": 0.008
+    },
+    {
+     "label": "48°F to 49°F",
+     "agent": 0.1331,
+     "market": 0.0511,
+     "yesPrice": 0.0545
+    },
+    {
+     "label": "50°F to 51°F",
+     "agent": 0.1966,
+     "market": 0.2156,
+     "yesPrice": 0.23
+    },
+    {
+     "label": "52°F to 53°F",
+     "agent": 0.2181,
+     "market": 0.4358,
+     "yesPrice": 0.465
+    },
+    {
+     "label": "54°F to 55°F",
+     "agent": 0.1779,
+     "market": 0.2015,
+     "yesPrice": 0.215
+    },
+    {
+     "label": "56°F to 57°F",
+     "agent": 0.1047,
+     "market": 0.0558,
+     "yesPrice": 0.0595
+    },
+    {
+     "label": "58°F to 59°F",
+     "agent": 0.044,
+     "market": 0.0117,
+     "yesPrice": 0.0125
+    },
+    {
+     "label": "60°F to 61°F",
+     "agent": 0.0131,
+     "market": 0.008,
+     "yesPrice": 0.0085
+    },
+    {
+     "label": "62°F or higher",
+     "agent": 0.0032,
+     "market": 0.0052,
+     "yesPrice": 0.0055
+    }
+   ]
+  },
+  {
+   "marketId": "highest-temperature-in-denver-on-january-1-2027",
+   "city": "Denver",
+   "date": "2027-01-01",
+   "unit": "F",
+   "closesAt": "2027-01-02T07:00:00.000Z",
+   "leadHours": 40.7,
+   "observedHigh": null,
+   "forecastSources": {
+    "MET Norway": 60.3,
+    "NWS": 61
+   },
+   "outcomes": [
+    {
+     "label": "49°F or below",
+     "agent": 0.001,
+     "market": 0.0004,
+     "yesPrice": 0.0005
+    },
+    {
+     "label": "50°F to 51°F",
+     "agent": 0.001,
+     "market": 0.0127,
+     "yesPrice": 0.016
+    },
+    {
+     "label": "52°F to 53°F",
+     "agent": 0.0025,
+     "market": 0.0795,
+     "yesPrice": 0.1
+    },
+    {
+     "label": "54°F to 55°F",
+     "agent": 0.0213,
+     "market": 0.1153,
+     "yesPrice": 0.145
+    },
+    {
+     "label": "56°F to 57°F",
+     "agent": 0.0971,
+     "market": 0.0795,
+     "yesPrice": 0.1
+    },
+    {
+     "label": "58°F to 59°F",
+     "agent": 0.2366,
+     "market": 0.1312,
+     "yesPrice": 0.165
+    },
+    {
+     "label": "60°F to 61°F",
+     "agent": 0.311,
+     "market": 0.2862,
+     "yesPrice": 0.36
+    },
+    {
+     "label": "62°F to 63°F",
+     "agent": 0.2222,
+     "market": 0.2107,
+     "yesPrice": 0.265
+    },
+    {
+     "label": "64°F to 65°F",
+     "agent": 0.0867,
+     "market": 0.0795,
+     "yesPrice": 0.1
+    },
+    {
+     "label": "66°F to 67°F",
+     "agent": 0.0185,
+     "market": 0.0048,
+     "yesPrice": 0.006
+    },
+    {
+     "label": "68°F or higher",
+     "agent": 0.0023,
+     "market": 0.0004,
+     "yesPrice": 0.0005
+    }
+   ]
+  },
+  {
+   "marketId": "highest-temperature-in-seattle-on-january-1-2027",
+   "city": "Seattle",
+   "date": "2027-01-01",
+   "unit": "F",
+   "closesAt": "2027-01-02T08:00:00.000Z",
+   "leadHours": 41.7,
+   "observedHigh": null,
+   "forecastSources": {
+    "MET Norway": 43.7,
+    "NWS": 46
+   },
+   "outcomes": [
+    {
+     "label": "35°F or below",
+     "agent": 0.001,
+     "market": 0.0111,
+     "yesPrice": 0.0155
+    },
+    {
+     "label": "36°F to 37°F",
+     "agent": 0.001,
+     "market": 0.0115,
+     "yesPrice": 0.016
+    },
+    {
+     "label": "38°F to 39°F",
+     "agent": 0.0041,
+     "market": 0.0716,
+     "yesPrice": 0.1
+    },
+    {
+     "label": "40°F to 41°F",
+     "agent": 0.038,
+     "market": 0.0716,
+     "yesPrice": 0.1
+    },
+    {
+     "label": "42°F to 43°F",
+     "agent": 0.1618,
+     "market": 0.1002,
+     "yesPrice": 0.14
+    },
+    {
+     "label": "44°F to 45°F",
+     "agent": 0.3157,
+     "market": 0.111,
+     "yesPrice": 0.155
+    },
+    {
+     "label": "46°F to 47°F",
+     "agent": 0.2931,
+     "market": 0.3257,
+     "yesPrice": 0.455
+    },
+    {
+     "label": "48°F to 49°F",
+     "agent": 0.1402,
+     "market": 0.1611,
+     "yesPrice": 0.225
+    },
+    {
+     "label": "50°F to 51°F",
+     "agent": 0.038,
+     "market": 0.0644,
+     "yesPrice": 0.09
+    },
+    {
+     "label": "52°F to 53°F",
+     "agent": 0.0061,
+     "market": 0.0716,
+     "yesPrice": 0.1
+    },
+    {
+     "label": "54°F or higher",
+     "agent": 0.001,
+     "market": 0.0004,
+     "yesPrice": 0.0005
+    }
+   ]
+  },
+  {
+   "marketId": "highest-temperature-in-atlanta-on-january-1-2027",
+   "city": "Atlanta",
+   "date": "2027-01-01",
+   "unit": "F",
+   "closesAt": "2027-01-02T05:00:00.000Z",
+   "leadHours": 38.7,
+   "observedHigh": null,
+   "forecastSources": {
+    "MET Norway": 54.3,
+    "NWS": 56
+   },
+   "outcomes": [
+    {
+     "label": "47°F or below",
+     "agent": 0.001,
+     "market": 0.0005,
+     "yesPrice": 0.0005
+    },
+    {
+     "label": "48°F to 49°F",
+     "agent": 0.0015,
+     "market": 0.0005,
+     "yesPrice": 0.0005
+    },
+    {
+     "label": "50°F to 51°F",
+     "agent": 0.0195,
+     "market": 0.0005,
+     "yesPrice": 0.0005
+    },
+    {
+     "label": "52°F to 53°F",
+     "agent": 0.113,
+     "market": 0.0005,
+     "yesPrice": 0.0005
+    },
+    {
+     "label": "54°F to 55°F",
+     "agent": 0.2941,
+     "market": 0.0154,
+     "yesPrice": 0.0155
+    },
+    {
+     "label": "56°F to 57°F",
+     "agent": 0.3421,
+     "market": 0.5177,
+     "yesPrice": 0.52
+    },
+    {
+     "label": "58°F to 59°F",
+     "agent": 0.1791,
+     "market": 0.448,
+     "yesPrice": 0.45
+    },
+    {
+     "label": "60°F to 61°F",
+     "agent": 0.0429,
+     "market": 0.0134,
+     "yesPrice": 0.0135
+    },
+    {
+     "label": "62°F to 63°F",
+     "agent": 0.0048,
+     "market": 0.0025,
+     "yesPrice": 0.0025
+    },
+    {
+     "label": "64°F to 65°F",
+     "agent": 0.001,
+     "market": 0.0005,
+     "yesPrice": 0.0005
+    },
+    {
+     "label": "66°F or higher",
+     "agent": 0.001,
+     "market": 0.0005,
+     "yesPrice": 0.0005
+    }
+   ]
+  },
+  {
+   "marketId": "highest-temperature-in-london-on-january-1-2027",
+   "city": "London",
+   "date": "2027-01-01",
+   "unit": "C",
+   "closesAt": "2027-01-02T00:00:00.000Z",
+   "leadHours": 33.7,
+   "observedHigh": null,
+   "forecastSources": {
+    "MET Norway": 3.3
+   },
+   "outcomes": [
+    {
+     "label": "0°C or below",
+     "agent": 0.001,
+     "market": 0.0005,
+     "yesPrice": 0.0005
+    },
+    {
+     "label": "1°C",
+     "agent": 0.0021,
+     "market": 0.0005,
+     "yesPrice": 0.0005
+    },
+    {
+     "label": "2°C",
+     "agent": 0.0345,
+     "market": 0.0081,
+     "yesPrice": 0.0085
+    },
+    {
+     "label": "3°C",
+     "agent": 0.1952,
+     "market": 0.0651,
+     "yesPrice": 0.068
+    },
+    {
+     "label": "4°C",
+     "agent": 0.3949,
+     "market": 0.3172,
+     "yesPrice": 0.3315
+    },
+    {
+     "label": "5°C",
+     "agent": 0.2874,
+     "market": 0.4498,
+     "yesPrice": 0.47
+    },
+    {
+     "label": "6°C",
+     "agent": 0.075,
+     "market": 0.11,
+     "yesPrice": 0.115
+    },
+    {
+     "label": "7°C",
+     "agent": 0.0069,
+     "market": 0.0431,
+     "yesPrice": 0.045
+    },
+    {
+     "label": "8°C",
+     "agent": 0.001,
+     "market": 0.0048,
+     "yesPrice": 0.005
+    },
+    {
+     "label": "9°C",
+     "agent": 0.001,
+     "market": 0.0005,
+     "yesPrice": 0.0005
+    },
+    {
+     "label": "10°C or higher",
+     "agent": 0.001,
+     "market": 0.0005,
+     "yesPrice": 0.0005
+    }
+   ]
+  },
+  {
+   "marketId": "highest-temperature-in-toronto-on-january-1-2027",
+   "city": "Toronto",
+   "date": "2027-01-01",
+   "unit": "C",
+   "closesAt": "2027-01-02T05:00:00.000Z",
+   "leadHours": 38.7,
+   "observedHigh": null,
+   "forecastSources": {
+    "MET Norway": 3
+   },
+   "outcomes": [
+    {
+     "label": "-1°C or below",
+     "agent": 0.001,
+     "market": 0.0005,
+     "yesPrice": 0.0005
+    },
+    {
+     "label": "0°C",
+     "agent": 0.0054,
+     "market": 0.0015,
+     "yesPrice": 0.0015
+    },
+    {
+     "label": "1°C",
+     "agent": 0.0329,
+     "market": 0.0104,
+     "yesPrice": 0.0105
+    },
+    {
+     "label": "2°C",
+     "agent": 0.1162,
+     "market": 0.0546,
+     "yesPrice": 0.055
+    },
+    {
+     "label": "3°C",
+     "agent": 0.2399,
+     "market": 0.1985,
+     "yesPrice": 0.2
+    },
+    {
+     "label": "4°C",
+     "agent": 0.29,
+     "market": 0.4119,
+     "yesPrice": 0.415
+    },
+    {
+     "label": "5°C",
+     "agent": 0.2052,
+     "market": 0.2581,
+     "yesPrice": 0.26
+    },
+    {
+     "label": "6°C",
+     "agent": 0.085,
+     "market": 0.0546,
+     "yesPrice": 0.055
+    },
+    {
+     "label": "7°C",
+     "agent": 0.0206,
+     "market": 0.0065,
+     "yesPrice": 0.0065
+    },
+    {
+     "label": "8°C",
+     "agent": 0.0029,
+     "market": 0.003,
+     "yesPrice": 0.003
+    },
+    {
+     "label": "9°C or higher",
+     "agent": 0.001,
+     "market": 0.0005,
+     "yesPrice": 0.0005
+    }
+   ]
+  },
+  {
+   "marketId": "highest-temperature-in-paris-on-january-1-2027",
+   "city": "Paris",
+   "date": "2027-01-01",
+   "unit": "C",
+   "closesAt": "2027-01-01T23:00:00.000Z",
+   "leadHours": 32.7,
+   "observedHigh": null,
+   "forecastSources": {
+    "MET Norway": 8.1
+   },
+   "outcomes": [
+    {
+     "label": "3°C or below",
+     "agent": 0.001,
+     "market": 0.0005,
+     "yesPrice": 0.0005
+    },
+    {
+     "label": "4°C",
+     "agent": 0.001,
+     "market": 0.0005,
+     "yesPrice": 0.0005
+    },
+    {
+     "label": "5°C",
+     "agent": 0.0036,
+     "market": 0.0005,
+     "yesPrice": 0.0005
+    },
+    {
+     "label": "6°C",
+     "agent": 0.0286,
+     "market": 0.0034,
+     "yesPrice": 0.0035
+    },
+    {
+     "label": "7°C",
+     "agent": 0.1204,
+     "market": 0.0029,
+     "yesPrice": 0.003
+    },
+    {
+     "label": "8°C",
+     "agent": 0.2669,
+     "market": 0.0039,
+     "yesPrice": 0.004
+    },
+    {
+     "label": "9°C",
+     "agent": 0.3119,
+     "market": 0.1127,
+     "yesPrice": 0.115
+    },
+    {
+     "label": "10°C",
+     "agent": 0.1924,
+     "market": 0.5292,
+     "yesPrice": 0.54
+    },
+    {
+     "label": "11°C",
+     "agent": 0.0625,
+     "market": 0.3234,
+     "yesPrice": 0.33
+    },
+    {
+     "label": "12°C",
+     "agent": 0.0107,
+     "market": 0.0211,
+     "yesPrice": 0.0215
+    },
+    {
+     "label": "13°C or higher",
+     "agent": 0.001,
+     "market": 0.002,
+     "yesPrice": 0.002
+    }
+   ]
+  },
+  {
+   "marketId": "highest-temperature-in-tokyo-on-january-1-2027",
+   "city": "Tokyo",
+   "date": "2027-01-01",
+   "unit": "C",
+   "closesAt": "2027-01-01T15:00:00.000Z",
+   "leadHours": 24.7,
+   "observedHigh": null,
+   "forecastSources": {
+    "MET Norway": 13.2
+   },
+   "outcomes": [
+    {
+     "label": "9°C or below",
+     "agent": 0.0025,
+     "market": 0.0005,
+     "yesPrice": 0.0005
+    },
+    {
+     "label": "10°C",
+     "agent": 0.0126,
+     "market": 0.0005,
+     "yesPrice": 0.0005
+    },
+    {
+     "label": "11°C",
+     "agent": 0.0481,
+     "market": 0.0045,
+     "yesPrice": 0.0045
+    },
+    {
+     "label": "12°C",
+     "agent": 0.1236,
+     "market": 0.0303,
+     "yesPrice": 0.0305
+    },
+    {
+     "label": "13°C",
+     "agent": 0.2139,
+     "market": 0.0893,
+     "yesPrice": 0.09
+    },
+    {
+     "label": "14°C",
+     "agent": 0.2498,
+     "market": 0.1737,
+     "yesPrice": 0.175
+    },
+    {
+     "label": "15°C",
+     "agent": 0.1968,
+     "market": 0.2779,
+     "yesPrice": 0.28
+    },
+    {
+     "label": "16°C",
+     "agent": 0.1046,
+     "market": 0.2531,
+     "yesPrice": 0.255
+    },
+    {
+     "label": "17°C",
+     "agent": 0.0375,
+     "market": 0.134,
+     "yesPrice": 0.135
+    },
+    {
+     "label": "18°C",
+     "agent": 0.009,
+     "market": 0.0298,
+     "yesPrice": 0.03
+    },
+    {
+     "label": "19°C or higher",
+     "agent": 0.0016,
+     "market": 0.0065,
+     "yesPrice": 0.0065
+    }
+   ]
+  },
+  {
+   "marketId": "highest-temperature-in-istanbul-on-january-1-2027",
+   "city": "Istanbul",
+   "date": "2027-01-01",
+   "unit": "C",
+   "closesAt": "2027-01-01T21:00:00.000Z",
+   "leadHours": 30.7,
+   "observedHigh": null,
+   "forecastSources": {
+    "MET Norway": 14.2
+   },
+   "outcomes": [
+    {
+     "label": "7°C or below",
+     "agent": 0.001,
+     "market": 0.0005,
+     "yesPrice": 0.0005
+    },
+    {
+     "label": "8°C",
+     "agent": 0.001,
+     "market": 0.0005,
+     "yesPrice": 0.0005
+    },
+    {
+     "label": "9°C",
+     "agent": 0.001,
+     "market": 0.0005,
+     "yesPrice": 0.0005
+    },
+    {
+     "label": "10°C",
+     "agent": 0.001,
+     "market": 0.0072,
+     "yesPrice": 0.0075
+    },
+    {
+     "label": "11°C",
+     "agent": 0.0016,
+     "market": 0.0087,
+     "yesPrice": 0.009
+    },
+    {
+     "label": "12°C",
+     "agent": 0.0213,
+     "market": 0.0207,
+     "yesPrice": 0.0215
+    },
+    {
+     "label": "13°C",
+     "agent": 0.1239,
+     "market": 0.0626,
+     "yesPrice": 0.065
+    },
+    {
+     "label": "14°C",
+     "agent": 0.3113,
+     "market": 0.5826,
+     "yesPrice": 0.605
+    },
+    {
+     "label": "15°C",
+     "agent": 0.34,
+     "market": 0.2841,
+     "yesPrice": 0.295
+    },
+    {
+     "label": "16°C",
+     "agent": 0.1615,
+     "market": 0.0241,
+     "yesPrice": 0.025
+    },
+    {
+     "label": "17°C or higher",
+     "agent": 0.0363,
+     "market": 0.0087,
+     "yesPrice": 0.009
+    }
+   ]
+  }
+ ],
+ "predictionsHash": "sha256:c64bed72807b83f3151e5c020b68682bbeb3d1085edb93582c3d909729137235",
+ "disclaimer": "Not financial advice. Not affiliated with Polymarket. Model probabilities are experimental, calibrated only on a short window of history; markets resolve on their own rules and resolution source.",
+ "calibration": {
+  "generatedAt": "2026-12-14T19:14:12.867Z",
+  "window": {
+   "start": "2026-10-01",
+   "end": "2026-11-30"
+  },
+  "stations": 14
+ }
+}
