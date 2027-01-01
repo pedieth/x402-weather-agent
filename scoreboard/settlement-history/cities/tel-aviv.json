@@ -2,9 +2,35 @@
  "city": "Tel Aviv",
  "slug": "tel-aviv",
  "station": "LLBG",
- "updatedAt": "2026-12-30T23:29:16.618Z",
- "count": 22,
+ "updatedAt": "2027-01-01T06:29:45.779Z",
+ "count": 23,
  "markets": [
+  {
+   "marketId": "highest-temperature-in-tel-aviv-on-december-31-2026",
+   "city": "Tel Aviv",
+   "citySlug": "tel-aviv",
+   "date": "2026-12-31",
+   "url": "https://polymarket.com/event/highest-temperature-in-tel-aviv-on-december-31-2026",
+   "settlementType": "metar",
+   "station": "LLBG",
+   "unit": "C",
+   "resolutionSource": "https://aviationweather.gov/api/data/metar?ids=LLBG&format=raw&date=2027-01-01T01:00:00Z&hours=30",
+   "winner": "18°C",
+   "resolution": "resolved",
+   "archivedAt": "2027-01-01T06:29:45.779Z",
+   "observed": {
+    "maxCelsius": 18,
+    "maxMarketValue": 18,
+    "maxAt": "2026-12-31T10:20:00.000Z",
+    "maxAtLocal": "2026-12-31T12:20",
+    "precision": "whole °C (body)",
+    "reportsCounted": 48,
+    "source": "aviationweather.gov METAR for LLBG (routine reports, SPECI excluded)"
+   },
+   "observedBracket": "18°C",
+   "agreesWithWinner": true,
+   "risks": []
+  },
   {
    "marketId": "highest-temperature-in-tel-aviv-on-december-30-2026",
    "city": "Tel Aviv",
