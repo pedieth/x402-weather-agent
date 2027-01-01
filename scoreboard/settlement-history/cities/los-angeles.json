@@ -2,9 +2,35 @@
  "city": "Los Angeles",
  "slug": "los-angeles",
  "station": "KLAX",
- "updatedAt": "2026-12-31T14:16:29.306Z",
- "count": 22,
+ "updatedAt": "2027-01-01T19:43:42.181Z",
+ "count": 23,
  "markets": [
+  {
+   "marketId": "highest-temperature-in-los-angeles-on-december-31-2026",
+   "city": "Los Angeles",
+   "citySlug": "los-angeles",
+   "date": "2026-12-31",
+   "url": "https://polymarket.com/event/highest-temperature-in-los-angeles-on-december-31-2026",
+   "settlementType": "metar",
+   "station": "KLAX",
+   "unit": "F",
+   "resolutionSource": "https://aviationweather.gov/api/data/metar?ids=KLAX&format=raw&date=2027-01-01T11:00:00Z&hours=30",
+   "winner": "64°F to 65°F",
+   "resolution": "resolved",
+   "archivedAt": "2027-01-01T19:43:42.181Z",
+   "observed": {
+    "maxCelsius": 18.3,
+    "maxMarketValue": 65,
+    "maxAt": "2026-12-31T18:53:00.000Z",
+    "maxAtLocal": "2026-12-31T10:53",
+    "precision": "tenths (T-group)",
+    "reportsCounted": 24,
+    "source": "aviationweather.gov METAR for KLAX (routine reports, SPECI excluded)"
+   },
+   "observedBracket": "64°F to 65°F",
+   "agreesWithWinner": true,
+   "risks": []
+  },
   {
    "marketId": "highest-temperature-in-los-angeles-on-december-30-2026",
    "city": "Los Angeles",

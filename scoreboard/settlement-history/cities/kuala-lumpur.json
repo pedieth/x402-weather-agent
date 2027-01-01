@@ -2,9 +2,35 @@
  "city": "Kuala Lumpur",
  "slug": "kuala-lumpur",
  "station": "WMKK",
- "updatedAt": "2026-12-31T20:41:06.479Z",
- "count": 22,
+ "updatedAt": "2027-01-01T19:43:42.181Z",
+ "count": 23,
  "markets": [
+  {
+   "marketId": "highest-temperature-in-kuala-lumpur-on-january-1-2027",
+   "city": "Kuala Lumpur",
+   "citySlug": "kuala-lumpur",
+   "date": "2027-01-01",
+   "url": "https://polymarket.com/event/highest-temperature-in-kuala-lumpur-on-january-1-2027",
+   "settlementType": "metar",
+   "station": "WMKK",
+   "unit": "C",
+   "resolutionSource": "https://aviationweather.gov/api/data/metar?ids=WMKK&format=raw&date=2027-01-01T19:00:00Z&hours=30",
+   "winner": "34°C",
+   "resolution": "resolved",
+   "archivedAt": "2027-01-01T19:43:42.181Z",
+   "observed": {
+    "maxCelsius": 34,
+    "maxMarketValue": 34,
+    "maxAt": "2027-01-01T05:00:00.000Z",
+    "maxAtLocal": "2027-01-01T13:00",
+    "precision": "whole °C (body)",
+    "reportsCounted": 48,
+    "source": "aviationweather.gov METAR for WMKK (routine reports, SPECI excluded)"
+   },
+   "observedBracket": "34°C",
+   "agreesWithWinner": true,
+   "risks": []
+  },
   {
    "marketId": "highest-temperature-in-kuala-lumpur-on-december-31-2026",
    "city": "Kuala Lumpur",

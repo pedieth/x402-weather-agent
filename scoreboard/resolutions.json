@@ -1288,5 +1288,40 @@
   "winner": "6°C",
   "resolvedAt": "2027-01-01T06:29:45.779Z",
   "status": "resolved"
+ },
+ "highest-temperature-in-chicago-on-december-31-2026": {
+  "winner": "44°F to 45°F",
+  "resolvedAt": "2027-01-01T19:43:42.181Z",
+  "status": "resolved"
+ },
+ "highest-temperature-in-houston-on-december-31-2026": {
+  "winner": "72°F to 73°F",
+  "resolvedAt": "2027-01-01T19:43:42.181Z",
+  "status": "resolved"
+ },
+ "highest-temperature-in-seattle-on-december-31-2026": {
+  "winner": "48°F to 49°F",
+  "resolvedAt": "2027-01-01T19:43:42.181Z",
+  "status": "resolved"
+ },
+ "highest-temperature-in-denver-on-december-31-2026": {
+  "winner": "58°F to 59°F",
+  "resolvedAt": "2027-01-01T19:43:42.181Z",
+  "status": "resolved"
+ },
+ "highest-temperature-in-los-angeles-on-december-31-2026": {
+  "winner": "64°F to 65°F",
+  "resolvedAt": "2027-01-01T19:43:42.181Z",
+  "status": "resolved"
+ },
+ "highest-temperature-in-san-francisco-on-december-31-2026": {
+  "winner": "56°F to 57°F",
+  "resolvedAt": "2027-01-01T19:43:42.181Z",
+  "status": "resolved"
+ },
+ "highest-temperature-in-tokyo-on-january-1-2027": {
+  "winner": "18°C",
+  "resolvedAt": "2027-01-01T19:43:42.181Z",
+  "status": "resolved"
  }
 }
