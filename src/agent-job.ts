@@ -33,9 +33,10 @@ import { REGISTRATION_PATH } from "./registration.js";
 import { loadAgentSession } from "./agent-session.js";
 import { buildBriefing, CITIES } from "./briefing.js";
 import { checkBlockNumberResponse, recordDelivery, type DeliveryCheck } from "./delivery.js";
-import { BuyError, loadBaseBuyer, paidTodayBase, buyBlockNumberBase, rpcBaseChain, BASE_MAX_PRICE } from "./base-buy.js";
+import { BuyError, loadBaseBuyer, paidTodayBase, buyBlockNumberBase, rpcBaseChain, BASE_MAX_PRICE, DATA_SELLER_BASE_URL } from "./base-buy.js";
 import { BUY_NETWORKS, type BuyNetwork } from "./buy-network.js";
 import { productionBaseGuard, type PaidDayGuard } from "./paid-guard.js";
+import { vet402Recommendation } from "./vet402.js";
 
 export const DATA_SELLER_URL = "https://gateway.usebuy.ai/chainstack/celo";
 export const DATA_SELLER_PAY_TO: Address = "0x20faAca5F980E29639A0FCC6dcA6988E18ed333B";
@@ -403,6 +404,8 @@ export async function runDailyJob(
     buyCelo?: (session: Session) => Promise<Bought>;
     buyBase?: (account: LocalAccount) => Promise<Bought>;
     buildBriefings?: () => Promise<number>;
+    // Optional seller check before paying (src/vet402.ts); null when it is off.
+    checkSeller?: (url: string, network: string) => Promise<string | null>;
   } = {},
 ): Promise<JobReport> {
   const date = utcDay(new Date(now()));
@@ -475,6 +478,10 @@ export async function runDailyJob(
         console.log(`daily job ${date}: ${network} skipped (${network === "celo" ? "Celo USDT" : "Base USDC"} below $0.01)`);
         continue;
       }
+      const [sellerUrl, chainId] = network === "base" ? [DATA_SELLER_BASE_URL, "eip155:8453"] : [DATA_SELLER_URL, "eip155:42220"];
+      const verdict = await (deps.checkSeller ?? vet402Recommendation)(sellerUrl, chainId);
+      if (verdict) console.log(`daily job ${date}: vet402 answers ${verdict} for ${sellerUrl} on ${network}`);
+      if (verdict === "BLOCK") throw new Error(`vet402 answers BLOCK for ${sellerUrl}, not paying`);
       const bought = network === "base"
         ? await (deps.buyBase ?? buyBase)(buyer!)
         : await (deps.buyCelo ?? buyBlockNumber)(session);
