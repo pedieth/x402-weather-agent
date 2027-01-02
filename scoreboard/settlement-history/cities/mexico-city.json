@@ -2,9 +2,37 @@
  "city": "Mexico City",
  "slug": "mexico-city",
  "station": "MMMX",
- "updatedAt": "2027-01-01T19:43:42.181Z",
- "count": 23,
+ "updatedAt": "2027-01-02T13:28:09.621Z",
+ "count": 24,
  "markets": [
+  {
+   "marketId": "highest-temperature-in-mexico-city-on-january-1-2027",
+   "city": "Mexico City",
+   "citySlug": "mexico-city",
+   "date": "2027-01-01",
+   "url": "https://polymarket.com/event/highest-temperature-in-mexico-city-on-january-1-2027",
+   "settlementType": "metar",
+   "station": "MMMX",
+   "unit": "C",
+   "resolutionSource": "https://aviationweather.gov/api/data/metar?ids=MMMX&format=raw&date=2027-01-02T09:00:00Z&hours=30",
+   "winner": "24°C",
+   "resolution": "resolved",
+   "archivedAt": "2027-01-02T13:28:09.621Z",
+   "observed": {
+    "maxCelsius": 24,
+    "maxMarketValue": 24,
+    "maxAt": "2027-01-01T21:40:00.000Z",
+    "maxAtLocal": "2027-01-01T15:40",
+    "precision": "whole °C (body)",
+    "reportsCounted": 23,
+    "source": "aviationweather.gov METAR for MMMX (routine reports, SPECI excluded)"
+   },
+   "observedBracket": "24°C",
+   "agreesWithWinner": true,
+   "risks": [
+    "observation_gap"
+   ]
+  },
   {
    "marketId": "highest-temperature-in-mexico-city-on-december-31-2026",
    "city": "Mexico City",

@@ -2,9 +2,37 @@
  "city": "Denver",
  "slug": "denver",
  "station": "KDEN",
- "updatedAt": "2027-01-01T19:43:42.181Z",
- "count": 23,
+ "updatedAt": "2027-01-02T13:28:09.621Z",
+ "count": 24,
  "markets": [
+  {
+   "marketId": "highest-temperature-in-denver-on-january-1-2027",
+   "city": "Denver",
+   "citySlug": "denver",
+   "date": "2027-01-01",
+   "url": "https://polymarket.com/event/highest-temperature-in-denver-on-january-1-2027",
+   "settlementType": "metar",
+   "station": "KDEN",
+   "unit": "F",
+   "resolutionSource": "https://aviationweather.gov/api/data/metar?ids=KDEN&format=raw&date=2027-01-02T10:00:00Z&hours=30",
+   "winner": "62°F to 63°F",
+   "resolution": "resolved",
+   "archivedAt": "2027-01-02T13:28:09.621Z",
+   "observed": {
+    "maxCelsius": 16.7,
+    "maxMarketValue": 62,
+    "maxAt": "2027-01-01T20:53:00.000Z",
+    "maxAtLocal": "2027-01-01T13:53",
+    "precision": "tenths (T-group)",
+    "reportsCounted": 24,
+    "source": "Iowa Environmental Mesonet METAR archive (routine reports)"
+   },
+   "observedBracket": "62°F to 63°F",
+   "agreesWithWinner": true,
+   "risks": [
+    "fallback_source"
+   ]
+  },
   {
    "marketId": "highest-temperature-in-denver-on-december-31-2026",
    "city": "Denver",

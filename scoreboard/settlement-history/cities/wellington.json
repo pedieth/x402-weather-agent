@@ -2,9 +2,35 @@
  "city": "Wellington",
  "slug": "wellington",
  "station": "NZWN",
- "updatedAt": "2027-01-01T19:43:42.181Z",
- "count": 23,
+ "updatedAt": "2027-01-02T13:28:09.621Z",
+ "count": 24,
  "markets": [
+  {
+   "marketId": "highest-temperature-in-wellington-on-january-2-2027",
+   "city": "Wellington",
+   "citySlug": "wellington",
+   "date": "2027-01-02",
+   "url": "https://polymarket.com/event/highest-temperature-in-wellington-on-january-2-2027",
+   "settlementType": "metar",
+   "station": "NZWN",
+   "unit": "C",
+   "resolutionSource": "https://aviationweather.gov/api/data/metar?ids=NZWN&format=raw&date=2027-01-02T14:00:00Z&hours=30",
+   "winner": "21°C",
+   "resolution": "resolved",
+   "archivedAt": "2027-01-02T13:28:09.621Z",
+   "observed": {
+    "maxCelsius": 21,
+    "maxMarketValue": 21,
+    "maxAt": "2027-01-01T11:00:00.000Z",
+    "maxAtLocal": "2027-01-02T00:00",
+    "precision": "whole °C (body)",
+    "reportsCounted": 48,
+    "source": "aviationweather.gov METAR for NZWN (routine reports, SPECI excluded)"
+   },
+   "observedBracket": "21°C",
+   "agreesWithWinner": true,
+   "risks": []
+  },
   {
    "marketId": "highest-temperature-in-wellington-on-january-1-2027",
    "city": "Wellington",

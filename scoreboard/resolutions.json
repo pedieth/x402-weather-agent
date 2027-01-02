@@ -1343,5 +1343,50 @@
   "winner": "4°C",
   "resolvedAt": "2027-01-02T05:51:40.585Z",
   "status": "resolved"
+ },
+ "highest-temperature-in-nyc-on-january-1-2027": {
+  "winner": "42°F to 43°F",
+  "resolvedAt": "2027-01-02T13:28:09.621Z",
+  "status": "resolved"
+ },
+ "highest-temperature-in-atlanta-on-january-1-2027": {
+  "winner": "58°F to 59°F",
+  "resolvedAt": "2027-01-02T13:28:09.621Z",
+  "status": "resolved"
+ },
+ "highest-temperature-in-miami-on-january-1-2027": {
+  "winner": "74°F to 75°F",
+  "resolvedAt": "2027-01-02T13:28:09.621Z",
+  "status": "resolved"
+ },
+ "highest-temperature-in-chicago-on-january-1-2027": {
+  "winner": "42°F to 43°F",
+  "resolvedAt": "2027-01-02T13:28:09.621Z",
+  "status": "resolved"
+ },
+ "highest-temperature-in-houston-on-january-1-2027": {
+  "winner": "78°F to 79°F",
+  "resolvedAt": "2027-01-02T13:28:09.621Z",
+  "status": "resolved"
+ },
+ "highest-temperature-in-seattle-on-january-1-2027": {
+  "winner": "48°F to 49°F",
+  "resolvedAt": "2027-01-02T13:28:09.621Z",
+  "status": "resolved"
+ },
+ "highest-temperature-in-denver-on-january-1-2027": {
+  "winner": "62°F to 63°F",
+  "resolvedAt": "2027-01-02T13:28:09.621Z",
+  "status": "resolved"
+ },
+ "highest-temperature-in-los-angeles-on-january-1-2027": {
+  "winner": "64°F to 65°F",
+  "resolvedAt": "2027-01-02T13:28:09.621Z",
+  "status": "resolved"
+ },
+ "highest-temperature-in-san-francisco-on-january-1-2027": {
+  "winner": "54°F to 55°F",
+  "resolvedAt": "2027-01-02T13:28:09.621Z",
+  "status": "resolved"
  }
 }

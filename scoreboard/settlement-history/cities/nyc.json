@@ -2,9 +2,35 @@
  "city": "NYC",
  "slug": "nyc",
  "station": "KLGA",
- "updatedAt": "2027-01-01T06:29:45.779Z",
- "count": 23,
+ "updatedAt": "2027-01-02T13:28:09.621Z",
+ "count": 24,
  "markets": [
+  {
+   "marketId": "highest-temperature-in-nyc-on-january-1-2027",
+   "city": "NYC",
+   "citySlug": "nyc",
+   "date": "2027-01-01",
+   "url": "https://polymarket.com/event/highest-temperature-in-nyc-on-january-1-2027",
+   "settlementType": "metar",
+   "station": "KLGA",
+   "unit": "F",
+   "resolutionSource": "https://aviationweather.gov/api/data/metar?ids=KLGA&format=raw&date=2027-01-02T08:00:00Z&hours=30",
+   "winner": "42°F to 43°F",
+   "resolution": "resolved",
+   "archivedAt": "2027-01-02T13:28:09.621Z",
+   "observed": {
+    "maxCelsius": 6.1,
+    "maxMarketValue": 43,
+    "maxAt": "2027-01-01T18:51:00.000Z",
+    "maxAtLocal": "2027-01-01T13:51",
+    "precision": "tenths (T-group)",
+    "reportsCounted": 24,
+    "source": "aviationweather.gov METAR for KLGA (routine reports, SPECI excluded)"
+   },
+   "observedBracket": "42°F to 43°F",
+   "agreesWithWinner": true,
+   "risks": []
+  },
   {
    "marketId": "highest-temperature-in-nyc-on-december-31-2026",
    "city": "NYC",
