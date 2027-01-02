@@ -2,9 +2,35 @@
  "city": "Munich",
  "slug": "munich",
  "station": "EDDM",
- "updatedAt": "2027-01-01T06:29:45.779Z",
- "count": 23,
+ "updatedAt": "2027-01-02T05:51:40.585Z",
+ "count": 24,
  "markets": [
+  {
+   "marketId": "highest-temperature-in-munich-on-january-1-2027",
+   "city": "Munich",
+   "citySlug": "munich",
+   "date": "2027-01-01",
+   "url": "https://polymarket.com/event/highest-temperature-in-munich-on-january-1-2027",
+   "settlementType": "metar",
+   "station": "EDDM",
+   "unit": "C",
+   "resolutionSource": "https://aviationweather.gov/api/data/metar?ids=EDDM&format=raw&date=2027-01-02T02:00:00Z&hours=30",
+   "winner": "8°C",
+   "resolution": "resolved",
+   "archivedAt": "2027-01-02T05:51:40.585Z",
+   "observed": {
+    "maxCelsius": 8,
+    "maxMarketValue": 8,
+    "maxAt": "2027-01-01T12:50:00.000Z",
+    "maxAtLocal": "2027-01-01T13:50",
+    "precision": "whole °C (body)",
+    "reportsCounted": 48,
+    "source": "aviationweather.gov METAR for EDDM (routine reports, SPECI excluded)"
+   },
+   "observedBracket": "8°C",
+   "agreesWithWinner": true,
+   "risks": []
+  },
   {
    "marketId": "highest-temperature-in-munich-on-december-31-2026",
    "city": "Munich",

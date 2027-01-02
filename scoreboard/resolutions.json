@@ -1323,5 +1323,25 @@
   "winner": "18°C",
   "resolvedAt": "2027-01-01T19:43:42.181Z",
   "status": "resolved"
+ },
+ "highest-temperature-in-london-on-january-1-2027": {
+  "winner": "5°C",
+  "resolvedAt": "2027-01-02T05:51:40.585Z",
+  "status": "resolved"
+ },
+ "highest-temperature-in-paris-on-january-1-2027": {
+  "winner": "10°C",
+  "resolvedAt": "2027-01-02T05:51:40.585Z",
+  "status": "resolved"
+ },
+ "highest-temperature-in-istanbul-on-january-1-2027": {
+  "winner": "14°C",
+  "resolvedAt": "2027-01-02T05:51:40.585Z",
+  "status": "resolved"
+ },
+ "highest-temperature-in-toronto-on-january-1-2027": {
+  "winner": "4°C",
+  "resolvedAt": "2027-01-02T05:51:40.585Z",
+  "status": "resolved"
  }
 }
