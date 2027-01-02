@@ -59,6 +59,8 @@ import { termsHtml } from "./terms.js";
 import type { AgentStatus } from "./agent-status.js";
 import type { Ledger } from "./ledger.js";
 import { unavailableLedger, mergeBase } from "./ledger.js";
+import { selfAgentConfig, selfVerifierFor, selfAgentPublic, type SelfAgentConfig } from "./self-agent.js";
+import { hasSelfHeaders, quotaKey, type SelfVerifier, type SelfVerification } from "./kit.js";
 import { publicUrl } from "./public-url.js";
 import { readWeverProof, weverProofContentType } from "./wever-proof.js";
 import { miniPayHtml } from "./minipay-page.js";
@@ -311,6 +313,10 @@ export interface AppOptions {
   status?: () => Promise<AgentStatus | null>;
   // x402 sales and purchases read from Celo. Optional for the same reason.
   ledger?: () => Promise<Ledger | null>;
+  // Optional Self Agent ID verification of calling agents (src/self-agent.ts).
+  // Default: from the environment (on unless SELF_AGENT_VERIFY=off). A verified
+  // agent gets a higher free MCP quota and rate limit; nobody is blocked.
+  selfAgent?: { verifier: SelfVerifier | null; config: SelfAgentConfig };
   // Chain reads for MiniPay payment checks. Defaults to viem on Forno; tests
   // pass a fake. `redeemed` and `now` are injectable for the same reason.
   chain?: ChainReader;
@@ -388,7 +394,12 @@ export function mcpUsageKey(body: any): string {
 const SETTLEMENT_KEYS: Record<string, string> = { "/settlement": "settlement", "/settlement/today": "settlement/today", "/settlement/cities": "settlement/cities", "/settlement/history": "settlement/history", "/settlement/alerts": "settlement/alerts" };
 export const settlementUsageKey = (path: string) => SETTLEMENT_KEYS[path.replace(/\/+$/, "")] ?? "settlement/other";
 
-export function createApp({ facilitator, basePayments = basePaymentsEnabled(), baseFacilitator, payTo = SELLER_PAY_TO, briefing = buildBriefing, marketBrief = (city: string) => buildMarketBrief(city), signals = (only?: { city: string; date: string }) => buildSignals({}, only), scoreboard = () => readScoreboard(), status, ledger, chain, commitEnabled = process.env.COMMIT_ONCHAIN === "true", readCommit = readOnchainCommit, verify = verifyDay, redeemed = new RedeemedStore(), now = Date.now, weather = (q) => buildWeather(q), settlement = (q) => settlementFor(q), settlementAll = () => settlementToday(), settlementCityList = () => settlementCities(), settlementHistory = createHistoryReader(), newMarkets = (q: NewMarketsQuery) => newMarketsList(q), usage = new UsageStats(), telegram, mcpFreeDailyLimit: mcpFreeDaily = MCP_FREE_DAILY_LIMIT, arc = arcConfig(), arcFacilitator }: AppOptions) {
+export function createApp({ facilitator, basePayments = basePaymentsEnabled(), baseFacilitator, payTo = SELLER_PAY_TO, briefing = buildBriefing, marketBrief = (city: string) => buildMarketBrief(city), signals = (only?: { city: string; date: string }) => buildSignals({}, only), scoreboard = () => readScoreboard(), status, ledger, chain, commitEnabled = process.env.COMMIT_ONCHAIN === "true", readCommit = readOnchainCommit, verify = verifyDay, redeemed = new RedeemedStore(), now = Date.now, weather = (q) => buildWeather(q), settlement = (q) => settlementFor(q), settlementAll = () => settlementToday(), settlementCityList = () => settlementCities(), settlementHistory = createHistoryReader(), newMarkets = (q: NewMarketsQuery) => newMarketsList(q), usage = new UsageStats(), telegram, mcpFreeDailyLimit: mcpFreeDaily = MCP_FREE_DAILY_LIMIT, arc = arcConfig(), arcFacilitator, selfAgent }: AppOptions) {
+  const selfCfg = selfAgent?.config ?? selfAgentConfig(process.env, mcpFreeDaily);
+  const selfVerifier = selfAgent ? selfAgent.verifier : selfVerifierFor(selfCfg);
+  const selfInfo = selfAgentPublic({ ...selfCfg, enabled: !!selfVerifier }, mcpFreeDaily);
+  // Self Agent ID results for the request being served (keyed by the raw Request).
+  const selfResults = new WeakMap<Request, SelfVerification>();
   const baseFac = basePayments ? (baseFacilitator ?? createBaseFacilitator()) : null;
   const baseOn = !!(basePayments && baseFac);
   const arcFac = arc ? (arcFacilitator ?? createArcFacilitator(arc)) : null;
@@ -497,8 +508,11 @@ export function createApp({ facilitator, basePayments = basePaymentsEnabled(), b
   const readLedger = () => withDeadline(ledger);
 
   app.get("/status", async (c) => {
-    const s = await readStatus();
-    return s ? c.json(s) : c.json({ error: "status unavailable" }, 503);
+    const [s, l] = await Promise.all([readStatus(), readLedger().catch(() => null)]);
+    // Who paid, from the ledger (src/demand.ts): independent sales apart from
+    // self-tests, the agent's own scheduled purchases and agent-funded payers.
+    const demand = l?.demand ? { windowDays: l.demand.windowDays, independent: l.demand.independent, counts: l.demand.counts, byNetwork: l.demand.byNetwork, note: l.demand.note } : undefined;
+    return s ? c.json({ ...s, ...(demand ? { demand } : {}), ...(selfInfo ? { selfAgentId: selfInfo } : {}) }) : c.json({ error: "status unavailable" }, 503);
   });
 
   // Always 200 (v1.4.1): when nothing could be read, the last good copies (or
@@ -570,17 +584,23 @@ export function createApp({ facilitator, basePayments = basePaymentsEnabled(), b
   // Light in-memory rate limit on free routes that can trigger upstream
   // calls, so the sample and MCP tools cannot be used to hammer free APIs.
   const hits = new Map<string, { at: number; n: number }>();
-  const limited = (c: any) => {
-    const ip = (c.req.header("x-forwarded-for") ?? "local").split(",").pop()!.trim();
+  const limited = (c: any, key?: string, max = 60) => {
+    const ip = key ?? (c.req.header("x-forwarded-for") ?? "local").split(",").pop()!.trim();
     const now = Date.now();
     if (hits.size > 10000) for (const [k, v] of hits) if (now - v.at > 60000) hits.delete(k);
     const rec = hits.get(ip);
     if (!rec || now - rec.at > 60000) { hits.set(ip, { at: now, n: 1 }); return false; }
     rec.n += 1;
-    return rec.n > 60;
+    return rec.n > max;
   };
   // Client address as the rate limiters see it; usage only keeps a salted hash.
   const clientOf = (c: any) => (c.req.header("x-forwarded-for") ?? "local").split(",").pop()!.trim();
+  // MCP caller: a Self-verified agent is counted per human with the higher
+  // free quota; everyone else per client address with the default quota.
+  const mcpCallContext = (c: any) => {
+    const sv = selfResults.get(c.req.raw);
+    return sv?.verified ? { client: quotaKey(sv, clientOf(c)), freeLimit: selfCfg.verifiedFreeDailyLimit } : { client: clientOf(c) };
+  };
   app.use("/sample", async (c, next) => {
     if (limited(c)) {
       usage.record("429:sample", clientOf(c));
@@ -589,8 +609,26 @@ export function createApp({ facilitator, basePayments = basePaymentsEnabled(), b
     usage.record("sample", clientOf(c));
     return next();
   });
+  // Self Agent ID (optional): a POST /mcp signed with x-self-agent-* headers is
+  // verified against the Self registry before the rate limit, so a verified
+  // agent is limited per human at the higher rate. Unsigned requests skip this.
   app.use("/mcp", async (c, next) => {
-    if (limited(c)) {
+    if (selfVerifier && c.req.method === "POST" && hasSelfHeaders((n) => c.req.header(n)) && Number(c.req.header("content-length") ?? 0) <= 16384) {
+      try {
+        const url = new URL(c.req.url);
+        const body = await c.req.text(); // cached by Hono; the route reads it again
+        const v = await selfVerifier.verify({ method: "POST", pathWithQuery: url.pathname + url.search, body, header: (n) => c.req.header(n) });
+        selfResults.set(c.req.raw, v);
+        c.header("x-self-agent", v.verified ? `verified; agentId=${v.agentId}` : `unverified; ${v.reason.slice(0, 120)}`);
+      } catch {
+        // verification never breaks an MCP call
+      }
+    }
+    return next();
+  });
+  app.use("/mcp", async (c, next) => {
+    const sv = selfResults.get(c.req.raw);
+    if (sv?.verified ? limited(c, quotaKey(sv, ""), selfCfg.verifiedRatePerMinute) : limited(c)) {
       usage.record("429:mcp", clientOf(c));
       return c.json({ error: "rate limited, try again in a minute" }, 429);
     }
@@ -611,6 +649,7 @@ export function createApp({ facilitator, basePayments = basePaymentsEnabled(), b
           stale: l.stale,
           ...(l.asOf ? { asOf: l.asOf } : {}),
           source: "on-chain x402 settlements (EIP-3009), see /ledger",
+          ...(l.demand ? { independent: l.demand.independent, demand: l.demand.counts } : {}),
         }
       : null;
     const body = { ...s, ...(ledger ? { ledger: sales } : {}), ...(telegram?.stats ? { telegram: telegram.stats() } : {}) };
@@ -938,7 +977,7 @@ export function createApp({ facilitator, basePayments = basePaymentsEnabled(), b
     // and capped in src/usage.ts), so /stats shows what to add.
     if (mcpKey === "mcp:unknown_tool") usage.record(unknownToolKey(body?.params?.name));
     try {
-      return c.json(await handleMcp(body, originOf(c), payTo, briefing, paidMcp, { weather, settlement, settlementAll, settlementCityList, settlementHistory, newMarkets: readNewMarkets, now }, { client: clientOf(c) }));
+      return c.json(await handleMcp(body, originOf(c), payTo, briefing, paidMcp, { weather, settlement, settlementAll, settlementCityList, settlementHistory, newMarkets: readNewMarkets, now }, mcpCallContext(c)));
     } catch (e: any) {
       return c.json({ jsonrpc: "2.0", id: body?.id ?? null, error: { code: -32000, message: e.message } });
     }

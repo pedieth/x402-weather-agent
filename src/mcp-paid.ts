@@ -19,7 +19,6 @@
 // carries a payment always takes the paid path. MCP_FREE_DAILY_LIMIT=0
 // turns the free tier off. The HTTP x402 routes (/briefing, /market-brief)
 // are not affected.
-import { createHash, randomBytes } from "node:crypto";
 import { createPaymentWrapper, createToolResourceUrl } from "@x402/mcp";
 import type { x402ResourceServer } from "@x402/core/server";
 import type { PaymentRequirements } from "@x402/core/types";
@@ -28,6 +27,7 @@ import { declareBuilderCodeExtension } from "@x402/extensions/builder-code";
 import { NETWORK, USDC, USDT, USDC_DOMAIN, USDT_DOMAIN, IS_MAINNET, BRIEFING_PRICE, MARKET_BRIEF_PRICE, BUILDER_CODE, CANONICAL_ORIGIN } from "./config.js";
 import { CITIES, resolveCity, resolvePlace } from "./briefing.js";
 import { MARKET_CITIES, resolveMarketCity } from "./stations.js";
+import { FreeQuota, toolRequirements as kitToolRequirements } from "./kit.js";
 
 // Free calls per client per UTC day over MCP, across get_weather_briefing and
 // get_market_brief. 0 turns the free tier off (paid only, as before).
@@ -84,54 +84,17 @@ export function paidMcpTools(freeLimit: number = MCP_FREE_DAILY_LIMIT) {
 
 export const PAID_MCP_TOOLS = paidMcpTools();
 
-// Free MCP calls per client per UTC day. Client addresses are kept only as
-// salted hashes, in memory, for the current day.
-export class FreeQuota {
-  private day = "";
-  private used = new Map<string, number>();
-  private readonly salt = randomBytes(16).toString("hex");
-  constructor(readonly limit: number, private readonly now: () => number = Date.now) {}
-  private key(client: string) {
-    const day = new Date(this.now()).toISOString().slice(0, 10);
-    if (day !== this.day) {
-      this.day = day;
-      this.used.clear();
-    }
-    return createHash("sha256").update(`${this.salt}|${client}`).digest("hex").slice(0, 32);
-  }
-  resetsAt(): string {
-    const d = new Date(this.now());
-    return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1)).toISOString();
-  }
-  // Takes one free call; false when the client has none left today.
-  take(client: string): { ok: boolean; remaining: number } {
-    if (this.limit <= 0) return { ok: false, remaining: 0 };
-    const k = this.key(client);
-    const n = this.used.get(k) ?? 0;
-    if (n >= this.limit) return { ok: false, remaining: 0 };
-    if (this.used.size > 200000) this.used.clear();
-    this.used.set(k, n + 1);
-    return { ok: true, remaining: this.limit - n - 1 };
-  }
-  // Gives a call back (the tool failed, so it does not count).
-  refund(client: string) {
-    const k = this.key(client);
-    const n = this.used.get(k) ?? 0;
-    if (n > 0) this.used.set(k, n - 1);
-  }
-}
+// Free MCP calls per client per UTC day (the agent kit's FreeQuota: client
+// addresses kept only as salted hashes, in memory, for the current day).
+export { FreeQuota };
 
 export function toolRequirements(payTo: string, amount: string): PaymentRequirements[] {
-  const one = (asset: string, extra: { name: string; version: string }) => ({
-    scheme: "exact",
+  return kitToolRequirements({
     network: NETWORK,
-    amount,
-    asset,
     payTo,
-    maxTimeoutSeconds: 300,
-    extra: { ...extra },
-  });
-  return [one(USDC, USDC_DOMAIN), ...(IS_MAINNET ? [one(USDT, USDT_DOMAIN)] : [])] as PaymentRequirements[];
+    amount,
+    tokens: [{ address: USDC, eip712: USDC_DOMAIN }, ...(IS_MAINNET ? [{ address: USDT, eip712: USDT_DOMAIN }] : [])],
+  }) as PaymentRequirements[];
 }
 
 type ToolResult = { content: { type: "text"; text: string }[]; isError?: boolean; structuredContent?: unknown; _meta?: Record<string, unknown> };
@@ -147,8 +110,12 @@ export interface PaidToolDeps {
 }
 
 export interface McpCallContext {
-  // Client address as the rate limiters see it.
+  // Client address as the rate limiters see it (or "self:<nullifier>" for a
+  // Self-verified agent, so one human shares one quota).
   client?: string;
+  // Free calls a day for this caller; set higher for Self-verified agents
+  // (src/self-agent.ts). Default: the server's free daily limit.
+  freeLimit?: number;
 }
 
 export function createPaidMcpTools({ server, payTo, briefing, marketBrief, freeDailyLimit = MCP_FREE_DAILY_LIMIT, now = Date.now }: PaidToolDeps) {
@@ -207,22 +174,23 @@ export function createPaidMcpTools({ server, payTo, briefing, marketBrief, freeD
     await init;
   };
 
-  const freeTier = (remaining: number) => ({
+  const freeTier = (remaining: number, limit: number = freeDailyLimit) => ({
     via: "MCP",
     price: "free",
-    dailyLimit: freeDailyLimit,
+    dailyLimit: limit,
+    ...(limit !== freeDailyLimit ? { selfAgentVerified: true } : {}),
     remainingToday: remaining,
     resetsAt: quota.resetsAt(),
     note: `Free via MCP: up to ${freeDailyLimit} calls a day per client across get_weather_briefing and get_market_brief. The paid HTTP x402 routes are unchanged: GET /briefing ($0.01) and GET /market-brief ($0.03). After the free calls, these tools ask for an x402 payment.`,
   });
   // Runs the tool free when the caller has free calls left; undefined sends
   // the call down the paid path (no free calls left, or a payment attached).
-  async function tryFree(client: string, run: () => Promise<unknown>, label: string): Promise<ToolResult | undefined> {
-    const got = quota.take(client);
+  async function tryFree(client: string, run: () => Promise<unknown>, label: string, limit: number = freeDailyLimit): Promise<ToolResult | undefined> {
+    const got = quota.take(client, limit);
     if (!got.ok) return undefined;
     try {
       const out = await run();
-      const extra = freeTier(got.remaining);
+      const extra = freeTier(got.remaining, limit);
       return text(out && typeof out === "object" && !Array.isArray(out) ? { ...(out as Record<string, unknown>), freeTier: extra } : { result: out, freeTier: extra });
     } catch (e: any) {
       quota.refund(client);
@@ -238,11 +206,12 @@ export function createPaidMcpTools({ server, payTo, briefing, marketBrief, freeD
   // Returns undefined for a tool name this module does not own.
   async function call(name: string, args: any, meta: Record<string, unknown> | undefined, ctx: McpCallContext = {}): Promise<ToolResult | undefined> {
     const client = ctx.client ?? "local";
+    const limit = ctx.freeLimit ?? freeDailyLimit;
     const paying = !!meta?.["x402/payment"];
     if (name === briefTool.name) {
       if (typeof args?.city !== "string" || (!resolveCity(args.city) && !resolvePlace(args.city))) return text(`Unknown or missing city "${String(args?.city ?? "").slice(0, 60)}". Any city name worldwide works, optionally with a country ("Paris, FR"). No payment was requested.`, true);
       if (!paying) {
-        const free = await tryFree(client, () => briefing(resolveCity(args.city) ?? String(args.city).trim()), "Briefing");
+        const free = await tryFree(client, () => briefing(resolveCity(args.city) ?? String(args.city).trim()), "Briefing", limit);
         if (free) return free;
       }
       if (paying) await ensureInitialized();
@@ -252,7 +221,7 @@ export function createPaidMcpTools({ server, payTo, briefing, marketBrief, freeD
     if (name === marketTool.name) {
       if (!resolveMarketCity(args?.city)) return text(`Unknown or missing city "${args?.city ?? ""}". Cities with a Polymarket temperature market: ${MARKET_CITIES.join(", ")}. No payment was requested.`, true);
       if (!paying) {
-        const free = await tryFree(client, () => marketBrief(resolveMarketCity(args.city)!), "Market brief");
+        const free = await tryFree(client, () => marketBrief(resolveMarketCity(args.city)!), "Market brief", limit);
         if (free) return free;
       }
       if (paying) await ensureInitialized();

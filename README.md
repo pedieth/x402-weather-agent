@@ -115,13 +115,32 @@ I built it to get a daily weather briefing for Polymarket weather markets. The a
 - ERC-8004 agent ID: 10170 - [registration tx](https://celoscan.io/tx/0x8ea7d2dee86cecae4f861fb7c594e2e78f32e988dc1a04e63bc44573d4fd49d7)
 - Session: granted to a saved session key, renewed to expire Sat 2027-03-13 08:15 UTC (unix 1804925716); spend caps $0.10/day USDC + $0.10/day USDT, 0.1 CELO/day gas.
 - Attribution tag: `celo_94e8e232cbb1`
-- Ledger: the landing page and [`/ledger`](https://x402-weather-agent.onrender.com/ledger) list every x402 and MiniPay payment in and out of the wallet, with totals.
+- Ledger: the landing page and [`/ledger`](https://x402-weather-agent.onrender.com/ledger) list every x402 and MiniPay payment in and out of the wallet, with totals. Each payment is classified as self-test, own scheduled job, agent-funded (payer funded by the agent or owner within 7 days) or independent, and independent sales are counted separately (also in `/status` and `/stats`); see [Who paid](#who-paid-ledger-honesty).
 - Delivery checks: after each x402 purchase the agent checks what it got back before using it: the daily block number must be a valid JSON-RPC answer for a block that exists on Celo and is less than 3 hours old. The result shows on each purchase in `/ledger` (`delivery: ok`, `failed` with a reason, or `unchecked`) and as counts on `/status`. Results are kept in memory, so purchases from before a restart show as `unchecked`. There is no escrow or automatic refund; this only records whether the seller delivered.
 
 ### Verified on mainnet (both sides, Nov 28 2026)
 
 - Buy: the agent paid $0.01 USDT to [buy](https://usebuy.ai) for Chainstack Celo RPC data via its session - [settlement tx](https://celoscan.io/tx/0xcbfc92f3b31a00fd4a280641402ccf48bcc15ebe963b3cf7cf101b2bd133918b) (block 83971791), real RPC result returned.
-- Sell: the seller sold a real NYC briefing for $0.01 USDT to a third-party buyer - [settlement tx](https://celoscan.io/tx/0x9a62bc14293a10b8cd84cfd5623feca76534ebc073031f9f944b12223336aa51) (block 83972164).
+- Sell: the seller sold a real NYC briefing for $0.01 USDT - [settlement tx](https://celoscan.io/tx/0x9a62bc14293a10b8cd84cfd5623feca76534ebc073031f9f944b12223336aa51) (block 83972164). The buyer was the owner's own test wallet, funded by the agent 185 blocks earlier ([tx](https://celoscan.io/tx/0xc7367d6ab7ffd4e4e6e2594ab0383970a058dee53b06772625a53d4b2bbf584d)), so it proves the payment path, not demand; `/ledger` counts it as a self-test.
+
+## Reusable kit: celo-x402-agent-kit
+
+The generic parts of this agent are a separate MIT package in [`packages/celo-x402-agent-kit`](packages/celo-x402-agent-kit): capped session-key buyer wallet, `payX402` with refuse-before-signing and delivery checks, on-chain ledger reader, demand classifier, discovery files (ERC-8004 with `x402Support`, A2A card, x402 manifest, llms.txt, OpenAPI), paid MCP tools that answer `PaymentRequired`, the MiniPay plain-transfer fallback and optional Self Agent ID verification. [`examples/quote-agent.ts`](packages/celo-x402-agent-kit/examples/quote-agent.ts) sells one paid endpoint and buys one in under 80 lines, with no weather code. This app imports the kit through `src/kit.ts`. `npm run kit:test`, `npm run kit:build`.
+
+## Who paid (ledger honesty)
+
+Raw settlement counts overstate demand when the agent pays itself, when its own daily job is most of the traffic, or when a buyer was funded by the agent shortly before. `src/demand.ts` classifies every ledger entry with the kit's classifier:
+
+- `self-test`: the payer is the agent, an owner address or a declared test wallet (or an agent purchase outside its daily job);
+- `own-scheduled-job`: the agent's daily purchase from its data seller;
+- `agent-funded`: the payer received stablecoins from the agent or owner addresses within `LEDGER_FUNDING_WINDOW_DAYS` (default 7) before paying;
+- `independent`: everything else, with `fundingChecked` saying whether the funding data covered the whole window.
+
+`/ledger` shows the class and reason per entry and `demand` totals; `/status` adds `demand`; `/stats` adds `independent`. Funding events up to the ledger seed are committed in `data/demand-seed.json` (read from the chain); newer Celo funding is recorded by the live scan. Only direct stablecoin transfers from the listed addresses are seen, so "independent" means "not funded by us", not proof of an unrelated customer. Configure `LEDGER_OWNER_ADDRESSES` and `LEDGER_SELF_TEST_ADDRESSES` for wallets you control. Grant mapping: [docs/GRANT-READINESS.md](docs/GRANT-READINESS.md).
+
+## Self Agent ID (optional)
+
+Calling agents can sign MCP requests with a [Self Agent ID](https://docs.self.xyz/docs/agent-id/overview) key (`x-self-agent-*` headers, e.g. `SelfAgent.fetch` from `@selfxyz/agent-sdk`). When the Self registry on Celo says the agent has a fresh human proof, `/mcp` gives it 10x the free quota (`SELF_VERIFIED_FREE_DAILY_LIMIT`, default 500 a day), counted per human rather than per IP, and a higher rate limit. Unsigned callers are served exactly as before and a failed signature is never blocked. `SELF_AGENT_VERIFY=off` turns it off; the SDK is an optional dependency. To register this agent itself, the owner runs `npm run self:register` (dry run: registry, commands and scan steps for Celo Sepolia and mainnet) and scans with the Self app; then `SELF_AGENT_ID` adds a Self Agent ID service to the ERC-8004 registration file.
 
 ## Polymarket market brief
 
@@ -463,7 +482,7 @@ X402_NETWORK=mainnet npx tsx src/setup.ts
 X402_NETWORK=mainnet npx tsx src/approve-checker.ts
 # Sell briefings (binds 0.0.0.0:$PORT, default 3000)
 X402_NETWORK=mainnet npm start
-# Buy a briefing as a third-party buyer
+# Buy a briefing from a separate test wallet (BUYER_PRIVATE_KEY; counted as self-test if listed in LEDGER_SELF_TEST_ADDRESSES)
 X402_NETWORK=mainnet npx tsx src/buyer.ts http://localhost:3000/briefing?city=NYC
 # Buy a buy route with the agent's session ($0.01 USDT)
 X402_NETWORK=mainnet npx tsx src/buy-usdt.ts

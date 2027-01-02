@@ -1,0 +1,50 @@
+{
+  "name": "celo-x402-agent-kit",
+  "version": "0.1.0",
+  "description": "Reusable parts of a Celo x402 agent: capped session-key buyer wallet, delivery checks, on-chain ledger reader with demand classification, discovery files (ERC-8004, A2A, x402, llms.txt, OpenAPI), paid MCP tools, MiniPay fallback and optional Self Agent ID verification.",
+  "license": "MIT",
+  "author": "pedi (https://github.com/pedieth)",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": ["dist", "src", "examples", "README.md", "LICENSE"],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "tsx --test test/*.test.ts",
+    "example": "tsx examples/quote-agent.ts"
+  },
+  "keywords": ["x402", "celo", "agent", "erc-8004", "a2a", "mcp", "minipay", "self", "micropayments"],
+  "engines": { "node": ">=20" },
+  "peerDependencies": {
+    "viem": "^2.0.0",
+    "@altananetwork/sdk": "^1.2.0",
+    "@x402/mcp": "~2.35.0",
+    "@selfxyz/agent-sdk": "^0.4.0"
+  },
+  "peerDependenciesMeta": {
+    "@altananetwork/sdk": { "optional": true },
+    "@x402/mcp": { "optional": true },
+    "@selfxyz/agent-sdk": { "optional": true }
+  },
+  "devDependencies": {
+    "@hono/node-server": "^2.1.13",
+    "@x402/core": "~2.35.0",
+    "@x402/evm": "~2.35.0",
+    "@x402/hono": "~2.35.0",
+    "hono": "^4.13.27",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/pedieth/x402-weather-agent.git",
+    "directory": "packages/celo-x402-agent-kit"
+  }
+}

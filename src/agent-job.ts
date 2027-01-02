@@ -36,6 +36,7 @@ import { checkBlockNumberResponse, recordDelivery, type DeliveryCheck } from "./
 import { BuyError, loadBaseBuyer, paidTodayBase, buyBlockNumberBase, rpcBaseChain, BASE_MAX_PRICE } from "./base-buy.js";
 import { BUY_NETWORKS, type BuyNetwork } from "./buy-network.js";
 import { productionBaseGuard, type PaidDayGuard } from "./paid-guard.js";
+import { payX402, BuyError as KitBuyError } from "./kit.js";
 
 export const DATA_SELLER_URL = "https://gateway.usebuy.ai/chainstack/celo";
 export const DATA_SELLER_PAY_TO: Address = "0x20faAca5F980E29639A0FCC6dcA6988E18ed333B";
@@ -177,60 +178,38 @@ export async function paidToday(
   return null;
 }
 
-// Pay the data seller in USDT with the session (same flow as src/buy-usdt.ts).
-async function buyBlockNumber(session: Session) {
+// Pay the data seller in USDT with the session (same flow as src/buy-usdt.ts),
+// through the agent kit's capped buyer (packages/celo-x402-agent-kit,
+// buyer.ts): USDT only, EIP-3009, refuse above $0.02 before signing.
+export async function buyBlockNumber(session: Session, io: { fetch?: typeof fetch; sdk?: Parameters<typeof payX402>[0]["sdk"]; checkDelivery?: (result: unknown) => Promise<DeliveryCheck> } = {}) {
   const init: RequestInit = {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ jsonrpc: "2.0", method: "eth_blockNumber", params: [], id: 1 }),
   };
-  let header: string;
+  let r: Awaited<ReturnType<typeof payX402>>;
   try {
-    const challenge = await fetch(DATA_SELLER_URL, { ...init, signal: AbortSignal.timeout(30_000) });
-    if (challenge.status !== 402) throw new Error(`data seller answered ${challenge.status}, expected 402`);
-    const body: any = await challenge.json();
-    const resource = normalizeResource(body?.resource, DATA_SELLER_URL);
-    const options = (body.accepts ?? [])
-      .filter((o: any) => String(o.asset).toLowerCase() === USDT.toLowerCase())
-      .map((o: any) => ({
-        x402Version: o.x402Version ?? body?.x402Version,
-        ...(resource ? { resource } : {}),
-        ...(typeof body?.mimeType === "string" ? { mimeType: body.mimeType } : {}),
-        ...o,
-      }));
-    const req = selectX402Requirement(options, { preferRail: "eip3009" });
-    if (!req) throw new Error("data seller offered no USDT option");
-    if (BigInt(req.maxAmountRequired ?? req.amount ?? 0) > 20000n) throw new Error("data seller price above $0.02, refusing");
-    ({ header } = await signX402Payment(session, req));
+    r = await payX402({
+      session,
+      url: DATA_SELLER_URL,
+      init,
+      assets: [USDT],
+      maxAmount: 20000n,
+      preferRail: "eip3009",
+      labels: { seller: "data seller", asset: "USDT", max: "$0.02" },
+      sdk: io.sdk ?? { select: selectX402Requirement as any, sign: signX402Payment as any, normalizeResource },
+      ...(io.fetch ? { fetch: io.fetch } : {}),
+    });
   } catch (e: any) {
-    // Nothing signed was sent to the seller.
-    throw new BuyError(String(e?.message ?? e), true);
-  }
-  const headers = new Headers(init.headers as Record<string, string>);
-  headers.set("X-PAYMENT", header);
-  headers.set("PAYMENT-SIGNATURE", header);
-  let paid: Response;
-  try {
-    paid = await fetch(DATA_SELLER_URL, { ...init, headers, signal: AbortSignal.timeout(60_000) });
-  } catch (e: any) {
+    if (e instanceof KitBuyError) throw new BuyError(e.message, e.beforeSigning);
     throw new BuyError(String(e?.message ?? e), false);
   }
-  if (paid.status !== 200) throw new BuyError(`paid request answered ${paid.status}`, false);
-  const settlement = paid.headers.get("payment-response") ?? paid.headers.get("x-payment-response");
-  let tx: string | undefined;
-  try {
-    tx = JSON.parse(Buffer.from(settlement ?? "", "base64").toString("utf8")).transaction;
-  } catch {}
   // Paid at this point, so a bad answer is recorded as a failed delivery
   // instead of thrown.
-  const text = await paid.text().catch(() => "");
-  let result: any = null;
-  try {
-    result = JSON.parse(text);
-  } catch {}
-  const delivery = await checkDelivery(result);
+  const result: any = r.body;
+  const delivery = await (io.checkDelivery ?? checkDelivery)(result);
   const block = typeof result?.result === "string" ? parseInt(result.result, 16) : NaN;
-  return { tx, block: Number.isFinite(block) ? block : undefined, delivery };
+  return { tx: r.tx, block: Number.isFinite(block) ? block : undefined, delivery };
 }
 
 // Pay the data seller on Base with the wallet's own key (src/base-buy.ts) and

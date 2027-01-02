@@ -7,6 +7,7 @@
 import { readFileSync, writeFileSync, mkdirSync, renameSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import type { LedgerEntry } from "./ledger.js";
+import type { FundingEvent } from "./kit.js";
 
 export const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
@@ -104,6 +105,10 @@ export interface NetworkSnapshot {
   scannedTo?: string; // last block covered (decimal string), for incremental scans
   buyer?: string; // Base only: buyer address the scan covers ("" = wallet only)
   entries: LedgerEntry[]; // full list, newest first
+  // Celo only, since the demand classifier: transfers out of the agent wallet
+  // that were not x402 purchases, and the first block they are recorded from.
+  fundings?: FundingEvent[];
+  fundingsFrom?: string;
 }
 
 export interface SnapshotFile {
