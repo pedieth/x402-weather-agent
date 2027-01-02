@@ -31,6 +31,7 @@ import { deliveryFor, type DeliveryCheck } from "./delivery.js";
 import { baseLedgerEntries } from "./base-ledger.js";
 import { BASE_PAY_TO } from "./config.js";
 import { rpcCeloReader, scanCelo, CELO_LEDGER_FROM_BLOCK, type CeloReader, type CeloScanState } from "./celo-ledger.js";
+import { classifyDemand, ownerAddresses, type DemandSummary, type PaymentClass, type LiveFunding } from "./demand.js";
 import { LastGoodStore, ledgerStore, setLedgerStore, withRetry, envInt, utcStamp, type NetworkSnapshot, type RetryOptions } from "./ledger-resilience.js";
 
 export const BLOCKSCOUT_API = "https://celo.blockscout.com/api/v2";
@@ -50,6 +51,12 @@ export interface LedgerEntry {
   // buyer-side check in src/delivery.ts. "unchecked" when this process has no
   // record of it (bought before a restart, or before the check existed).
   delivery?: Pick<DeliveryCheck, "status" | "reason">;
+  // Who paid (src/demand.ts): self-test, own-scheduled-job, agent-funded or
+  // independent, why, and for independent sales whether the funding data
+  // covered the window before the payment.
+  class?: PaymentClass;
+  classReason?: string;
+  fundingChecked?: boolean;
 }
 
 export interface Ledger {
@@ -68,6 +75,9 @@ export interface Ledger {
   // human note ("Celo as of 2026-12-23 08:15 UTC (live source unavailable)").
   asOf?: string;
   staleNote?: string;
+  // Demand classification over every entry (not only the 20 shown), with the
+  // independent sales counted separately (src/demand.ts).
+  demand?: DemandSummary;
 }
 
 export interface NetworkTotals {
@@ -225,6 +235,7 @@ export function resetLedgerCache(store: LastGoodStore = new LastGoodStore()) {
   inflight = null;
   celoState = null;
   celoReader = null;
+  celoFundingsFrom = null;
   setLedgerStore(store);
 }
 
@@ -263,8 +274,27 @@ export function ledgerFromSnapshot(snap: NetworkSnapshot, why = "live source una
   return { ...l, asOf: snap.asOf, staleNote: label("Celo", snap.asOf, why) };
 }
 
-function snapshotFrom(l: Ledger, entries: LedgerEntry[], asOf: string, scannedTo?: bigint): NetworkSnapshot {
-  return { wallet: l.wallet, asOf, ...(scannedTo !== undefined ? { scannedTo: scannedTo.toString() } : {}), entries };
+function snapshotFrom(l: Ledger, entries: LedgerEntry[], asOf: string, scannedTo?: bigint, live?: LiveFunding | null): NetworkSnapshot {
+  return {
+    wallet: l.wallet,
+    asOf,
+    ...(scannedTo !== undefined ? { scannedTo: scannedTo.toString() } : {}),
+    entries,
+    ...(live ? { fundings: live.fundings, fundingsFrom: String(live.fromBlock) } : {}),
+  };
+}
+
+// Funding events recorded by the live Celo scan (for the demand classifier),
+// and the first block they cover. A snapshot written before the classifier
+// has no fundings: recording starts after its scannedTo.
+let celoFundingsFrom: bigint | null = null;
+function liveFunding(): LiveFunding | null {
+  if (!celoState?.fundings || celoFundingsFrom === null) return null;
+  return { fundings: celoState.fundings, fromBlock: Number(celoFundingsFrom), scannedTo: Number(celoState.scannedTo) };
+}
+function liveFundingFromSnapshot(snap: NetworkSnapshot | null): LiveFunding | null {
+  if (!snap?.fundings || !snap.fundingsFrom || !snap.scannedTo) return null;
+  return { fundings: snap.fundings, fromBlock: Number(snap.fundingsFrom), scannedTo: Number(snap.scannedTo) };
 }
 
 // One fresh Celo read: RPC first, then the explorers. Throws when all fail.
@@ -276,11 +306,12 @@ async function readCeloFresh(wallet: Address, opts: LedgerOptions, store: LastGo
       if (!celoState || celoState.wallet.toLowerCase() !== wallet.toLowerCase()) {
         const snap = store.get("celo", wallet);
         celoState = snap?.scannedTo
-          ? { wallet, scannedTo: BigInt(snap.scannedTo), entries: snap.entries.map((e) => ({ ...e })) }
-          : { wallet, scannedTo: CELO_LEDGER_FROM_BLOCK - 1n, entries: [] };
+          ? { wallet, scannedTo: BigInt(snap.scannedTo), entries: snap.entries.map((e) => ({ ...e })), fundings: (snap.fundings ?? []).map((f) => ({ ...f })) }
+          : { wallet, scannedTo: CELO_LEDGER_FROM_BLOCK - 1n, entries: [], fundings: [] };
+        celoFundingsFrom = snap?.scannedTo ? (snap.fundings && snap.fundingsFrom ? BigInt(snap.fundingsFrom) : BigInt(snap.scannedTo) + 1n) : CELO_LEDGER_FROM_BLOCK;
       }
-      const work: CeloScanState = { wallet, scannedTo: celoState.scannedTo, entries: [...celoState.entries] };
-      const { complete } = await scanCelo(reader, work, KNOWN);
+      const work: CeloScanState = { wallet, scannedTo: celoState.scannedTo, entries: [...celoState.entries], fundings: [...(celoState.fundings ?? [])] };
+      const { complete } = await scanCelo(reader, work, KNOWN, { funders: ownerAddresses() });
       celoState = work;
       const entries = [...work.entries].sort((a, b) => b.block - a.block);
       return { ledger: summarize(entries, wallet, !complete, reader.source), entries, complete, scannedTo: work.scannedTo };
@@ -318,7 +349,7 @@ async function readLedger(opts: LedgerOptions = {}): Promise<Ledger | null> {
         const prev = store.get("celo", wallet);
         // asOf only moves forward when the read reached the chain head.
         const asOf = r.complete ? new Date().toISOString() : prev?.asOf ?? new Date().toISOString();
-        store.put("celo", snapshotFrom(r.ledger, r.entries, asOf, r.scannedTo ?? (prev?.scannedTo ? BigInt(prev.scannedTo) : undefined)));
+        store.put("celo", snapshotFrom(r.ledger, r.entries, asOf, r.scannedTo ?? (prev?.scannedTo ? BigInt(prev.scannedTo) : undefined), r.scannedTo !== undefined ? liveFunding() : liveFundingFromSnapshot(prev)));
         const value: Ledger = r.complete ? r.ledger : { ...r.ledger, asOf, staleNote: label("Celo", asOf, "still catching up with the chain") };
         celoEntriesAll.set(value, r.entries);
         cached = { at: Date.now(), value };
@@ -396,12 +427,14 @@ const ZERO = { sales: 0, purchases: 0, earned: "0.00", spent: "0.00", net: "0.00
 // failing only marks its own row stale. Since v1.4.1 both rows are always
 // present: a network that could not be read at all gets available: false and
 // zero totals, so a page never shows only one half without saying why.
-export function mergeBase(celo: Ledger | null, base: { entries: LedgerEntry[]; stale: boolean; complete: boolean; buyer?: Address | null; asOf?: string } | null): Ledger {
+export function mergeBase(celo: Ledger | null, base: { entries: LedgerEntry[]; stale: boolean; complete: boolean; buyer?: Address | null; asOf?: string } | null, live: LiveFunding | null = liveFunding() ?? liveFundingFromSnapshot(ledgerStore().get("celo"))): Ledger {
   const celoAll = celo ? (celoEntriesAll.get(celo) ?? celo.entries) : [];
   const celoTagged = celoAll.map((e) => ({ ...e, network: e.network ?? ("celo" as const) }));
   // Base purchases from the data seller carry the same label as on Celo.
   const baseEntries = (base?.entries ?? []).map((e) => (!e.label && KNOWN[e.counterparty.toLowerCase()] ? { ...e, label: KNOWN[e.counterparty.toLowerCase()] } : e));
-  const all = [...celoTagged, ...baseEntries].sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0));
+  const merged = [...celoTagged, ...baseEntries].sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0));
+  // Classify every entry (who paid), then count independent demand apart.
+  const { entries: all, summary: demand } = classifyDemand(merged, { live });
   const byNetwork: NonNullable<Ledger["byNetwork"]> = {};
   byNetwork.celo = celo
     ? { ...celo.totals, source: celo.source, stale: celo.stale, available: true, ...(celo.asOf ? { asOf: celo.asOf } : {}), ...(celo.staleNote ? { note: celo.staleNote } : {}) }
@@ -438,6 +471,7 @@ export function mergeBase(celo: Ledger | null, base: { entries: LedgerEntry[]; s
     byNetwork,
     ...(asOfs.length ? { asOf: asOfs.sort()[0] } : {}),
     ...(notes.length ? { staleNote: notes.join(" ") } : {}),
+    demand,
   };
 }
 

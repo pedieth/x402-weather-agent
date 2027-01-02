@@ -309,15 +309,18 @@ export function ledgerPageHtml(o: { ledger: import("./ledger.js").Ledger; links:
         : `<p>Live${row.source ? `: ${esc(row.source)}` : ""}.</p>`;
     const totals = row ? `<p>Earned <b>$${esc(row.earned)}</b> from ${esc(row.sales)} sale${row.sales === 1 ? "" : "s"}, spent <b>$${esc(row.spent)}</b> on ${esc(row.purchases)} purchase${row.purchases === 1 ? "" : "s"}, net <b>$${esc(row.net)}</b>.</p>` : "";
     const rows = entries
-      .map((e) => `<tr><td>${esc(utcStamp(e.at))}</td><td>${esc(e.kind)}</td><td>$${esc(e.amount)} ${esc(e.token)}</td><td>${esc(e.label ?? e.counterparty)}</td><td><a href="${esc(explorer(net, e.tx))}" rel="noopener nofollow">tx</a></td></tr>`)
+      .map((e) => `<tr><td>${esc(utcStamp(e.at))}</td><td>${esc(e.kind)}</td><td>$${esc(e.amount)} ${esc(e.token)}</td><td>${esc(e.label ?? e.counterparty)}</td><td title="${esc(e.classReason ?? "")}">${esc(e.class ?? "")}${e.class === "independent" && e.fundingChecked === false ? " (funding not checked)" : ""}</td><td><a href="${esc(explorer(net, e.tx))}" rel="noopener nofollow">tx</a></td></tr>`)
       .join("");
-    return `<section id="${net}"><h2>${name}</h2>${status}${totals}${rows ? `<table><tr><th>Time (UTC)</th><th>Kind</th><th>Amount</th><th>Counterparty</th><th>Tx</th></tr>${rows}</table>` : "<p>No entries among the 20 most recent.</p>"}</section>`;
+    const d = l.demand?.byNetwork?.[net];
+    const demand = d ? `<p>Who paid: <b>${esc(d.independent)} independent</b> sale${d.independent === 1 ? "" : "s"} from ${esc(d.independentPayers)} payer${d.independentPayers === 1 ? "" : "s"} (${esc(d.independentFundingChecked)} with a complete funding check), ${esc(d.agentFunded)} agent-funded, ${esc(d.selfTest)} self-test, ${esc(d.ownScheduledJob)} own scheduled job.</p>` : "";
+    return `<section id="${net}"><h2>${name}</h2>${status}${totals}${demand}${rows ? `<table><tr><th>Time (UTC)</th><th>Kind</th><th>Amount</th><th>Counterparty</th><th>Who paid</th><th>Tx</th></tr>${rows}</table>` : "<p>No entries among the 20 most recent.</p>"}</section>`;
   };
   return `${head({ title, description, canonical, origin: links.origin })}
 ${nav(links)}
 <h1>Ledger</h1>
 <p>x402 settlements in and out of the agent wallet <code>${esc(l.wallet)}</code>, read from the chain. Totals: ${esc(l.totals.sales)} sales ($${esc(l.totals.earned)}), ${esc(l.totals.purchases)} purchases ($${esc(l.totals.spent)}), net $${esc(l.totals.net)}. JSON: <a href="/ledger?format=json">/ledger?format=json</a>.</p>
 ${l.staleNote ? `<p class="warn">${esc(l.staleNote)}</p>` : ""}
+${l.demand ? `<p><b>Independent demand: ${esc(l.demand.independent.sales)} sale${l.demand.independent.sales === 1 ? "" : "s"} ($${esc(l.demand.independent.earned)}) from ${esc(l.demand.independent.payers)} payer${l.demand.independent.payers === 1 ? "" : "s"}</b>, not funded by the agent or its owner in the ${esc(l.demand.windowDays)} days before paying (${esc(l.demand.independent.fundingChecked)} with a complete funding check). The rest: ${esc(l.demand.counts.ownScheduledJob)} own scheduled purchases, ${esc(l.demand.counts.selfTest)} self-tests, ${esc(l.demand.counts.agentFunded)} agent-funded. ${esc(l.demand.note)}</p>` : ""}
 ${section("celo", "Celo")}
 ${section("base", "Base")}
 ${footer(links, o.generatedAt)}`;

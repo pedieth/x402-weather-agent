@@ -7,7 +7,7 @@
     "buyer": "tsx src/buyer.ts",
     "typecheck": "tsc --noEmit",
     "start": "tsx src/seller.ts",
-    "test": "tsx --test test/*.test.ts",
+    "test": "tsx --test test/*.test.ts packages/celo-x402-agent-kit/test/*.test.ts",
     "build": "tsc --noEmit && tsc -p tsconfig.test.json",
     "smoke": "tsx src/smoke.ts",
     "arc:preflight": "tsx scripts/arc-preflight.ts",
@@ -15,7 +15,10 @@
     "set-agent-uri": "tsx src/set-agent-uri.ts",
     "telegram:welcome": "tsx src/telegram-welcome.ts",
     "deploy:check": "npm run build && npm test && npm audit --omit=dev --audit-level=high",
-    "deploy:verify": "tsx src/smoke.ts"
+    "deploy:verify": "tsx src/smoke.ts",
+    "kit:test": "tsx --test packages/celo-x402-agent-kit/test/*.test.ts",
+    "kit:build": "tsc -p packages/celo-x402-agent-kit/tsconfig.json",
+    "self:register": "tsx scripts/register-self-agent.ts"
   },
   "keywords": [
     "x402",
@@ -56,5 +59,11 @@
     "type": "git",
     "url": "https://github.com/pedieth/x402-weather-agent.git"
   },
-  "homepage": "https://x402-weather-agent.onrender.com"
+  "homepage": "https://x402-weather-agent.onrender.com",
+  "optionalDependencies": {
+    "@selfxyz/agent-sdk": "^0.4.0"
+  },
+  "overrides": {
+    "ws": "8.23.4"
+  }
 }

@@ -1,0 +1,185 @@
+{
+  "about": "Funding events for the demand classifier (src/demand.ts, kit classify.ts): stablecoin transfers out of the agent's own addresses that were not x402 purchases, read from the chain with eth_getLogs on 2027-01-02 (Celo: forno.celo.org, USDC+USDT from the agent wallet; Base: base-rpc.publicnode.com, USDC from the agent wallet and the agent's Base buyer). Covers only direct stablecoin transfers from these addresses, not native-gas funding or funding through an intermediary wallet. Newer events are captured by the live Celo ledger scan.",
+  "windowDays": 7,
+  "selfTestAddresses": [
+    {
+      "address": "0x576099D18f380677E341C1915bcD7d7791e11Ee0",
+      "note": "The throwaway test buyer (BUYER_PRIVATE_KEY) funded by src/fund-buyer.ts with 0.02 USDT in tx 0xc7367d6ab7ffd4e4e6e2594ab0383970a058dee53b06772625a53d4b2bbf584d, 185 blocks before its only purchase (the grant reviewers' point b)."
+    }
+  ],
+  "coverage": {
+    "celo": {
+      "ranges": [
+        {
+          "fromBlock": 83355200,
+          "toBlock": 86572632
+        }
+      ],
+      "scope": "USDC and USDT transfers out of 0x604052C4C5E1b179B24F470aC9eBdFcC2E8ADc51"
+    },
+    "base": {
+      "ranges": [
+        {
+          "fromBlock": 70347600,
+          "toBlock": 76414962
+        }
+      ],
+      "scope": "USDC transfers out of 0x604052C4C5E1b179B24F470aC9eBdFcC2E8ADc51 and the Base buyer 0x9d89d33aaa660a4f938c0f5b396348deea978a61"
+    }
+  },
+  "fundings": [
+    {
+      "from": "0x604052c4c5e1b179b24f470ac9ebdfcc2e8adc51",
+      "to": "0xaf089b4eca94a4b2f51d8f5668cff244f2c6c4bc",
+      "token": "USDT",
+      "value": "7180",
+      "tx": "0x568c220730b72a5e2fd2fb50d141090439405aa7928bbc5a93ddf66d89c9768f",
+      "block": 83971513,
+      "network": "celo"
+    },
+    {
+      "from": "0x604052c4c5e1b179b24f470ac9ebdfcc2e8adc51",
+      "to": "0xaf089b4eca94a4b2f51d8f5668cff244f2c6c4bc",
+      "token": "USDT",
+      "value": "13744",
+      "tx": "0x7a2e4de607b8e762ee2f2600cd2a20a656ecf305aa8b81b0a46f5824167968c6",
+      "block": 83971518,
+      "network": "celo"
+    },
+    {
+      "from": "0x604052c4c5e1b179b24f470ac9ebdfcc2e8adc51",
+      "to": "0xaf089b4eca94a4b2f51d8f5668cff244f2c6c4bc",
+      "token": "USDT",
+      "value": "4573",
+      "tx": "0x157a7abb229845bbc76abd82fd4139d52bfb853843fd55d23761198ee8f56ef9",
+      "block": 83971545,
+      "network": "celo"
+    },
+    {
+      "from": "0x604052c4c5e1b179b24f470ac9ebdfcc2e8adc51",
+      "to": "0xaf089b4eca94a4b2f51d8f5668cff244f2c6c4bc",
+      "token": "USDT",
+      "value": "4607",
+      "tx": "0xc4589ec536c2d57fcdd16122217cfbfab314e2699345703dd02bcc8ccd1bde7c",
+      "block": 83971549,
+      "network": "celo"
+    },
+    {
+      "from": "0x604052c4c5e1b179b24f470ac9ebdfcc2e8adc51",
+      "to": "0xaf089b4eca94a4b2f51d8f5668cff244f2c6c4bc",
+      "token": "USDT",
+      "value": "4142",
+      "tx": "0x66bad3be2714a0b3f52bbad5a1253631b2796b708982c250b39b7484e1adfcf2",
+      "block": 83971950,
+      "network": "celo"
+    },
+    {
+      "from": "0x604052c4c5e1b179b24f470ac9ebdfcc2e8adc51",
+      "to": "0xaf089b4eca94a4b2f51d8f5668cff244f2c6c4bc",
+      "token": "USDT",
+      "value": "4470",
+      "tx": "0xc7367d6ab7ffd4e4e6e2594ab0383970a058dee53b06772625a53d4b2bbf584d",
+      "block": 83971979,
+      "network": "celo"
+    },
+    {
+      "from": "0x604052c4c5e1b179b24f470ac9ebdfcc2e8adc51",
+      "to": "0x576099d18f380677e341c1915bcd7d7791e11ee0",
+      "token": "USDT",
+      "value": "20000",
+      "tx": "0xc7367d6ab7ffd4e4e6e2594ab0383970a058dee53b06772625a53d4b2bbf584d",
+      "block": 83971979,
+      "network": "celo"
+    },
+    {
+      "from": "0x604052c4c5e1b179b24f470ac9ebdfcc2e8adc51",
+      "to": "0xaf089b4eca94a4b2f51d8f5668cff244f2c6c4bc",
+      "token": "USDT",
+      "value": "4828",
+      "tx": "0xe6bb17a4e45b729778b9b873341243c83bca0cdc133cd242b646d33a2389cb21",
+      "block": 84577123,
+      "network": "celo"
+    },
+    {
+      "from": "0x604052c4c5e1b179b24f470ac9ebdfcc2e8adc51",
+      "to": "0xaf089b4eca94a4b2f51d8f5668cff244f2c6c4bc",
+      "token": "USDT",
+      "value": "5358",
+      "tx": "0xbc26b7bc2299f7c9106ce2e9d00989cb909fd62454aaf42187305951a49cd6ba",
+      "block": 84993955,
+      "network": "celo"
+    },
+    {
+      "from": "0x604052c4c5e1b179b24f470ac9ebdfcc2e8adc51",
+      "to": "0xaf089b4eca94a4b2f51d8f5668cff244f2c6c4bc",
+      "token": "USDT",
+      "value": "3521",
+      "tx": "0x08dcb9689e12927932eab3a90852467a7b875f335666d853e1699c14f12e26ae",
+      "block": 84993972,
+      "network": "celo"
+    },
+    {
+      "from": "0x604052c4c5e1b179b24f470ac9ebdfcc2e8adc51",
+      "to": "0xaf089b4eca94a4b2f51d8f5668cff244f2c6c4bc",
+      "token": "USDT",
+      "value": "3477",
+      "tx": "0xf314db16d472d0c5f892c2f404fee2fcb11d089a704659990a651106971d960e",
+      "block": 85097275,
+      "network": "celo"
+    },
+    {
+      "from": "0x604052c4c5e1b179b24f470ac9ebdfcc2e8adc51",
+      "to": "0x05cf03eeeaa89b5f4f43faea05264322b471ec21",
+      "token": "USDT",
+      "value": "334944",
+      "tx": "0xf314db16d472d0c5f892c2f404fee2fcb11d089a704659990a651106971d960e",
+      "block": 85097275,
+      "network": "celo"
+    },
+    {
+      "from": "0x604052c4c5e1b179b24f470ac9ebdfcc2e8adc51",
+      "to": "0xaf089b4eca94a4b2f51d8f5668cff244f2c6c4bc",
+      "token": "USDT",
+      "value": "5089",
+      "tx": "0x306f2f83f4b0fe8bb2fd7d8d9d5e623b5f2e8bb978b10d6bd674cc9b66dff92d",
+      "block": 85248964,
+      "network": "celo"
+    },
+    {
+      "from": "0x604052c4c5e1b179b24f470ac9ebdfcc2e8adc51",
+      "to": "0xaf089b4eca94a4b2f51d8f5668cff244f2c6c4bc",
+      "token": "USDT",
+      "value": "3344",
+      "tx": "0xc5f4d48ba45c914cee25a690d7fcdcf270df64541e1352f31a993d592bc429d9",
+      "block": 85248985,
+      "network": "celo"
+    },
+    {
+      "from": "0x604052c4c5e1b179b24f470ac9ebdfcc2e8adc51",
+      "to": "0xaf089b4eca94a4b2f51d8f5668cff244f2c6c4bc",
+      "token": "USDT",
+      "value": "5787",
+      "tx": "0x2a5252fbb7dc4180b3bbb2ba26a36ca16bfff91e00857980fd9019b40d2d8a65",
+      "block": 85293882,
+      "network": "celo"
+    },
+    {
+      "from": "0x604052c4c5e1b179b24f470ac9ebdfcc2e8adc51",
+      "to": "0xaf089b4eca94a4b2f51d8f5668cff244f2c6c4bc",
+      "token": "USDT",
+      "value": "3344",
+      "tx": "0x36c00aa98c51041bb550f4d55755dc8b7f8982760b5366f97dd54adface11c10",
+      "block": 85293904,
+      "network": "celo"
+    },
+    {
+      "from": "0x604052c4c5e1b179b24f470ac9ebdfcc2e8adc51",
+      "to": "0x9d89d33aaa660a4f938c0f5b396348deea978a61",
+      "token": "USDC",
+      "value": "220000",
+      "tx": "0xdfffc361c1037d564088dc7c87942c35bc5ddb92faf23fa5c98cd173a0b2e632",
+      "block": 72529400,
+      "network": "base"
+    }
+  ]
+}

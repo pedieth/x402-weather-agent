@@ -188,11 +188,14 @@ test("commit: /status.commits.celo carries the code and hint", () => {
   }
 });
 
-test("commit: fee token stays NATIVE_TOKEN and the CELO cap stays 0.1/day", () => {
+test("commit: fee token stays NATIVE_TOKEN and the CELO cap stays 0.1/day", async () => {
   const src = fs.readFileSync(new URL("../src/commit.ts", import.meta.url), "utf8");
   assert.match(src, /feeToken: NATIVE_TOKEN/);
-  const ses = fs.readFileSync(new URL("../src/agent-session.ts", import.meta.url), "utf8");
-  assert.match(ses, /\{ limit: 100000000000000000n, period: "day" as const \}/);
+  // The session caps now come from the agent kit (SESSION_CAPS -> kit
+  // sessionPermissions); check the rebuilt permissions instead of the source.
+  const { sessionPermissions } = await import("../src/agent-session.js");
+  const gas = sessionPermissions({} as any).spend.filter((p: any) => !p.token);
+  assert.deepEqual(gas, [{ limit: 100000000000000000n, period: "day" }]);
 });
 
 test("commitSnapshotDay itself still returns plain failed (annotation happens in the job)", async () => {

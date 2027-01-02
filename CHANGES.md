@@ -2,6 +2,17 @@
 
 Additive only: every existing route, field, MCP tool name, price and payTo is unchanged. No wallet actions; nothing here signs or sends a transaction.
 
+## Agent kit, ledger honesty and Self Agent ID (branch `agent-kit`)
+
+Answers the Celo grant feedback (reusable kit, agent-funded buyer, Self Agent ID). Local only: nothing was pushed, deployed, signed or sent on-chain; the read-only chain scans behind `data/demand-seed.json` are the only network use.
+
+- **`packages/celo-x402-agent-kit`** (MIT, own package.json/README/tests, typed exports): session-key wallet caps and `DailyBudget`, `payX402` buyer, delivery checks, JSON-RPC ledger reader with funding events, demand classifier, discovery generator (ERC-8004 `x402Support: true`, A2A, x402 manifest, llms.txt, OpenAPI), paid MCP tool helper (`PaymentRequired` when unpaid, free tier with per-caller limits), MiniPay plain-transfer verifier and redeemed store, Self Agent ID verifier/middleware, Celo constants. `examples/quote-agent.ts`: sell one paid endpoint + buy one, no weather code.
+- **App on the kit** (behaviour unchanged, checked by the existing suite and by deep-equal comparisons against the previous code): `agent-session.ts`, `agent-job.ts` (daily Celo purchase through `payX402`, same USDT-only/EIP-3009/$0.02 rules and messages), `delivery.ts`, `celo-ledger.ts`, `minipay.ts`, `mcp-paid.ts` (`FreeQuota`, requirements), `registration.ts` (identical file unless `SELF_AGENT_ID` is set).
+- **Who paid** (`src/demand.ts`, `data/demand-seed.json`): every `/ledger` entry gets `class`, `classReason`, `fundingChecked`; `/ledger` and `/status` add `demand`, `/stats` adds `independent`; the HTML ledger shows the breakdown. The live Celo scan now records non-x402 outflows (funding events) and persists them in the ledger snapshot. Env: `LEDGER_FUNDING_WINDOW_DAYS`, `LEDGER_OWNER_ADDRESSES`, `LEDGER_SELF_TEST_ADDRESSES`, `DEMAND_SEED_FILE`.
+- **Self Agent ID** (`src/self-agent.ts`): optional verification on `/mcp` with `@selfxyz/agent-sdk` (optional dependency); verified agents get `SELF_VERIFIED_FREE_DAILY_LIMIT` (default 10x) free MCP calls per human and `SELF_VERIFIED_RATE_PER_MINUTE`; `x-self-agent` response header; `/status.selfAgentId`. `scripts/register-self-agent.ts` (`npm run self:register`): dry run for Celo Sepolia and mainnet; `--create` starts a session and prints the scan URL; mainnet needs `--confirm-mainnet`.
+- README: the Nov 28 "third-party buyer" is now described as the owner's test wallet funded by the agent. `docs/GRANT-READINESS.md` maps the rubric.
+- `npm audit`: `ws` pinned to 8.23.4 through `overrides` (was 2 high on main). `npm test` also runs the kit tests.
+
 ## Arc testnet settlement evidence (Circle grant M1)
 
 - Two $0.01 x402 payments for `/briefing` settled on Arc testnet through Circle Facilitator Service from a staging copy of v1.5.0: [0xab67ca0d…](https://explorer.testnet.arc.io/tx/0xab67ca0d504a249a5a9620edb69d19b3b81a92191af7488716dd8afded987798) and [0x323aae67…](https://explorer.testnet.arc.io/tx/0x323aae678c67de92ed6a2a3b263e0445bc7e9439fa073ef901201acc422a3703). Details in `docs/ARC.md`.

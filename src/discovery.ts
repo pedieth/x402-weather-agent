@@ -744,7 +744,7 @@ export const MCP_TOOL_ALIASES: Readonly<Record<string, string>> = { list_cities:
 // Paid tools (src/mcp-paid.ts) plug in here; without them /mcp serves the free tools only.
 export interface PaidMcp {
   tools: readonly { name: string; description: string; inputSchema: unknown }[];
-  call: (name: string, args: any, meta: Record<string, unknown> | undefined, ctx?: { client?: string }) => Promise<unknown | undefined>;
+  call: (name: string, args: any, meta: Record<string, unknown> | undefined, ctx?: { client?: string; freeLimit?: number }) => Promise<unknown | undefined>;
   // Free calls per client per UTC day on the paid tools over MCP (0 = paid only).
   freeDailyLimit?: number;
 }
@@ -779,7 +779,7 @@ export const MCP_RESOURCES = [
 const UPSTREAM_TOOLS = new Set(["get_settlement_status", "get_settlement_alerts", "get_settlement_history", "list_temperature_markets", "get_new_markets", "get_weather"]);
 export const ALL_MCP_TOOL_NAMES: readonly string[] = MCP_TOOLS.map((t) => t.name);
 
-export async function handleMcp(body: any, origin: string, payTo: string, briefing: (city: string) => Promise<unknown>, paid?: PaidMcp, free?: FreeMcp, ctx: { client?: string } = {}) {
+export async function handleMcp(body: any, origin: string, payTo: string, briefing: (city: string) => Promise<unknown>, paid?: PaidMcp, free?: FreeMcp, ctx: { client?: string; freeLimit?: number } = {}) {
   const id = body?.id ?? null;
   const reply = (result: unknown) => ({ jsonrpc: "2.0", id, result });
   const fail = (code: number, message: string) => ({ jsonrpc: "2.0", id, error: { code, message } });
